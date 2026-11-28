@@ -98,8 +98,8 @@ export default function AppShell({
     );
 
     return (
-        // h-dvh (en vez de h-screen): en el celular respeta la barra del navegador.
-        <div className="flex h-dvh overflow-hidden bg-slate-50">
+        // h-dvh permite adaptar la altura a la pantalla visible del dispositivo.
+        <div className="flex h-dvh overflow-hidden bg-background text-foreground">
             {/* Sidebar fijo en escritorio */}
             <div className="hidden w-60 shrink-0 lg:block">{sidebar}</div>
 
@@ -110,7 +110,7 @@ export default function AppShell({
                         type="button"
                         aria-label="Cerrar menú"
                         onClick={() => setMenuAbierto(false)}
-                        className="absolute inset-0 bg-slate-900/40"
+                        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
                     />
                     <div className="relative h-full w-64 max-w-[85vw] shadow-xl">
                         {sidebar}
