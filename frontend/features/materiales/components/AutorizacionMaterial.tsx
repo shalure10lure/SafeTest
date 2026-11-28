@@ -34,7 +34,7 @@ export default function AutorizacionMaterial({
     const puedeAutorizar = puedeAutorizarParaIa(material, extraccion);
 
     return (
-        <Card className="p-5" aria-labelledby="autorizacion-ia">
+        <Card className="min-w-0 p-4 sm:p-5" aria-labelledby="autorizacion-ia">
             <CardHeader
                 titulo="Uso del material en IA"
                 descripcion="Controla si este documento puede usarse para generar preguntas."
@@ -42,7 +42,7 @@ export default function AutorizacionMaterial({
 
             <dl className="mt-4 space-y-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <dt className="text-slate-600">Estado actual</dt>
+                    <dt className="text-muted-foreground">Estado actual</dt>
                     <dd>
                         <BadgeAutorizacion
                             autorizado={material.autorizado_ia}
@@ -51,8 +51,8 @@ export default function AutorizacionMaterial({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <dt className="text-slate-600">Autorizado desde</dt>
-                    <dd className="font-medium text-slate-800">
+                    <dt className="text-muted-foreground">Autorizado desde</dt>
+                    <dd className="font-medium text-foreground">
                         {material.autorizado_ia
                             ? formatearFecha(material.autorizado_en)
                             : '—'}
@@ -73,7 +73,7 @@ export default function AutorizacionMaterial({
                     type="button"
                     onClick={onRevocar}
                     disabled={cargando}
-                    className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-card px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     <ShieldOff className="size-4" aria-hidden="true" />
                     {cargando
@@ -86,7 +86,7 @@ export default function AutorizacionMaterial({
                         type="button"
                         onClick={onAutorizar}
                         disabled={cargando || !puedeAutorizar}
-                        className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <ShieldCheck className="size-4" aria-hidden="true" />
                         {cargando
@@ -95,7 +95,7 @@ export default function AutorizacionMaterial({
                     </button>
 
                     {!puedeAutorizar && (
-                        <p className="mt-2 text-xs text-slate-500">
+                        <p className="mt-2 text-xs text-muted-foreground">
                             {!material.activo
                                 ? 'El material está inactivo, por lo que no puede autorizarse.'
                                 : 'Este material no tiene texto extraído, así que no puede usarse en IA.'}
@@ -113,9 +113,9 @@ export default function AutorizacionMaterial({
                 </p>
             )}
 
-            <p className="mt-4 flex items-start gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+            <p className="mt-4 flex items-start gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
                 <Sparkles
-                    className="mt-0.5 size-3.5 shrink-0 text-violet-500"
+                    className="mt-0.5 size-3.5 shrink-0 text-primary"
                     aria-hidden="true"
                 />
                 Solo los materiales autorizados y con texto extraído se incluyen
