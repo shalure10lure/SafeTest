@@ -243,19 +243,19 @@ export default function PropuestaCorreccionIa({
   return (
     <article
       aria-label="Resultado provisional generado con IA"
-      className="space-y-4 rounded-xl border border-violet-300 bg-violet-50/70 p-4 dark:border-violet-800 dark:bg-violet-950/20"
+      className="space-y-4 rounded-xl border border-blue-300 bg-blue-50/70 p-4 dark:border-blue-800 dark:bg-blue-950/20"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-violet-900 dark:text-violet-100">
+          <h3 className="text-sm font-bold text-blue-900 dark:text-blue-100">
             Resultado provisional (generado con IA)
           </h3>
-          <p className="mt-1 text-xs text-violet-800 dark:text-violet-200">
+          <p className="mt-1 text-xs text-blue-800 dark:text-blue-200">
             Es una sugerencia y no modifica la calificación oficial hasta que la
             aceptes.
           </p>
         </div>
-        <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase text-violet-800 dark:bg-slate-900 dark:text-violet-200">
+        <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase text-blue-800 dark:bg-slate-900 dark:text-blue-200">
           {estado}
         </span>
       </header>
@@ -279,7 +279,7 @@ export default function PropuestaCorreccionIa({
             type="button"
             disabled={accionesDeshabilitadas || !completa}
             onClick={regenerar}
-            className="rounded-lg bg-violet-700 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {ocupado ? 'Regenerando…' : 'Regenerar'}
           </button>
@@ -331,7 +331,7 @@ export default function PropuestaCorreccionIa({
       )}
 
       {editando && completa && (
-        <form onSubmit={guardarCambios} className="space-y-3 border-t border-violet-200 pt-4 dark:border-violet-900">
+        <form onSubmit={guardarCambios} className="space-y-3 border-t border-blue-200 pt-4 dark:border-blue-900">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-xs font-medium">
               <span>Puntaje sugerido</span>
@@ -374,7 +374,7 @@ export default function PropuestaCorreccionIa({
             {errores.map((error, indice) => (
               <div
                 key={indice}
-                className="grid gap-2 sm:grid-cols-[minmax(120px,0.35fr)_1fr_minmax(120px,0.35fr)_auto]"
+                className="grid gap-2 lg:grid-cols-[minmax(120px,0.35fr)_minmax(0,1fr)_minmax(120px,0.35fr)_auto]"
               >
                 <input
                   aria-label={`Tipo del error ${indice + 1}`}
@@ -430,7 +430,7 @@ export default function PropuestaCorreccionIa({
                 ])
               }
               disabled={accionesDeshabilitadas}
-              className="rounded-lg border border-violet-300 px-3 py-2 text-xs font-semibold text-violet-800 dark:border-violet-800 dark:text-violet-200"
+              className="rounded-lg border border-blue-300 px-3 py-2 text-xs font-semibold text-blue-800 dark:border-blue-800 dark:text-blue-200"
             >
               Agregar error
             </button>
@@ -441,7 +441,7 @@ export default function PropuestaCorreccionIa({
               disabled={
                 accionesDeshabilitadas || !puntajeEditable || !erroresEditables
               }
-              className="rounded-lg bg-violet-700 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               {ocupado ? 'Guardando…' : 'Guardar cambios'}
             </button>
@@ -460,7 +460,7 @@ export default function PropuestaCorreccionIa({
       {completa &&
         (estado === 'generada' || estado === 'modificada') &&
         !editando && (
-          <div className="space-y-3 border-t border-violet-200 pt-4 dark:border-violet-900">
+          <div className="space-y-3 border-t border-blue-200 pt-4 dark:border-blue-900">
             <label className="block space-y-1 text-xs font-medium">
               <span>Motivo para descartar (opcional)</span>
               <input
@@ -490,7 +490,7 @@ export default function PropuestaCorreccionIa({
                 type="button"
                 onClick={() => iniciarEdicion(propuesta)}
                 disabled={accionesDeshabilitadas}
-                className="rounded-lg border border-violet-300 px-3 py-2 text-xs font-semibold text-violet-800 disabled:cursor-not-allowed disabled:opacity-50 dark:border-violet-800 dark:text-violet-200"
+                className="rounded-lg border border-blue-300 px-3 py-2 text-xs font-semibold text-blue-800 disabled:cursor-not-allowed disabled:opacity-50 dark:border-blue-800 dark:text-blue-200"
               >
                 Modificar
               </button>

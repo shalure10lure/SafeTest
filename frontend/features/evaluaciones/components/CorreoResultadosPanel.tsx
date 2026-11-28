@@ -134,7 +134,7 @@ export default function CorreoResultadosPanel({
               checked={datos.enviar_resultados_correo}
               onChange={(event) => void configurar(event.target.checked)}
               disabled={guardando || !!datos.resultados_publicados_en}
-              className="size-4 accent-violet-600"
+              className="size-4 accent-blue-600"
             />
             Enviar resultados por correo institucional cuando se publiquen
           </label>
@@ -144,7 +144,7 @@ export default function CorreoResultadosPanel({
           </p>
           {datos.enviar_resultados_correo && !datos.resultados_publicados_en && (
             // RESOLUCIÓN: se usa el recuadro violeta de main
-            <p className="mt-3 rounded-lg bg-violet-50 p-3 text-xs text-violet-800">
+            <p className="mt-3 rounded-lg bg-blue-50 p-3 text-xs text-blue-800">
               Los correos se enviarán cuando pulses <strong>Publicar resultados</strong>, después de completar y confirmar la revisión.
             </p>
           )}
@@ -161,7 +161,7 @@ export default function CorreoResultadosPanel({
                   className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50 dark:border-slate-700"
                 >Actualizar</button>
                 {(datos.errores > 0 || datos.pendientes > 0) && (
-                  <button type="button" disabled={reintentando} onClick={() => setConfirmacionAbierta(true)} className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
+                  <button type="button" disabled={reintentando} onClick={() => setConfirmacionAbierta(true)} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
                     {reintentando ? 'Reintentando…' : 'Reintentar fallidos'}
                   </button>
                 )}

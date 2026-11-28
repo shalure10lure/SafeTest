@@ -29,7 +29,7 @@ export default function CalificacionesDocentePage() {
   ), [evaluaciones, busqueda]);
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">
+    <main className="@container mx-auto w-full min-w-0 max-w-6xl space-y-6 p-4 md:p-8">
       <header className="space-y-2">
         <Link href="/docente/evaluaciones" className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">
           ← Volver a evaluaciones

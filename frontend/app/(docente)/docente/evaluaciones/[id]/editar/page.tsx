@@ -45,7 +45,7 @@ export default function EditarEvaluacionPage() {
     }, [examenId, valido]);
 
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-4xl space-y-6 p-3 sm:p-6">
             <PasosEvaluacion pasoActual={1} />
 
             <section className="max-w-xl">
@@ -75,7 +75,7 @@ export default function EditarEvaluacionPage() {
                             Solo puedes editar una evaluación en borrador.{' '}
                             <Link
                                 href={ROUTES.docente.evaluaciones}
-                                className="font-medium text-violet-700 underline"
+                                className="font-medium text-blue-700 underline"
                             >
                                 Volver a Mis evaluaciones
                             </Link>

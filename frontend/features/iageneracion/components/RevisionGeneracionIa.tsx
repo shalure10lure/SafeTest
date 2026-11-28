@@ -63,13 +63,13 @@ function RespuestaCorrecta({
         tipo === 'verdadero_falso'
     ) {
         return (
-            <ul className="mt-2 space-y-1 text-sm text-slate-700">
+            <ul className="mt-2 space-y-1 text-sm text-foreground">
                 {contenido.opciones.map((opcion, indice) => (
                     <li
                         key={`${indice}-${opcion.texto_opcion}`}
                         className="flex items-start gap-2"
                     >
-                        <span className="w-5 shrink-0 font-semibold text-slate-400">
+                        <span className="w-5 shrink-0 font-semibold text-muted-foreground">
                             {tipo === 'verdadero_falso'
                                 ? ''
                                 : `${String.fromCharCode(65 + indice)}.`}
@@ -88,7 +88,7 @@ function RespuestaCorrecta({
 
     if (tipo === 'numerica') {
         return (
-            <p className="mt-2 text-sm text-slate-700">
+            <p className="mt-2 text-sm text-foreground">
                 Valor correcto: <strong>{contenido.valor_correcto}</strong>
                 {' · '}Tolerancia: <strong>{contenido.tolerancia ?? 0}</strong>
             </p>
@@ -96,7 +96,7 @@ function RespuestaCorrecta({
     }
 
     return (
-        <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">
+        <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">
             {contenido.solucion_referencia || 'Sin solución de referencia.'}
         </p>
     );
@@ -143,13 +143,13 @@ function PropuestaCard({
         <Card className="space-y-4 p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <p className="text-xs font-medium text-slate-500">
+                    <p className="text-xs font-medium text-muted-foreground">
                         Propuesta #{propuesta.propuesta_id}
                     </p>
-                    <h3 className="mt-1 text-sm font-semibold text-slate-900">
+                    <h3 className="mt-1 text-sm font-semibold text-foreground">
                         {infoTipoPreguntaFormulario(tipo).label}
                         <span
-                            className="ml-2 font-normal text-slate-500"
+                            className="ml-2 font-normal text-muted-foreground"
                             title={
                                 DESCRIPCIONES_DIFICULTAD[contenido.dificultad]
                             }
@@ -183,13 +183,13 @@ function PropuestaCard({
                         enunciado={contenido.enunciado}
                         opciones={opcionesVista}
                     />
-                    <section className="rounded-lg bg-slate-50 p-3">
-                        <h4 className="text-xs font-semibold text-slate-700">
+                    <section className="rounded-lg bg-muted p-3">
+                        <h4 className="text-xs font-semibold text-foreground">
                             Respuesta de referencia
                         </h4>
                         <RespuestaCorrecta propuesta={propuesta} />
                         {contenido.explicacion && (
-                            <p className="mt-3 whitespace-pre-wrap text-sm text-slate-600">
+                            <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">
                                 <strong>Explicación:</strong>{' '}
                                 {contenido.explicacion}
                             </p>
@@ -208,7 +208,7 @@ function PropuestaCard({
                             type="button"
                             onClick={onInsertar}
                             disabled={guardando}
-                            className="inline-flex h-9 items-center gap-2 rounded-lg bg-violet-600 px-3 text-sm font-medium text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {guardando ? (
                                 <Loader2
@@ -227,19 +227,19 @@ function PropuestaCard({
                 )
             )}
             {propuesta.estado === 'descartada' && (
-                <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+                <p className="rounded-lg border border-border bg-muted p-3 text-sm text-muted-foreground">
                     Esta propuesta fue descartada y no se insertará en el
                     banco.
                 </p>
             )}
 
             {!editando && propuesta.estado === 'pendiente' && (
-                <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
+                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
                     <button
                         type="button"
                         onClick={onEditar}
                         disabled={guardando}
-                        className="h-9 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                        className="min-h-11 rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
                     >
                         Editar
                     </button>
@@ -247,7 +247,7 @@ function PropuestaCard({
                         type="button"
                         onClick={onDescartar}
                         disabled={guardando}
-                        className="h-9 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                        className="min-h-11 rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
                     >
                         {guardando ? 'Procesando...' : 'Descartar'}
                     </button>
@@ -255,7 +255,7 @@ function PropuestaCard({
                         type="button"
                         onClick={onAceptar}
                         disabled={guardando}
-                        className="h-9 rounded-lg bg-violet-600 px-3 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-60"
+                        className="min-h-11 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                     >
                         {guardando ? 'Procesando...' : 'Aceptar propuesta'}
                     </button>
@@ -471,7 +471,7 @@ export default function RevisionGeneracionIa({
         return (
             <div
                 role="status"
-                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600"
+                className="flex items-center gap-2 rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground"
             >
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 Cargando generación y propuestas...
@@ -503,17 +503,17 @@ export default function RevisionGeneracionIa({
     }
 
     return (
-        <main className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6">
+        <main className="mx-auto w-full min-w-0 max-w-5xl space-y-5 p-3 sm:p-6">
             <Card className="space-y-4 p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <p className="text-xs font-medium text-violet-700">
+                        <p className="text-xs font-medium text-primary">
                             Revisión de propuestas IA
                         </p>
-                        <h1 className="mt-1 text-xl font-semibold text-slate-900">
+                        <h1 className="mt-1 text-xl font-semibold text-foreground">
                             Generación #{generacion.generacion_id}
                         </h1>
-                        <p className="mt-1 text-sm text-slate-600">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             {generacion.materia ?? 'Materia no disponible'}
                             {generacion.tema
                                 ? ` · ${generacion.tema}`
@@ -527,7 +527,7 @@ export default function RevisionGeneracionIa({
                         type="button"
                         onClick={() => void cargar()}
                         disabled={actualizando}
-                        className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
                     >
                         <RefreshCw
                             className={`size-4 ${actualizando ? 'animate-spin' : ''}`}
@@ -537,24 +537,24 @@ export default function RevisionGeneracionIa({
                     </button>
                 </div>
 
-                <dl className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3">
+                <dl className="grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
                     <div>
-                        <dt className="text-xs text-slate-500">Estado</dt>
-                        <dd className="mt-1 text-sm font-medium text-slate-800">
+                        <dt className="text-xs text-muted-foreground">Estado</dt>
+                        <dd className="mt-1 text-sm font-medium text-foreground">
                             {generacion.estado}
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-xs text-slate-500">
+                        <dt className="text-xs text-muted-foreground">
                             Propuestas generadas
                         </dt>
-                        <dd className="mt-1 text-sm font-medium text-slate-800">
+                        <dd className="mt-1 text-sm font-medium text-foreground">
                             {generacion.cantidad_generada ?? 0}
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-xs text-slate-500">Dificultad</dt>
-                        <dd className="mt-1 text-sm font-medium text-slate-800">
+                        <dt className="text-xs text-muted-foreground">Dificultad</dt>
+                        <dd className="mt-1 text-sm font-medium text-foreground">
                             {generacion.dificultad
                                 ? ETIQUETAS_DIFICULTAD[
                                       generacion.dificultad
@@ -567,12 +567,12 @@ export default function RevisionGeneracionIa({
                 <section aria-labelledby="materiales-titulo">
                     <h2
                         id="materiales-titulo"
-                        className="text-xs font-semibold text-slate-700"
+                        className="text-xs font-semibold text-foreground"
                     >
                         Materiales utilizados
                     </h2>
                     {generacion.materiales.length === 0 ? (
-                        <p className="mt-1 text-sm text-slate-500">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Esta generación no utilizó materiales.
                         </p>
                     ) : (
@@ -580,7 +580,7 @@ export default function RevisionGeneracionIa({
                             {generacion.materiales.map((material) => (
                                 <li
                                     key={material.material_id}
-                                    className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700"
+                                    className="rounded-full bg-muted px-3 py-1 text-xs text-foreground"
                                 >
                                     {material.titulo}
                                 </li>
@@ -618,17 +618,17 @@ export default function RevisionGeneracionIa({
                 <div className="flex items-center justify-between gap-3">
                     <h2
                         id="propuestas-titulo"
-                        className="text-base font-semibold text-slate-900"
+                        className="text-base font-semibold text-foreground"
                     >
                         Propuestas
                     </h2>
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-muted-foreground">
                         {generacion.propuestas.length} en total
                     </span>
                 </div>
 
                 {generacion.propuestas.length === 0 ? (
-                    <Card className="p-5 text-sm text-slate-600">
+                    <Card className="p-5 text-sm text-muted-foreground">
                         No hay propuestas para revisar. El estado de la
                         generación es {generacion.estado}.
                     </Card>

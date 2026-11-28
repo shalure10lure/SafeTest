@@ -259,8 +259,8 @@ function FormularioSeleccion({
   return (
     <div
       className={cn(
-        "grid gap-5",
-        modo === "manual" && "lg:grid-cols-[minmax(0,1fr)_17.5rem]",
+        "grid min-w-0 gap-5",
+        modo === "manual" && "@min-[820px]:grid-cols-[minmax(0,1fr)_17.5rem]",
       )}
     >
       <div className="min-w-0 space-y-5">
@@ -277,7 +277,7 @@ function FormularioSeleccion({
 
         {modo === "manual" ? (
           <>
-            <div className="flex gap-2.5 rounded-lg border border-violet-200 bg-violet-50 p-3 text-xs text-violet-800">
+            <div className="flex gap-2.5 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800">
               <Copy className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
               <p>
                 <strong>Reutilización:</strong> las preguntas se agregan como
@@ -294,14 +294,14 @@ function FormularioSeleccion({
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar en el banco..."
                 aria-label="Buscar en el banco"
-                className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
               />
 
               <select
                 value={temaId ?? ""}
                 onChange={(e) => setTemaId(Number(e.target.value) || null)}
                 aria-label="Filtrar por tema"
-                className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600 sm:w-48"
+                className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 sm:w-48"
               >
                 <option value="">Todos los temas</option>
                 {banco?.temas.map((tema) => (
@@ -364,7 +364,7 @@ function FormularioSeleccion({
           </p>
         )}
 
-        <div className="flex items-center justify-between pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <LinkButton
             href={ROUTES.docente.evaluacionEditar(evaluacion.examen_id)}
           >
@@ -375,7 +375,7 @@ function FormularioSeleccion({
             type="button"
             onClick={guardar}
             disabled={guardando}
-            className="inline-flex h-9 items-center justify-center rounded-lg bg-violet-600 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-9 items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {guardando
               ? "Guardando..."
@@ -423,7 +423,7 @@ export default function SeleccionPreguntas({ examenId }: { examenId: number }) {
         Solo puedes cambiar las preguntas de una evaluación en borrador.{" "}
         <Link
           href={ROUTES.docente.evaluaciones}
-          className="font-medium text-violet-700 underline"
+          className="font-medium text-blue-700 underline"
         >
           Volver a Mis evaluaciones
         </Link>

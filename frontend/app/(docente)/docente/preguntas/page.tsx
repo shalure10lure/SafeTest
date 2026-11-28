@@ -100,13 +100,13 @@ export default function PreguntasPage() {
     const errorDatos = errorMaterias ?? errorTemas;
 
     return (
-        <main className="mx-auto w-full max-w-7xl space-y-4 p-4 sm:p-6">
+        <main className="mx-auto w-full min-w-0 max-w-7xl space-y-4 p-3 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p
-                    className="text-sm text-slate-600"
+                    className="text-sm text-muted-foreground"
                     aria-live="polite"
                 >
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-semibold text-foreground">
                         {preguntas.length}
                     </span>{' '}
                     {preguntas.length === 1
@@ -115,7 +115,7 @@ export default function PreguntasPage() {
                 </p>
 
                 {isLoading && preguntas.length > 0 && (
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-muted-foreground">
                         Actualizando...
                     </span>
                 )}

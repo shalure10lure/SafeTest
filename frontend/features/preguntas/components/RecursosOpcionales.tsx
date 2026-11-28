@@ -27,7 +27,7 @@ const RECURSOS: RecursoOpcional[] = [
 export default function RecursosOpcionales() {
     return (
         <div>
-            <p className="mb-2 text-sm text-slate-500">Recursos opcionales:</p>
+            <p className="mb-2 text-sm text-muted-foreground">Recursos opcionales:</p>
 
             <div className="flex flex-wrap gap-2">
                 {RECURSOS.map(({ label, icono: Icono }) => (
@@ -36,7 +36,7 @@ export default function RecursosOpcionales() {
                         type="button"
                         disabled
                         title="Disponible en una próxima iteración"
-                        className="inline-flex h-8 cursor-not-allowed items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-medium text-slate-500 opacity-70"
+                        className="inline-flex h-8 cursor-not-allowed items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-muted-foreground opacity-70"
                     >
                         <Icono className="size-3.5" aria-hidden="true" />
                         {label}
@@ -44,7 +44,7 @@ export default function RecursosOpcionales() {
                 ))}
             </div>
 
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-muted-foreground">
                 La carga de imágenes, tablas, fórmulas y contenido especializado
                 estará disponible en una próxima iteración.
             </p>

@@ -24,9 +24,9 @@ export default function PreguntaBancoItem({
         <label
             className={cn(
                 'flex cursor-pointer gap-3 rounded-xl border bg-white p-4 shadow-sm transition-colors',
-                'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-violet-600',
+                'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-600',
                 seleccionada
-                    ? 'border-violet-500 bg-violet-50/40 ring-1 ring-violet-500'
+                    ? 'border-blue-500 bg-blue-50/40 ring-1 ring-blue-500'
                     : 'border-slate-200 hover:border-slate-300',
             )}
         >
@@ -34,7 +34,7 @@ export default function PreguntaBancoItem({
                 type="checkbox"
                 checked={seleccionada}
                 onChange={onAlternar}
-                className="mt-0.5 size-4 shrink-0 accent-violet-600"
+                className="mt-0.5 size-4 shrink-0 accent-blue-600"
             />
 
             <div className="min-w-0 flex-1">
@@ -59,7 +59,7 @@ export default function PreguntaBancoItem({
 
                         {seleccionada && (
                             <CircleCheck
-                                className="size-5 text-violet-600"
+                                className="size-5 text-blue-600"
                                 aria-hidden="true"
                             />
                         )}

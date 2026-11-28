@@ -30,7 +30,7 @@ export default function AsignacionParalelos({
                             className={cn(
                                 'flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors',
                                 marcado
-                                    ? 'border-violet-300 bg-violet-50'
+                                    ? 'border-blue-300 bg-blue-50'
                                     : 'border-slate-200 bg-white hover:border-slate-300',
                             )}
                         >
@@ -38,7 +38,7 @@ export default function AsignacionParalelos({
                                 type="checkbox"
                                 checked={marcado}
                                 onChange={() => onAlternar(paralelo.paralelo_id)}
-                                className="size-4 accent-violet-600"
+                                className="size-4 accent-blue-600"
                             />
 
                             <span className="min-w-0 flex-1">

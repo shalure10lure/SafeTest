@@ -22,14 +22,14 @@ export default function Campo({
     children,
 }: CampoProps) {
     return (
-        <div>
+        <div className="min-w-0">
             <label
                 htmlFor={id}
-                className="mb-1.5 block text-sm font-semibold text-slate-900"
+                className="mb-1.5 block text-sm font-semibold text-foreground"
             >
                 {etiqueta}
                 {opcional && (
-                    <span className="ml-1 font-normal text-slate-400">
+                    <span className="ml-1 font-normal text-muted-foreground">
                         (opcional)
                     </span>
                 )}
@@ -48,7 +48,7 @@ export default function Campo({
             ) : ayuda ? (
                 <p
                     id={`${id}-descripcion`}
-                    className="mt-1.5 text-xs text-slate-500"
+                    className="mt-1.5 text-xs text-muted-foreground"
                 >
                     {ayuda}
                 </p>

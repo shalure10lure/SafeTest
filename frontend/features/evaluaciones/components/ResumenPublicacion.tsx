@@ -36,10 +36,10 @@ const RUTA_PASO: Record<number, (id: number) => string> = {
 };
 
 const BOTON_PRIMARIO =
-    'inline-flex h-9 items-center justify-center rounded-lg bg-violet-600 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60';
+    'inline-flex h-9 items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60';
 
 const BOTON_SECUNDARIO =
-    'inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600';
+    'inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
 
 function FilaResumen({
     etiqueta,
@@ -60,7 +60,7 @@ function EnlaceEditar({ href }: { href: string }) {
     return (
         <Link
             href={href}
-            className="rounded text-xs font-medium text-violet-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+            className="rounded text-xs font-medium text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         >
             Editar
         </Link>
@@ -163,7 +163,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                     <h2 className="text-base font-semibold text-slate-900">
                         Resumen de la evaluación
                     </h2>
-                    {publicada && <Badge tono="violet">Publicada</Badge>}
+                    {publicada && <Badge tono="blue">Publicada</Badge>}
                 </div>
                 <p className="mt-1 text-sm text-slate-500">
                     Revisa toda la información antes de guardar o habilitar.
@@ -190,7 +190,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                     {ruta && (
                                         <Link
                                             href={ruta(examenId)}
-                                            className="font-medium text-violet-700 underline"
+                                            className="font-medium text-blue-700 underline"
                                         >
                                             Ir al paso {problema.paso}
                                         </Link>
@@ -208,7 +208,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                 </p>
             )}
 
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="grid min-w-0 gap-5 @min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
                 <div className="space-y-4">
                     <SeccionConfiguracion
                         numero={1}
@@ -411,7 +411,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                 <h3 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
                                     Criterios aleatorios
                                 </h3>
-                                <span className="flex size-6 items-center justify-center rounded-full bg-violet-600 text-xs font-semibold text-white tabular-nums">
+                                <span className="flex size-6 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white tabular-nums">
                                     {totalCriterios}
                                 </span>
                             </div>
@@ -430,7 +430,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                             <span className="min-w-0 truncate text-slate-800">
                                                 {criterio.nombre_tema}
                                             </span>
-                                            <span className="text-xs whitespace-nowrap text-violet-700 tabular-nums">
+                                            <span className="text-xs whitespace-nowrap text-blue-700 tabular-nums">
                                                 {criterio.cantidad} al azar
                                             </span>
                                         </li>
@@ -463,7 +463,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                             <span className="min-w-0 truncate text-slate-800">
                                                 {tema.nombre_tema}
                                             </span>
-                                            <span className="text-xs whitespace-nowrap text-violet-700 tabular-nums">
+                                            <span className="text-xs whitespace-nowrap text-blue-700 tabular-nums">
                                                 {esAleatorio
                                                     ? `${tema.cantidad_seleccionada} de ${tema.cantidad_candidatas} preguntas`
                                                     : `${tema.cantidad_seleccionada} ${tema.cantidad_seleccionada === 1
@@ -515,7 +515,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                             {pregunta.enunciado ??
                                                 `Pregunta #${pregunta.pregunta_id}`}
                                         </span>
-                                        <span className="shrink-0 text-xs whitespace-nowrap text-violet-700 tabular-nums">
+                                        <span className="shrink-0 text-xs whitespace-nowrap text-blue-700 tabular-nums">
                                             {pregunta.puntaje_maximo === null
                                                 ? 'Sin puntaje'
                                                 : `${formatearPuntos(pregunta.puntaje_maximo)} pts`}
@@ -622,7 +622,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                         type="button"
                                         onClick={() => setMostrarTodos((actual) => !actual)}
                                         aria-expanded={mostrarTodos}
-                                        className="mt-3 text-xs font-medium text-violet-700 hover:underline focus-visible:outline-2 focus-visible:outline-violet-600"
+                                        className="mt-3 text-xs font-medium text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
                                     >
                                         {mostrarTodos
                                             ? 'Ver menos'

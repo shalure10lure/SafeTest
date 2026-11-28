@@ -57,8 +57,8 @@ export default function EditarPreguntaPage() {
 
     if (cargando) {
         return (
-            <main className="mx-auto w-full max-w-5xl p-4 sm:p-6">
-                <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+            <main className="mx-auto w-full min-w-0 max-w-5xl p-3 sm:p-6">
+                <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
                     Cargando pregunta...
                 </p>
             </main>
@@ -67,7 +67,7 @@ export default function EditarPreguntaPage() {
 
     if (!pregunta) {
         return (
-            <main className="mx-auto w-full max-w-5xl space-y-4 p-4 sm:p-6">
+            <main className="mx-auto w-full min-w-0 max-w-5xl space-y-4 p-3 sm:p-6">
                 <p
                     role="alert"
                     className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
@@ -77,7 +77,7 @@ export default function EditarPreguntaPage() {
 
                 <Link
                     href={ROUTES.docente.preguntas}
-                    className="text-sm font-medium text-violet-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                    className="text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     ← Volver al banco de preguntas
                 </Link>
@@ -86,20 +86,20 @@ export default function EditarPreguntaPage() {
     }
 
     return (
-        <main className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6">
+        <main className="mx-auto w-full min-w-0 max-w-5xl space-y-5 p-3 sm:p-6">
             <Card className="flex items-start gap-4 p-5">
                 <span
-                    className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-600"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"
                     aria-hidden="true"
                 >
                     <Pencil className="size-5" />
                 </span>
 
                 <div className="min-w-0">
-                    <h1 className="text-base font-semibold text-slate-900">
+                    <h1 className="text-base font-semibold text-foreground">
                         Editar pregunta
                     </h1>
-                    <p className="mt-1 text-sm text-slate-600">
+                    <p className="mt-1 text-sm text-muted-foreground">
                         Modifica el enunciado, la clasificación, el tipo, el
                         puntaje, las opciones y la respuesta. Al guardar verás
                         la versión actualizada en el banco.

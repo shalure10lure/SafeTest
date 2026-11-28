@@ -45,7 +45,7 @@ export default function PanelSeleccionadas({
                 <h3 className="text-sm font-semibold text-slate-900">
                     Preguntas seleccionadas
                 </h3>
-                <span className="flex size-5 items-center justify-center rounded-full bg-violet-600 text-[11px] font-semibold text-white tabular-nums">
+                <span className="flex size-5 items-center justify-center rounded-full bg-blue-600 text-[11px] font-semibold text-white tabular-nums">
                     {items.length}
                 </span>
             </div>
@@ -70,7 +70,7 @@ export default function PanelSeleccionadas({
 
                             return (
                                 <li key={item.id} className="flex items-start gap-2.5 px-4 py-3">
-                                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-[10px] font-semibold text-violet-700 tabular-nums">
+                                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-semibold text-blue-700 tabular-nums">
                                         {indice + 1}
                                     </span>
 
@@ -116,7 +116,7 @@ export default function PanelSeleccionadas({
                                                     puntajeInvalido ? idError : undefined
                                                 }
                                                 className={cn(
-                                                    'h-7 w-16 rounded-md border bg-white px-1.5 text-right text-xs text-slate-900 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600',
+                                                    'h-7 w-16 rounded-md border bg-white px-1.5 text-right text-xs text-slate-900 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600',
                                                     puntajeInvalido
                                                         ? 'border-red-400'
                                                         : 'border-slate-200',
@@ -142,7 +142,7 @@ export default function PanelSeleccionadas({
                                         type="button"
                                         onClick={() => onQuitar(item.id)}
                                         aria-label={`Quitar la pregunta ${indice + 1}`}
-                                        className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-violet-600"
+                                        className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600"
                                     >
                                         <X className="size-3.5" aria-hidden="true" />
                                     </button>

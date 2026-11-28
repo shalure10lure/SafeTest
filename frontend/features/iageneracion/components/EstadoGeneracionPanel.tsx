@@ -145,18 +145,18 @@ export default function EstadoGeneracionPanel({
             aria-labelledby="estado-generacion"
             aria-live="polite"
             className={cn(
-                'rounded-xl border p-5 shadow-sm sm:p-6',
+                'rounded-xl border p-3 shadow-sm sm:p-6',
                 estado === 'completada'
                     ? 'border-emerald-200 bg-emerald-50/40'
                     : estado === 'error'
                       ? 'border-red-200 bg-red-50/40'
-                      : 'border-slate-200 bg-white',
+                      : 'border-border bg-card',
             )}
         >
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                     <span
-                        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-600"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"
                         aria-hidden="true"
                     >
                         <Sparkles className="size-4" />
@@ -165,11 +165,11 @@ export default function EstadoGeneracionPanel({
                     <div>
                         <h2
                             id="estado-generacion"
-                            className="text-sm font-semibold text-slate-900"
+                            className="text-sm font-semibold text-foreground"
                         >
                             Estado de la generación
                         </h2>
-                        <p className="mt-0.5 text-xs text-slate-500">
+                        <p className="mt-0.5 text-xs text-muted-foreground">
                             {generacionId
                                 ? `Generación #${generacionId}`
                                 : 'Solicitud de generación'}
@@ -185,39 +185,39 @@ export default function EstadoGeneracionPanel({
                 </Badge>
             </div>
 
-            <p className="mt-4 text-sm text-slate-700">
+            <p className="mt-4 text-sm text-foreground">
                 {descripcionEstado(estado, generacion)}
             </p>
 
             {generacion && (
-                <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-slate-50 p-3 text-xs sm:grid-cols-4">
+                <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-muted p-3 text-xs sm:grid-cols-4">
                     <div className="min-w-0">
-                        <dt className="text-slate-500">Materia</dt>
+                        <dt className="text-muted-foreground">Materia</dt>
                         <dd
-                            className="truncate font-medium text-slate-800"
+                            className="truncate font-medium text-foreground"
                             title={generacion.materia ?? undefined}
                         >
                             {generacion.materia ?? 'No disponible'}
                         </dd>
                     </div>
                     <div className="min-w-0">
-                        <dt className="text-slate-500">Tema</dt>
+                        <dt className="text-muted-foreground">Tema</dt>
                         <dd
-                            className="truncate font-medium text-slate-800"
+                            className="truncate font-medium text-foreground"
                             title={generacion.tema ?? undefined}
                         >
                             {generacion.tema ?? 'No disponible'}
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-slate-500">Tipo</dt>
-                        <dd className="font-medium text-slate-800">
+                        <dt className="text-muted-foreground">Tipo</dt>
+                        <dd className="font-medium text-foreground">
                             {etiquetaTipo(generacion.tipo_respuesta)}
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-slate-500">Dificultad</dt>
-                        <dd className="font-medium text-slate-800">
+                        <dt className="text-muted-foreground">Dificultad</dt>
+                        <dd className="font-medium text-foreground">
                             {generacion.dificultad
                                 ? ETIQUETAS_DIFICULTAD[
                                       generacion.dificultad
@@ -229,7 +229,7 @@ export default function EstadoGeneracionPanel({
             )}
 
             {consultando && (
-                <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+                <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                     <Loader2
                         className="size-3.5 animate-spin"
                         aria-hidden="true"
@@ -260,7 +260,7 @@ export default function EstadoGeneracionPanel({
                         type="button"
                         onClick={onRefrescar}
                         disabled={consultando}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <RefreshCw
                             className="size-4"
@@ -277,7 +277,7 @@ export default function EstadoGeneracionPanel({
                     <button
                         type="button"
                         onClick={onReiniciar}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-violet-600 px-3.5 text-sm font-medium text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         <Sparkles className="size-4" aria-hidden="true" />
                         Nueva generación

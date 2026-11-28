@@ -65,35 +65,35 @@ export default function VistaPreviaRespuesta({
     return (
         <section
             aria-labelledby="vista-previa-titulo"
-            className="rounded-xl border border-dashed border-violet-300 bg-violet-50/40 p-4 sm:p-5"
+            className="rounded-xl border border-dashed border-primary/30 bg-secondary/40 p-4 sm:p-5"
         >
             <h2
                 id="vista-previa-titulo"
-                className="text-xs font-semibold tracking-wide text-violet-800 uppercase"
+                className="text-xs font-semibold tracking-wide text-secondary-foreground uppercase"
             >
                 Vista previa para el estudiante
             </h2>
 
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-muted-foreground">
                 Así verá el estudiante cómo responder. Es solo una vista previa
                 y no se guarda.
             </p>
 
-            <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
-                <p className="text-sm font-medium whitespace-pre-line text-slate-900">
+            <div className="mt-4 rounded-lg border border-border bg-card p-4">
+                <p className="text-sm font-medium whitespace-pre-line text-foreground">
                     {enunciado.trim() || 'El enunciado aparecerá aquí...'}
                 </p>
 
                 {recursos}
 
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-muted-foreground">
                     {INSTRUCCION[tipo]}
                 </p>
 
                 {usaLista && (
                     <div className="mt-3 space-y-2">
                         {lista.length === 0 ? (
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-muted-foreground">
                                 Las opciones aparecerán aquí cuando las escribas.
                             </p>
                         ) : (
@@ -106,8 +106,8 @@ export default function VistaPreviaRespuesta({
                                         className={cn(
                                             'flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors',
                                             activa
-                                                ? 'border-violet-500 bg-violet-50 text-violet-900'
-                                                : 'border-slate-200 text-slate-700 hover:border-slate-300',
+                                                ? 'border-primary bg-secondary text-secondary-foreground'
+                                                : 'border-border text-foreground hover:border-input',
                                         )}
                                     >
                                         <input
@@ -119,12 +119,12 @@ export default function VistaPreviaRespuesta({
                                             name={nombre}
                                             checked={activa}
                                             onChange={() => alternar(indice)}
-                                            className="size-4 accent-violet-600"
+                                            className="size-4 accent-primary"
                                         />
                                         {tipo !== 'verdadero_falso' && (
                                             <span
                                                 aria-hidden="true"
-                                                className="font-semibold text-slate-400"
+                                                className="font-semibold text-muted-foreground"
                                             >
                                                 {String.fromCharCode(
                                                     65 + indice,
@@ -147,7 +147,7 @@ export default function VistaPreviaRespuesta({
                         rows={4}
                         aria-label="Vista previa: respuesta del estudiante"
                         placeholder="Escribe tu respuesta aquí..."
-                        className="mt-3 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600"
+                        className="mt-3 w-full resize-y rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                     />
                 )}
 
@@ -159,7 +159,7 @@ export default function VistaPreviaRespuesta({
                         onChange={(evento) => setNumero(evento.target.value)}
                         aria-label="Vista previa: respuesta numérica del estudiante"
                         placeholder="Ej. 2.5"
-                        className="mt-3 h-10 w-full max-w-xs rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600"
+                        className="mt-3 min-h-11 w-full min-w-0 max-w-xs rounded-lg border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                     />
                 )}
             </div>

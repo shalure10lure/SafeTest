@@ -177,7 +177,7 @@ function FormularioAsignacion({ datos }: { datos: AsignacionDisponible }) {
                     No tienes paralelos de {materiaNombre} en {gestion}. Crea uno en{' '}
                     <Link
                         href={ROUTES.docente.paralelos}
-                        className="font-medium text-violet-700 underline"
+                        className="font-medium text-blue-700 underline"
                     >
                         Mis paralelos
                     </Link>{' '}
@@ -233,7 +233,7 @@ function FormularioAsignacion({ datos }: { datos: AsignacionDisponible }) {
                 </p>
             )}
 
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <LinkButton href={ROUTES.docente.evaluacionConfiguracion(datos.examen_id)}>
                     ← Anterior
                 </LinkButton>
@@ -242,7 +242,7 @@ function FormularioAsignacion({ datos }: { datos: AsignacionDisponible }) {
                     type="button"
                     onClick={siguiente}
                     disabled={guardando || datos.paralelos.length === 0}
-                    className="inline-flex h-9 items-center justify-center rounded-lg bg-violet-600 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-9 items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {guardando ? 'Guardando...' : 'Siguiente →'}
                 </button>

@@ -415,13 +415,13 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
   }
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 text-slate-900 md:px-6 dark:text-slate-100">
+    <main className="@container mx-auto w-full min-w-0 max-w-7xl space-y-5 px-4 py-6 text-slate-900 md:px-6 dark:text-slate-100">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <nav aria-label="Ruta de navegación" className="flex flex-wrap items-center gap-1 text-xs text-slate-400">
-            <Link href="/docente/evaluaciones" className="hover:text-violet-600">Mis evaluaciones</Link>
+            <Link href="/docente/evaluaciones" className="hover:text-blue-600">Mis evaluaciones</Link>
             <span aria-hidden="true">›</span>
-            <Link href={rutaGeneral} className="hover:text-violet-600">Resultados</Link>
+            <Link href={rutaGeneral} className="hover:text-blue-600">Resultados</Link>
             <span aria-hidden="true">›</span>
             <span className="truncate">{detalle?.nombre_completo ?? `Estudiante #${estudianteId}`}</span>
           </nav>
@@ -458,7 +458,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
               <Link href={rutaGeneral} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800">Ver resumen actualizado →</Link>
             </div>
           )}
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_250px]">
+          <div className="grid min-w-0 items-start gap-5 @min-[850px]:grid-cols-[minmax(0,1fr)_250px]">
             <div className="min-w-0 space-y-5">
               {/* Tabla de corrección automática */}
               <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -484,7 +484,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
                             <td className="max-w-[180px] truncate px-4 py-3 text-emerald-700 dark:text-emerald-300" title={respuestaCorta(fila.inciso)}>{respuestaCorta(fila.inciso)}</td>
                             <td className="max-w-[200px] truncate px-4 py-3 text-slate-600 dark:text-slate-300" title={solucionCorta(fila.inciso)}>{solucionCorta(fila.inciso)}</td>
                             <td className="whitespace-nowrap px-4 py-3 text-right font-semibold">{fila.inciso.puntaje_obtenido ?? '—'} <span className="font-normal text-slate-400">/ {fila.inciso.puntaje_max}</span></td>
-                            <td className="px-4 py-3 text-right"><button type="button" disabled={bloqueado} onClick={() => setEditandoAuto((v) => v === clave(fila) ? null : clave(fila))} className="rounded-md border border-slate-200 px-2 py-1 text-[11px] font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-40 dark:border-slate-700 dark:text-violet-300">{editandoAuto === clave(fila) ? 'Cerrar' : 'Ajustar'}</button></td>
+                            <td className="px-4 py-3 text-right"><button type="button" disabled={bloqueado} onClick={() => setEditandoAuto((v) => v === clave(fila) ? null : clave(fila))} className="rounded-md border border-slate-200 px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-40 dark:border-slate-700 dark:text-blue-300">{editandoAuto === clave(fila) ? 'Cerrar' : 'Ajustar'}</button></td>
                           </tr>
                         ))}
                       </tbody>
@@ -550,16 +550,16 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
               <EventosSeguridadEstudiante examenId={examenId} estudianteId={estudianteId} />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <Link href={rutaGeneral} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold hover:bg-slate-50 dark:border-slate-700">← Revisión general</Link>
-                {siguiente && <Link href={`${rutaGeneral}/${siguiente.estudiante_id}`} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700">Siguiente estudiante →</Link>}
+                {siguiente && <Link href={`${rutaGeneral}/${siguiente.estudiante_id}`} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Siguiente estudiante →</Link>}
               </div>
             </div>
 
             {/* Panel lateral: guardado por lote y progreso */}
-            <aside className="space-y-3 lg:sticky lg:top-5" aria-label="Progreso de corrección">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50 p-4 dark:border-violet-900 dark:bg-violet-950/30">
+            <aside className="space-y-3 @min-[850px]:sticky @min-[850px]:top-5" aria-label="Progreso de corrección">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/30">
                 <div>
-                  <h2 className="text-sm font-bold text-violet-950 dark:text-violet-100">Guardar todas las revisiones</h2>
-                  <p className="mt-1 text-xs text-violet-800 dark:text-violet-300">
+                  <h2 className="text-sm font-bold text-blue-950 dark:text-blue-100">Guardar todas las revisiones</h2>
+                  <p className="mt-1 text-xs text-blue-800 dark:text-blue-300">
                     {cambiosPendientes} inciso(s) por completar o actualizar. Se validarán antes de guardar todo en una sola operación.
                   </p>
                 </div>
@@ -567,7 +567,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
                   type="button"
                   onClick={() => void guardarTodas()}
                   disabled={bloqueado}
-                  className="rounded-lg bg-violet-700 px-5 py-3 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {guardando ? 'Guardando todas…' : 'Guardar todas las revisiones'}
                 </button>
@@ -577,9 +577,9 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
                 <h2 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Revisión necesaria</h2>
                 <div className="mt-3 space-y-2">
                   {pendientes.length ? pendientes.map((fila) => (
-                    <button key={clave(fila)} type="button" onClick={() => irA(fila)} className="flex w-full items-center gap-2 rounded-lg bg-violet-50 px-3 py-2 text-left text-xs hover:bg-violet-100 dark:bg-violet-950/40 dark:hover:bg-violet-950/60">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-600 text-[11px] font-bold text-white">{fila.pregunta.orden}</span>
-                      <span className="min-w-0"><span className="block font-semibold text-violet-800 dark:text-violet-200">Preg. {fila.pregunta.orden}{fila.inciso.letra}</span><span className="block truncate text-[10px] text-slate-500 dark:text-slate-400">{fila.inciso.tipo_respuesta.replaceAll('_', ' ')} · {fila.inciso.puntaje_max} pts</span></span>
+                    <button key={clave(fila)} type="button" onClick={() => irA(fila)} className="flex w-full items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-left text-xs hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-950/60">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">{fila.pregunta.orden}</span>
+                      <span className="min-w-0"><span className="block font-semibold text-blue-800 dark:text-blue-200">Preg. {fila.pregunta.orden}{fila.inciso.letra}</span><span className="block truncate text-[10px] text-slate-500 dark:text-slate-400">{fila.inciso.tipo_respuesta.replaceAll('_', ' ')} · {fila.inciso.puntaje_max} pts</span></span>
                     </button>
                   )) : <p className="text-xs text-emerald-700 dark:text-emerald-300">✓ No quedan incisos pendientes de revisión.</p>}
                 </div>
@@ -590,8 +590,8 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
                   <div className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">Automático</span><strong className="text-blue-700 dark:text-blue-300">{puntos(parciales.automatico)}</strong></div>
                   <div className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">Manual / ajustado</span><strong>{puntos(parciales.manual)}</strong></div>
                   <div className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">Incisos corregidos</span><strong>{completadas} de {filas.length}</strong></div>
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div style={{ width: `${progreso}%` }} className="h-full rounded-full bg-violet-600" /></div>
-                  <div className="flex items-baseline justify-between border-t border-slate-100 pt-3 dark:border-slate-800"><span className="font-medium">{detalle.nota_final === null ? 'Puntaje provisional' : 'Nota final'}</span><strong className="text-lg text-violet-700 dark:text-violet-300">{puntos(detalle.nota_final === null ? parciales.total : Number(detalle.nota_final))}/{puntos(Number(resumen?.puntaje_total ?? parciales.maximo))}</strong></div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div style={{ width: `${progreso}%` }} className="h-full rounded-full bg-blue-600" /></div>
+                  <div className="flex items-baseline justify-between border-t border-slate-100 pt-3 dark:border-slate-800"><span className="font-medium">{detalle.nota_final === null ? 'Puntaje provisional' : 'Nota final'}</span><strong className="text-lg text-blue-700 dark:text-blue-300">{puntos(detalle.nota_final === null ? parciales.total : Number(detalle.nota_final))}/{puntos(Number(resumen?.puntaje_total ?? parciales.maximo))}</strong></div>
                   {detalle.nota_final === null && <p className="text-[10px] leading-relaxed text-slate-400">El puntaje provisional solo considera incisos ya corregidos y su ponderación. No es una nota definitiva.</p>}
                   {!confirmadas && !publicados && <p className="text-[10px] text-slate-400">No se ha publicado ninguna nota mediante esta revisión.</p>}
                 </div>

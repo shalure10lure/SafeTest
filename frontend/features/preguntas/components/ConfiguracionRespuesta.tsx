@@ -32,7 +32,7 @@ interface ConfiguracionRespuestaProps {
 }
 
 const ENTRADA =
-    'h-9 w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400';
+    'h-9 w-full rounded-lg border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground';
 
 export default function ConfiguracionRespuesta({
     tipo,
@@ -62,18 +62,18 @@ export default function ConfiguracionRespuesta({
     return (
         <section
             aria-labelledby="configuracion-respuesta"
-            className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5"
+            className="@container min-w-0 rounded-xl border border-border bg-muted/60 p-4 sm:p-5"
         >
             <h2
                 id="configuracion-respuesta"
-                className="text-xs font-semibold tracking-wide text-slate-600 uppercase"
+                className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
             >
                 Configuración de respuesta — {info.label}
             </h2>
 
             {tipo === 'opcion_unica' || tipo === 'opcion_multiple' ? (
                 <div className="mt-4">
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-3 @min-[540px]:grid-cols-2">
                         {opciones.map((opcion, indice) => {
                             const letra = String.fromCharCode(65 + indice);
                             const esUnica = tipo === 'opcion_unica';
@@ -81,15 +81,15 @@ export default function ConfiguracionRespuesta({
                             return (
                                 <div
                                     key={opcion.id}
-                                    className="flex items-center gap-2"
+                                    className="flex flex-wrap items-center gap-2"
                                 >
                                     <span
                                         aria-hidden="true"
                                         className={cn(
                                             'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
                                             opcion.correcta
-                                                ? 'bg-violet-100 text-violet-700'
-                                                : 'bg-slate-100 text-slate-500',
+                                                ? 'bg-accent text-primary'
+                                                : 'bg-muted text-muted-foreground',
                                         )}
                                     >
                                         {letra}
@@ -118,11 +118,11 @@ export default function ConfiguracionRespuesta({
                                             'min-w-0 flex-1',
                                             errorOpciones
                                                 ? 'border-red-300'
-                                                : 'border-slate-200',
+                                                : 'border-border',
                                         )}
                                     />
 
-                                    <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] text-slate-500">
+                                    <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground">
                                         <input
                                             type={esUnica ? 'radio' : 'checkbox'}
                                             name={
@@ -135,7 +135,7 @@ export default function ConfiguracionRespuesta({
                                                 onMarcarCorrecta(opcion.id)
                                             }
                                             aria-label={`Marcar opción ${letra} como correcta`}
-                                            className="size-4 accent-violet-600"
+                                            className="size-4 accent-primary"
                                         />
                                         Correcta
                                     </label>
@@ -161,13 +161,13 @@ export default function ConfiguracionRespuesta({
                         <button
                             type="button"
                             onClick={onAgregarOpcion}
-                            className="mt-3 text-xs font-medium text-violet-700 hover:underline"
+                            className="mt-3 text-xs font-medium text-primary hover:underline"
                         >
                             Agregar opción
                         </button>
                     )}
 
-                    <p className="mt-3 text-xs text-slate-500">{info.ayuda}</p>
+                    <p className="mt-3 text-xs text-muted-foreground">{info.ayuda}</p>
 
                     {errorOpciones && (
                         <p role="alert" className="mt-2 text-xs text-red-600">
@@ -191,8 +191,8 @@ export default function ConfiguracionRespuesta({
                                     className={cn(
                                         'flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors',
                                         respuestaBooleana === valor
-                                            ? 'border-violet-500 bg-violet-50 text-violet-800'
-                                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
+                                            ? 'border-primary bg-secondary text-secondary-foreground'
+                                            : 'border-border bg-card text-foreground hover:border-input',
                                     )}
                                 >
                                     <input
@@ -203,7 +203,7 @@ export default function ConfiguracionRespuesta({
                                         onChange={() =>
                                             onCambiarBooleana(valor)
                                         }
-                                        className="size-4 accent-violet-600"
+                                        className="size-4 accent-primary"
                                     />
                                     {valor === 'verdadero'
                                         ? 'Verdadero'
@@ -213,7 +213,7 @@ export default function ConfiguracionRespuesta({
                         </div>
                     </fieldset>
 
-                    <p className="mt-3 text-xs text-slate-500">{info.ayuda}</p>
+                    <p className="mt-3 text-xs text-muted-foreground">{info.ayuda}</p>
 
                     {errorBooleana && (
                         <p role="alert" className="mt-2 text-xs text-red-600">
@@ -243,14 +243,14 @@ export default function ConfiguracionRespuesta({
                             maxLength={maxLengthSolucion}
                             placeholder="Describe la respuesta esperada o los criterios de corrección..."
                             aria-describedby="solucion-referencia-descripcion"
-                            className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600"
+                            className="w-full resize-y rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                         />
                     </Campo>
                 </div>
             ) : null}
 
             {tipo === 'numerica' ? (
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div className="mt-4 grid gap-4 @min-[540px]:grid-cols-2">
                     <Campo
                         id="valor-correcto"
                         etiqueta="Valor correcto"
@@ -271,7 +271,7 @@ export default function ConfiguracionRespuesta({
                                 ENTRADA,
                                 errorValorCorrecto
                                     ? 'border-red-300'
-                                    : 'border-slate-200',
+                                    : 'border-border',
                             )}
                         />
                     </Campo>
@@ -299,7 +299,7 @@ export default function ConfiguracionRespuesta({
                                 ENTRADA,
                                 errorTolerancia
                                     ? 'border-red-300'
-                                    : 'border-slate-200',
+                                    : 'border-border',
                             )}
                         />
                     </Campo>

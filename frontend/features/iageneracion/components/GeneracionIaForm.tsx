@@ -34,7 +34,7 @@ import ResumenConfiguracionIa from './ResumenConfiguracionIa';
 import SelectorMaterialesIa from './SelectorMaterialesIa';
 
 const ENTRADA =
-    'h-10 w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400';
+    'min-h-11 w-full min-w-0 rounded-lg border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground';
 
 export default function GeneracionIaForm() {
     const {
@@ -224,7 +224,7 @@ export default function GeneracionIaForm() {
     const errorMateriales = mostrar('materiales', errores.materiales);
 
     return (
-        <form onSubmit={enviar} noValidate className="space-y-5">
+        <form onSubmit={enviar} noValidate className="@container min-w-0 space-y-5">
             <EstadoGeneracionPanel
                 creacion={creacion}
                 generacion={generacion}
@@ -237,14 +237,14 @@ export default function GeneracionIaForm() {
                 onReiniciar={reiniciar}
             />
 
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
-                <div className="space-y-5">
-                    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="grid min-w-0 gap-5 @min-[950px]:grid-cols-[minmax(0,1fr)_19rem] @min-[950px]:items-start">
+                <div className="@container min-w-0 space-y-5">
+                    <section className="rounded-xl border border-border bg-card p-3 shadow-sm sm:p-6">
                         <div>
-                            <h2 className="text-sm font-semibold text-slate-900">
+                            <h2 className="text-sm font-semibold text-foreground">
                                 Configuración de la generación
                             </h2>
-                            <p className="mt-1 text-sm text-slate-600">
+                            <p className="mt-1 text-sm text-muted-foreground">
                                 Elige una materia activa, uno de sus temas y el
                                 formato de las preguntas que quieres obtener.
                             </p>
@@ -270,7 +270,7 @@ export default function GeneracionIaForm() {
                                             void recargarTemas();
                                         }
                                     }}
-                                    className="inline-flex h-8 items-center rounded-lg border border-amber-300 bg-white px-3 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+                                    className="inline-flex min-h-10 items-center rounded-lg border border-amber-300 bg-card px-3 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
                                 >
                                     Reintentar carga
                                 </button>
@@ -286,7 +286,7 @@ export default function GeneracionIaForm() {
                             </p>
                         )}
 
-                        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        <div className="mt-4 grid gap-4 @min-[440px]:grid-cols-2 @min-[760px]:grid-cols-3">
                             <Campo
                                 id="materia-ia"
                                 etiqueta="Materia"
@@ -314,7 +314,7 @@ export default function GeneracionIaForm() {
                                         ENTRADA,
                                         errorMateria
                                             ? 'border-red-300'
-                                            : 'border-slate-200',
+                                            : 'border-border',
                                     )}
                                 >
                                     <option value="">
@@ -379,7 +379,7 @@ export default function GeneracionIaForm() {
                                         ENTRADA,
                                         errorTema
                                             ? 'border-red-300'
-                                            : 'border-slate-200',
+                                            : 'border-border',
                                     )}
                                 >
                                     <option value="">
@@ -443,7 +443,7 @@ export default function GeneracionIaForm() {
                                         ENTRADA,
                                         errorTipo
                                             ? 'border-red-300'
-                                            : 'border-slate-200',
+                                            : 'border-border',
                                     )}
                                 >
                                     {TIPOS_PREGUNTA_FORMULARIO.map((info) => (
@@ -487,7 +487,7 @@ export default function GeneracionIaForm() {
                                         ENTRADA,
                                         errorCantidad
                                             ? 'border-red-300'
-                                            : 'border-slate-200',
+                                            : 'border-border',
                                     )}
                                 />
                             </Campo>
@@ -520,7 +520,7 @@ export default function GeneracionIaForm() {
                                         ENTRADA,
                                         errorDificultad
                                             ? 'border-red-300'
-                                            : 'border-slate-200',
+                                            : 'border-border',
                                     )}
                                 >
                                     <option value="">
@@ -546,7 +546,7 @@ export default function GeneracionIaForm() {
                     />
                 </div>
 
-                <aside className="space-y-5 lg:sticky lg:top-4">
+                <aside className="space-y-5 @min-[950px]:sticky @min-[950px]:top-4">
                     <ResumenConfiguracionIa
                         materia={materiaSeleccionada}
                         tema={temaSeleccionado}
@@ -568,7 +568,7 @@ export default function GeneracionIaForm() {
 
                 <div className="flex flex-col items-stretch gap-2 sm:items-end">
                     {siguiendo && (
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-muted-foreground">
                             La generación está en curso. Podrás iniciar otra
                             cuando termine.
                         </p>
@@ -578,7 +578,7 @@ export default function GeneracionIaForm() {
                         type="submit"
                         disabled={!puedeEnviar}
                         aria-busy={enviando}
-                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {enviando ? (
                             <Loader2

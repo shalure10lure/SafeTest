@@ -52,7 +52,7 @@ export default function FormularioValoracion({
       {/* Cabecera: pregunta, inciso y estado */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-violet-700 dark:text-violet-300">Pregunta {numeroPregunta} · inciso {inciso.letra}</span>
+          <span className="font-semibold text-blue-700 dark:text-blue-300">Pregunta {numeroPregunta} · inciso {inciso.letra}</span>
           <span className="text-xs text-slate-400">{inciso.tipo_respuesta.replaceAll('_', ' ')}</span>
         </div>
         <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${inciso.pendiente_revision ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200'}`}>
@@ -74,7 +74,7 @@ export default function FormularioValoracion({
             {!sinTexto && <p className="whitespace-pre-wrap break-words">{inciso.respuesta_texto}</p>}
             {opcionesElegidas.length > 0 ? (
               <div className={`${!sinTexto ? 'mt-2 ' : ''}space-y-1`}>
-                {opcionesElegidas.map((o) => <p key={o.nro_opcion} className="text-violet-700 dark:text-violet-300">{o.nro_opcion}. {o.texto_opcion}</p>)}
+                {opcionesElegidas.map((o) => <p key={o.nro_opcion} className="text-blue-700 dark:text-blue-300">{o.nro_opcion}. {o.texto_opcion}</p>)}
               </div>
             ) : sinTexto && !inciso.procedimiento ? <span className="italic text-slate-400">El estudiante no registró una respuesta en este inciso.</span> : null}
             {inciso.procedimiento && (
@@ -94,7 +94,7 @@ export default function FormularioValoracion({
         {/* Solución esperada / rúbrica (desplegable) */}
         {contieneReferencia && (
           <details className="rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-            <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-slate-600 hover:text-violet-700 dark:text-slate-300">Ver solución esperada / rúbrica</summary>
+            <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-slate-600 hover:text-blue-700 dark:text-slate-300">Ver solución esperada / rúbrica</summary>
             <div className="space-y-2 border-t border-slate-100 px-3 py-3 text-sm dark:border-slate-800">
               {inciso.solucion_numerica !== null && <p>Valor correcto: <strong>{inciso.solucion_numerica}</strong></p>}
               {inciso.solucion_referencia && <p className="whitespace-pre-wrap">{inciso.solucion_referencia}</p>}
@@ -114,7 +114,7 @@ export default function FormularioValoracion({
                 onChange={(e) => onCambiar({ ...borrador, puntaje: e.target.value })}
                 disabled={bloqueado || guardando}
                 placeholder="—"
-                className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-sm outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:disabled:bg-slate-800"
+                className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-center text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:disabled:bg-slate-800"
               />
               <span className="whitespace-nowrap text-sm text-slate-400">/ {inciso.puntaje_max}</span>
             </div>
@@ -127,7 +127,7 @@ export default function FormularioValoracion({
               disabled={bloqueado || guardando} value={retroalimentacion}
               onChange={(e) => onCambiar({ ...borrador, retroalimentacion: e.target.value })}
               placeholder="Observaciones sobre la respuesta…"
-              className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:disabled:bg-slate-800"
+              className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:disabled:bg-slate-800"
             />
           </div>
           {/* RESOLUCIÓN: se usa la versión de main. Ya no hay botón "Guardar revisión"
