@@ -16,11 +16,11 @@ function Tarjeta({
 }) {
     return (
         <Card className="p-4">
-            <p className="text-xs font-medium text-slate-500">{etiqueta}</p>
+            <p className="text-xs font-medium text-muted-foreground">{etiqueta}</p>
             <p className={cn('mt-1 text-3xl font-bold tabular-nums', color)}>
                 {valor}
                 {sufijo && (
-                    <span className="text-base font-normal text-slate-400">
+                    <span className="text-base font-normal text-muted-foreground">
                         {sufijo}
                     </span>
                 )}
@@ -38,12 +38,12 @@ export default function TarjetasResumen({
     const hayNotas = resumen.total_rendiciones > 0;
 
     return (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-1 gap-3 @min-[440px]:grid-cols-2 @min-[880px]:grid-cols-4">
             <Tarjeta
                 etiqueta="Promedio"
                 valor={formatoNumero(resumen.promedio)}
                 sufijo={hayNotas ? '/100' : undefined}
-                color="text-violet-600"
+                color="text-primary"
             />
             <Tarjeta
                 etiqueta="Nota máxima"

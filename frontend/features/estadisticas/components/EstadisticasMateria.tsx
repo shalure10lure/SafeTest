@@ -37,9 +37,9 @@ function TarjetaEstadistica({
     valor: string | number;
 }) {
     return (
-        <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-slate-500">{titulo}</p>
-            <p className="mt-2 text-2xl font-semibold text-slate-900">
+        <article className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-sm">
+            <p className="text-sm font-medium text-muted-foreground">{titulo}</p>
+            <p className="mt-2 text-2xl font-semibold text-foreground">
                 {valor}
             </p>
         </article>
@@ -56,10 +56,10 @@ function SeccionGrafico({
     children: React.ReactNode;
 }) {
     return (
-        <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h3 className="font-semibold text-slate-900">{titulo}</h3>
-            <p className="mt-1 text-sm text-slate-500">{descripcion}</p>
-            <div className="mt-5 h-80 w-full">
+        <article className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-sm">
+            <h3 className="font-semibold text-foreground">{titulo}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{descripcion}</p>
+            <div className="mt-5 h-64 w-full min-w-0 sm:h-80">
                 {children}
             </div>
         </article>
@@ -68,7 +68,7 @@ function SeccionGrafico({
 
 function SinDatos() {
     return (
-        <div className="flex h-full items-center justify-center text-sm text-slate-500">
+        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
             No hay datos suficientes para mostrar este gráfico.
         </div>
     );
@@ -92,11 +92,11 @@ export function EstadisticasMateria({
     ) ?? [];
 
     return (
-        <section className="space-y-6">
+        <section className="@container min-w-0 space-y-5">
             <div className="max-w-md space-y-2">
                 <label
                     htmlFor="materia-estadisticas"
-                    className="text-sm font-medium text-slate-700"
+                    className="text-sm font-medium text-foreground"
                 >
                     Seleccionar materia
                 </label>
@@ -108,7 +108,7 @@ export function EstadisticasMateria({
                         onSeleccionarMateria(Number(event.target.value))
                     }
                     disabled={materias.length === 0 || isLoading}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
+                    className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:bg-muted"
                 >
                     {materias.length === 0 && (
                         <option value="">No hay materias disponibles</option>
@@ -126,7 +126,7 @@ export function EstadisticasMateria({
             </div>
 
             {isLoading && (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-muted-foreground">
                     Cargando estadísticas...
                 </p>
             )}
@@ -138,7 +138,7 @@ export function EstadisticasMateria({
             )}
 
             {!isLoading && !error && materias.length === 0 && (
-                <p className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-500">
+                <p className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
                     No tienes materias registradas para consultar estadísticas.
                 </p>
             )}
@@ -146,15 +146,15 @@ export function EstadisticasMateria({
             {!isLoading && !error && estadisticas && (
                 <>
                     <div>
-                        <h2 className="text-lg font-semibold text-slate-900">
+                        <h2 className="text-lg font-semibold text-foreground">
                             {estadisticas.materia.nombre}
                         </h2>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-muted-foreground">
                             Código: {estadisticas.materia.codigo}
                         </p>
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid min-w-0 gap-4 @min-[440px]:grid-cols-2 @min-[760px]:grid-cols-3">
                         <TarjetaEstadistica
                             titulo="Estudiantes"
                             valor={estadisticas.total_estudiantes}
@@ -181,7 +181,7 @@ export function EstadisticasMateria({
                         />
                     </div>
 
-                    <div className="grid gap-6 lg:grid-cols-2">
+                    <div className="grid min-w-0 gap-4 @min-[850px]:grid-cols-2">
                         <SeccionGrafico
                             titulo="Promedio por evaluación"
                             descripcion="Compara las calificaciones promedio de cada evaluación."
@@ -287,12 +287,12 @@ export function EstadisticasMateria({
                         </SeccionGrafico>
                     </div>
 
-                    <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                        <div className="border-b border-slate-200 p-5">
-                            <h3 className="font-semibold text-slate-900">
+                    <article className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+                        <div className="border-b border-border p-5">
+                            <h3 className="font-semibold text-foreground">
                                 Detalle de evaluaciones
                             </h3>
-                            <p className="mt-1 text-sm text-slate-500">
+                            <p className="mt-1 text-sm text-muted-foreground">
                                 Resultados de las evaluaciones de esta materia.
                             </p>
                         </div>
@@ -300,7 +300,7 @@ export function EstadisticasMateria({
                         {estadisticas.por_evaluacion.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-sm">
-                                    <thead className="bg-slate-50 text-slate-600">
+                                    <thead className="bg-muted text-muted-foreground">
                                         <tr>
                                             <th className="px-5 py-3">Evaluación</th>
                                             <th className="px-5 py-3">Periodo</th>
@@ -308,19 +308,19 @@ export function EstadisticasMateria({
                                             <th className="px-5 py-3">Promedio</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-100">
+                                    <tbody className="divide-y divide-border">
                                         {estadisticas.por_evaluacion.map((evaluacion) => (
                                             <tr key={evaluacion.examen_id}>
-                                                <td className="px-5 py-3 font-medium text-slate-800">
+                                                <td className="px-5 py-3 font-medium text-foreground">
                                                     {evaluacion.titulo}
                                                 </td>
-                                                <td className="px-5 py-3 text-slate-600">
+                                                <td className="px-5 py-3 text-muted-foreground">
                                                     {evaluacion.periodo}
                                                 </td>
-                                                <td className="px-5 py-3 text-slate-600">
+                                                <td className="px-5 py-3 text-muted-foreground">
                                                     {evaluacion.total_rendiciones}
                                                 </td>
-                                                <td className="px-5 py-3 font-medium text-slate-800">
+                                                <td className="px-5 py-3 font-medium text-foreground">
                                                     {evaluacion.promedio?.toFixed(2) ?? 'Sin datos'}
                                                 </td>
                                             </tr>
@@ -329,7 +329,7 @@ export function EstadisticasMateria({
                                 </table>
                             </div>
                         ) : (
-                            <p className="p-5 text-sm text-slate-500">
+                            <p className="p-5 text-sm text-muted-foreground">
                                 No hay evaluaciones corregidas disponibles.
                             </p>
                         )}

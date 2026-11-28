@@ -69,22 +69,22 @@ export default function ComparacionPeriodosAvanzada({
                 className="flex w-full items-center justify-between gap-3 p-4 text-left sm:p-5"
             >
                 <span>
-                    <span className="block text-sm font-semibold text-slate-900">
+                    <span className="block text-sm font-semibold text-foreground">
                         Comparación detallada entre periodos
                     </span>
-                    <span className="mt-0.5 block text-xs text-slate-500">
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
                         Elige de 2 a 6 periodos y mira cuánto cambió el promedio
                         entre uno y otro.
                     </span>
                 </span>
                 <ChevronDown
-                    className={`size-5 shrink-0 text-slate-400 transition-transform ${abierta ? 'rotate-180' : ''}`}
+                    className={`size-5 shrink-0 text-muted-foreground transition-transform ${abierta ? 'rotate-180' : ''}`}
                     aria-hidden="true"
                 />
             </button>
 
             {abierta && (
-                <div className="border-t border-slate-100 p-4 sm:p-5">
+                <div className="border-t border-border p-4 sm:p-5">
                     <ComparacionPeriodos
                         materiaId={materiaId}
                         periodos={periodosDisponibles}

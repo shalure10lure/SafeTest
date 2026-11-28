@@ -31,12 +31,12 @@ export default function BarrasComparacion({
     className?: string;
 }) {
     return (
-        <Card className={cn('p-4 sm:p-5', className)}>
-            <h2 className="text-sm font-semibold text-slate-900">{titulo}</h2>
-            <p className="mt-0.5 text-xs text-slate-400">{subtitulo}</p>
+        <Card className={cn('min-w-0 p-3 sm:p-5', className)}>
+            <h2 className="text-sm font-semibold text-foreground">{titulo}</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">{subtitulo}</p>
 
             {barras.length === 0 ? (
-                <p className="mt-6 text-sm text-slate-500">{vacio}</p>
+                <p className="mt-6 text-sm text-muted-foreground">{vacio}</p>
             ) : (
                 <div className="mt-5 overflow-x-auto pb-1">
                     <div
@@ -49,9 +49,9 @@ export default function BarrasComparacion({
                             return (
                                 <div
                                     key={barra.id}
-                                    className="flex w-full max-w-24 min-w-14 flex-col items-center"
+                                    className="flex w-full max-w-24 min-w-14 shrink-0 flex-col items-center"
                                 >
-                                    <span className="mb-1 text-xs font-bold text-violet-600 tabular-nums">
+                                    <span className="mb-1 text-xs font-bold text-primary tabular-nums">
                                         {formatoNumero(barra.valor)}
                                     </span>
 
@@ -61,8 +61,8 @@ export default function BarrasComparacion({
                                             className={cn(
                                                 'w-full rounded-t',
                                                 barra.destacada
-                                                    ? 'bg-violet-600'
-                                                    : 'bg-violet-300',
+                                                    ? 'bg-primary'
+                                                    : 'bg-blue-300',
                                             )}
                                             style={{ height: `${Math.max(alto, 1.5)}%` }}
                                             role="img"
@@ -71,12 +71,12 @@ export default function BarrasComparacion({
                                     </div>
 
                                     <span
-                                        className="mt-2 line-clamp-2 w-full text-center text-[11px] leading-tight text-slate-600"
+                                        className="mt-2 line-clamp-2 w-full text-center text-[11px] leading-tight text-muted-foreground"
                                         title={barra.etiqueta}
                                     >
                                         {barra.etiqueta}
                                     </span>
-                                    <span className="text-[10px] text-slate-400">
+                                    <span className="text-[10px] text-muted-foreground">
                                         n={barra.n}
                                     </span>
                                 </div>

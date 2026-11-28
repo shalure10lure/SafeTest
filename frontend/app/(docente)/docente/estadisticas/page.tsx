@@ -10,7 +10,7 @@ import PanelEstadisticasView from '@/features/estadisticas/components/PanelEstad
  */
 export default function EstadisticasPage() {
     return (
-        <main className="mx-auto w-full max-w-6xl p-4 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-7xl p-3 sm:p-6">
             <PanelEstadisticasView />
         </main>
     );

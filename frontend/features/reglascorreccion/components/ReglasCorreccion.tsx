@@ -223,19 +223,19 @@ export default function ReglasCorreccion() {
     }
 
     return (
-        <div className="min-h-[calc(100vh-3.75rem)] bg-[#f8f7fc] px-4 py-4 sm:px-6 sm:py-6">
-            <main className="mx-auto w-full max-w-7xl space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-h-full bg-background px-3 py-4 sm:px-6 sm:py-6">
+            <main className="@container mx-auto w-full min-w-0 max-w-7xl space-y-4">
+            <div className="flex flex-col gap-3 @min-[620px]:flex-row @min-[620px]:items-center @min-[620px]:justify-between">
                 <div
                     role="tablist"
                     aria-label="Configuración de corrección"
-                    className="inline-flex rounded-lg border border-slate-200/80 bg-white p-1 shadow-sm"
+                    className="inline-flex self-start rounded-lg border border-border/80 bg-card p-1 shadow-sm"
                 >
                     <button
                         type="button"
                         role="tab"
                         aria-selected="true"
-                        className="rounded-md bg-violet-100 px-3 py-1.5 text-[13px] font-semibold text-violet-700"
+                        className="rounded-md bg-secondary px-3 py-1.5 text-[13px] font-semibold text-primary"
                     >
                         Reglas por tipo
                     </button>
@@ -245,7 +245,7 @@ export default function ReglasCorreccion() {
                         aria-selected="false"
                         disabled
                         title="Próximamente"
-                        className="cursor-not-allowed rounded-md px-3 py-1.5 text-[13px] font-medium text-slate-400"
+                        className="cursor-not-allowed rounded-md px-3 py-1.5 text-[13px] font-medium text-muted-foreground"
                     >
                         Puntajes
                     </button>
@@ -257,7 +257,7 @@ export default function ReglasCorreccion() {
                             type="button"
                             onClick={descartarTodo}
                             disabled={guardando}
-                            className="inline-flex h-9 items-center justify-center rounded-lg px-3 text-[13px] font-medium text-slate-600 transition-colors hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             Descartar cambios
                         </button>
@@ -267,7 +267,7 @@ export default function ReglasCorreccion() {
                         type="button"
                         onClick={guardarCambios}
                         disabled={!hayCambios || guardando || cargando}
-                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {guardando ? (
                             <Loader2
@@ -312,7 +312,7 @@ export default function ReglasCorreccion() {
                 <div
                     role="status"
                     aria-live="polite"
-                    className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+                    className="grid min-w-0 gap-4 @min-[620px]:grid-cols-2 @min-[1000px]:grid-cols-3"
                 >
                     <span className="sr-only">
                         Cargando reglas de corrección...
@@ -323,9 +323,9 @@ export default function ReglasCorreccion() {
                             className="space-y-3 p-4 sm:p-5"
                             aria-hidden="true"
                         >
-                            <div className="h-4 w-32 animate-pulse rounded bg-slate-200" />
-                            <div className="h-3 w-24 animate-pulse rounded bg-slate-100" />
-                            <div className="mt-4 h-16 animate-pulse rounded-lg bg-slate-100" />
+                            <div className="h-4 w-32 motion-safe:animate-pulse rounded bg-muted" />
+                            <div className="h-3 w-24 motion-safe:animate-pulse rounded bg-muted" />
+                            <div className="mt-4 h-16 motion-safe:animate-pulse rounded-lg bg-muted" />
                         </Card>
                     ))}
                 </div>
@@ -351,7 +351,7 @@ export default function ReglasCorreccion() {
                             <button
                                 type="button"
                                 onClick={cargar}
-                                className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                                className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-200 bg-card px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
                             >
                                 <RefreshCw
                                     className="size-3.5"
@@ -369,12 +369,12 @@ export default function ReglasCorreccion() {
                     {reglas.length === 0 && (
                         <div
                             role="status"
-                            className="rounded-xl border border-dashed border-violet-200 bg-violet-50/50 px-4 py-3"
+                            className="rounded-xl border border-dashed border-blue-200 bg-secondary/50 px-4 py-3"
                         >
-                            <p className="text-[13px] font-semibold text-slate-900">
+                            <p className="text-[13px] font-semibold text-foreground">
                                 Aún no tienes reglas de corrección
                             </p>
-                            <p className="mt-0.5 text-xs text-slate-600">
+                            <p className="mt-0.5 text-xs text-muted-foreground">
                                 Ajusta cada tipo y guarda los cambios para
                                 crear tu configuración.
                             </p>
@@ -383,7 +383,7 @@ export default function ReglasCorreccion() {
 
                     <section
                         aria-label="Reglas por tipo de pregunta"
-                        className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+                        className="grid min-w-0 gap-4 @min-[620px]:grid-cols-2 @min-[1000px]:grid-cols-3"
                     >
                         {TIPOS_REGLA.map(({ tipo }) => (
                             <TarjetaRegla
@@ -401,7 +401,7 @@ export default function ReglasCorreccion() {
                         ))}
                     </section>
 
-                    <p className="text-[11px] leading-relaxed text-slate-500">
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
                         La configuración se guarda por tipo de pregunta. Las
                         respuestas correctas, tolerancias y rúbricas se definen
                         en cada pregunta y no se almacenan aquí.

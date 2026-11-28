@@ -18,9 +18,9 @@ interface FiltrosEstadisticasProps {
     ) => void;
 }
 
-const ETIQUETA = 'text-[10px] font-semibold tracking-wider text-slate-500 uppercase';
+const ETIQUETA = 'text-[10px] font-semibold tracking-wider text-muted-foreground uppercase';
 const SELECT =
-    'mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100 disabled:bg-slate-100 disabled:text-slate-400';
+    'mt-1 min-h-11 min-w-0 w-full rounded-lg border border-border bg-card px-3 text-base text-foreground outline-none sm:text-sm focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:bg-muted disabled:text-muted-foreground';
 
 /** "" (opción "Todas") -> null; "5" -> 5 */
 function aNumeroONulo(valor: string): number | null {
@@ -52,8 +52,8 @@ export default function FiltrosEstadisticas({
     );
 
     return (
-        <Card className="p-4 sm:p-5">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="min-w-0 p-3 sm:p-5">
+            <div className="grid min-w-0 gap-3 @min-[440px]:grid-cols-2 @min-[880px]:grid-cols-4">
                 <div>
                     <label htmlFor="filtro-materia" className={ETIQUETA}>
                         Materia
@@ -147,7 +147,7 @@ export default function FiltrosEstadisticas({
                 </div>
             </div>
 
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-muted-foreground">
                 Solo se muestran tus materias, paralelos y periodos. La
                 información de otros docentes no está disponible.
             </p>
