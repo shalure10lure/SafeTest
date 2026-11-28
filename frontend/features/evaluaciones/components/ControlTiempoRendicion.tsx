@@ -91,8 +91,8 @@ export default function ControlTiempoRendicion({
 
   if (cargando && estado === null) {
     return (
-      <main className="mx-auto w-full max-w-4xl p-6">
-        <div aria-busy="true" role="status" className="rounded-xl border border-slate-200 bg-white p-6 text-slate-700">
+      <main className="mx-auto w-full min-w-0 max-w-4xl p-3 sm:p-6">
+        <div aria-busy="true" role="status" className="rounded-xl border border-border bg-card p-6 text-foreground">
           Comprobando el tiempo de tu evaluación...
         </div>
       </main>
@@ -101,7 +101,7 @@ export default function ControlTiempoRendicion({
 
   if (estado === null) {
     return (
-      <main className="mx-auto w-full max-w-4xl space-y-4 p-6">
+      <main className="mx-auto w-full min-w-0 max-w-4xl space-y-4 p-3 sm:p-6">
         <section role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-6">
           <h1 className="text-lg font-semibold text-amber-950">
             No se pudo consultar la rendición
@@ -112,7 +112,7 @@ export default function ControlTiempoRendicion({
           <p className="mt-2 text-sm text-amber-900">
             Comprueba que hayas iniciado la evaluación desde las instrucciones.
           </p>
-          <div className="mt-5 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <button type="button" onClick={reintentar} className="inline-flex items-center gap-2 rounded-lg bg-amber-900 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-950">
               <RefreshCw aria-hidden="true" className="size-4" /> Reintentar
             </button>
@@ -128,15 +128,15 @@ export default function ControlTiempoRendicion({
   if (bloqueadaEnServidor || bloqueoLocal !== 'ninguno') {
     const confirmada = bloqueadaEnServidor || bloqueoLocal === 'confirmado';
     return (
-      <main className="mx-auto w-full max-w-4xl p-6">
-        <section role="alert" className="rounded-xl border border-amber-300 bg-white p-6 shadow-sm sm:p-8">
+      <main className="mx-auto w-full min-w-0 max-w-4xl p-3 sm:p-6">
+        <section role="alert" className="rounded-xl border border-amber-300 bg-card p-6 shadow-sm sm:p-8">
           <div className="flex items-center gap-3">
             <AlertTriangle aria-hidden="true" className="size-8 text-amber-600" />
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1 className="text-xl font-semibold text-foreground">
               {confirmada ? 'Rendición restringida por seguridad' : 'Comprobando evento de seguridad'}
             </h1>
           </div>
-          <p className="mt-4 text-sm leading-6 text-slate-700">
+          <p className="mt-4 text-sm leading-6 text-foreground">
             {confirmada
               ? 'Se registró un cambio de pestaña. El servidor restringió esta rendición. Tus respuestas guardadas siguen conservadas. Contacta a tu docente para que revise el evento y, si corresponde, la desbloquee.'
               : 'Se detectó que la pestaña quedó oculta. No podrás continuar hasta que se registre o se confirme el evento con el servidor.'}
@@ -146,7 +146,7 @@ export default function ControlTiempoRendicion({
               No se pudo confirmar el registro (posible fallo de conexión). Reintenta antes de seguir.
             </p>
           )}
-          <div className="mt-5 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {bloqueoLocal === 'error' && (
               <button type="button" onClick={() => void registrarEvento()}
                 className="rounded-lg bg-amber-900 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-950">
@@ -154,10 +154,10 @@ export default function ControlTiempoRendicion({
               </button>
             )}
             <button type="button" onClick={() => window.location.reload()}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
+              className="rounded-lg border border-input px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted">
               Consultar si el docente desbloqueó
             </button>
-            <Link href={ROUTES.estudiante.evaluaciones} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800">
+            <Link href={ROUTES.estudiante.evaluaciones} className="rounded-lg border border-input px-4 py-2 text-sm font-semibold text-foreground">
               Volver a mis evaluaciones
             </Link>
           </div>
@@ -169,19 +169,19 @@ export default function ControlTiempoRendicion({
   if (bloqueada) {
     const enviada = estado.estado === 'enviada';
     return (
-      <main className="mx-auto w-full max-w-4xl p-6">
-        <section role="status" aria-live="polite" className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <main className="mx-auto w-full min-w-0 max-w-4xl p-3 sm:p-6">
+        <section role="status" aria-live="polite" className="rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <div className="flex items-center gap-3">
             {enviada ? (
               <CheckCircle2 aria-hidden="true" className="size-8 text-emerald-600" />
             ) : (
               <Clock3 aria-hidden="true" className="size-8 text-amber-600" />
             )}
-            <h1 className="text-xl font-semibold text-slate-900">
+            <h1 className="text-xl font-semibold text-foreground">
               {enviada ? 'Evaluación enviada' : 'El tiempo terminó'}
             </h1>
           </div>
-          <p className="mt-4 text-slate-700">
+          <p className="mt-4 text-foreground">
             {enviada
               ? 'La rendición está cerrada. Las respuestas que el servidor ya había guardado se conservaron.'
               : 'Ya no puedes responder ni modificar respuestas. Si la evaluación tiene envío automático, el backend se encarga de finalizarla.'}
@@ -191,13 +191,13 @@ export default function ControlTiempoRendicion({
               No fue posible confirmar el estado más reciente: {error}
             </p>
           )}
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {!enviada && (
-              <button type="button" onClick={reintentar} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+              <button type="button" onClick={reintentar} className="inline-flex items-center gap-2 rounded-lg border border-input px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted">
                 <RefreshCw aria-hidden="true" className="size-4" /> Consultar estado
               </button>
             )}
-            <Link href={ROUTES.estudiante.evaluaciones} className="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
+            <Link href={ROUTES.estudiante.evaluaciones} className="inline-flex items-center rounded-lg bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark/90">
               Volver a mis evaluaciones
             </Link>
           </div>
@@ -211,19 +211,19 @@ export default function ControlTiempoRendicion({
 
   return (
     <>
-      <div className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+      <div className="sticky top-0 z-30 border-b border-border bg-card/95 px-3 py-2 shadow-sm backdrop-blur sm:px-6 sm:py-3">
+        <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
             <Clock3 aria-hidden="true" className="size-5" />
             Tiempo disponible
           </div>
           <output
             aria-label="Tiempo restante de la evaluación"
             aria-live="off"
-            className={`rounded-lg px-4 py-2 font-mono text-xl font-bold tabular-nums ${
+            className={`shrink-0 rounded-lg px-3 py-1.5 font-mono text-lg font-bold tabular-nums sm:text-xl ${
               advertencia
                 ? 'bg-red-100 text-red-800'
-                : 'bg-slate-100 text-slate-900'
+                : 'bg-secondary text-brand'
             }`}
           >
             {formatearTiempo(segundosRestantes)}
