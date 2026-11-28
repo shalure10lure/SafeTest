@@ -1,5 +1,6 @@
 'use client';
 
+import { FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check } from 'lucide-react';
@@ -35,10 +36,8 @@ const PASOS: { numero: Paso; titulo: string; descripcion: string }[] = [
     { numero: 3, titulo: 'Paralelos', descripcion: 'Varios a la vez' },
 ];
 
-const BOTON_PRIMARIO =
-    'inline-flex h-10 items-center justify-center rounded-lg bg-violet-600 px-5 text-sm font-semibold text-white hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60';
-const BOTON_SECUNDARIO =
-    'inline-flex h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:opacity-60';
+const BOTON_PRIMARIO = FORM_PRIMARY;
+const BOTON_SECUNDARIO = FORM_SECONDARY;
 
 /**
  * Asistente de 3 pasos: crea un periodo con sus materias y paralelos
@@ -158,9 +157,9 @@ export default function AsistentePeriodo() {
     const pasoAMostrar: Paso = paso;
 
     return (
-        <div className="mx-auto w-full max-w-3xl space-y-5">
+        <div className="@container mx-auto w-full min-w-0 max-w-4xl space-y-5">
             {/* ---------- Indicador de pasos ---------- */}
-            <ol className="grid grid-cols-3 gap-2" aria-label="Pasos del asistente">
+            <ol className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card p-3 shadow-sm" aria-label="Pasos del asistente">
                 {PASOS.map((item) => {
                     const completado = item.numero < paso;
                     const actual = item.numero === paso;
@@ -169,14 +168,14 @@ export default function AsistentePeriodo() {
                         <li
                             key={item.numero}
                             aria-current={actual ? 'step' : undefined}
-                            className="flex flex-col items-center gap-1 text-center sm:flex-row sm:gap-3 sm:text-left"
+                            className="flex flex-col items-center gap-1 text-center @min-[480px]:flex-row @min-[480px]:gap-3 @min-[480px]:text-left"
                         >
                             <span
                                 className={cn(
                                     'flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold',
-                                    completado && 'border-violet-600 bg-violet-600 text-white',
-                                    actual && 'border-violet-600 bg-white text-violet-700',
-                                    !completado && !actual && 'border-slate-300 bg-white text-slate-400',
+                                    completado && 'border-primary bg-primary text-primary-foreground',
+                                    actual && 'border-primary bg-secondary text-primary ring-2 ring-primary/15',
+                                    !completado && !actual && 'border-input bg-card text-muted-foreground',
                                 )}
                             >
                                 {completado ? <Check className="size-4" aria-hidden="true" /> : item.numero}
@@ -185,12 +184,12 @@ export default function AsistentePeriodo() {
                                 <span
                                     className={cn(
                                         'block text-sm font-medium',
-                                        actual ? 'text-slate-900' : 'text-slate-500',
+                                        actual ? 'text-foreground' : 'text-muted-foreground',
                                     )}
                                 >
                                     {item.titulo}
                                 </span>
-                                <span className="hidden text-xs text-slate-400 sm:block">
+                                <span className="hidden text-xs text-muted-foreground @min-[480px]:block">
                                     {item.descripcion}
                                 </span>
                             </span>
@@ -210,7 +209,7 @@ export default function AsistentePeriodo() {
                             <button
                                 type="button"
                                 onClick={() => irAPaso(errorEnvio.pasoDelError)}
-                                className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                                className="rounded-lg border border-red-200 bg-card px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
                             >
                                 Ir al paso {errorEnvio.pasoDelError} para corregir
                             </button>
@@ -222,7 +221,7 @@ export default function AsistentePeriodo() {
             )}
 
             {/* ---------- Contenido del paso ---------- */}
-            <Card className="p-4 sm:p-6">
+            <Card className="@container min-w-0 p-4 sm:p-6">
                 {pasoAMostrar === 1 && (
                     <PasoPeriodo
                         datos={estado.periodo}
@@ -269,8 +268,8 @@ export default function AsistentePeriodo() {
             </Card>
 
             {/* ---------- Botones de navegación ---------- */}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-                <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <div className="flex flex-col-reverse gap-2 @min-[480px]:flex-row @min-[480px]:justify-between">
+                <div className="flex flex-col-reverse gap-2 @min-[480px]:flex-row">
                     <button
                         type="button"
                         onClick={() => router.push(ROUTES.docente.resumen)}
@@ -312,7 +311,7 @@ export default function AsistentePeriodo() {
                 <button
                     type="button"
                     onClick={() => asistente.cambiarMateriasNuevas([filaNueva()])}
-                    className="text-sm font-medium text-violet-700 hover:underline"
+                    className="text-sm font-medium text-primary hover:underline"
                 >
                     Empezar agregando mi primera materia
                 </button>

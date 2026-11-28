@@ -94,7 +94,7 @@ export default function ImagenRecurso({
             <div
                 role="status"
                 aria-label="Cargando imagen"
-                className="h-24 w-full max-w-xs animate-pulse rounded-lg bg-slate-100"
+                className="h-24 w-full max-w-xs motion-safe:animate-pulse rounded-lg bg-muted"
             />
         );
     }

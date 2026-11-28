@@ -58,7 +58,7 @@ export default function SeguridadEvaluacionDocentePage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
+    <main className="@container mx-auto w-full min-w-0 max-w-5xl space-y-5 p-3 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-slate-900">Seguridad de la evaluación</h1>

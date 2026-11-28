@@ -290,12 +290,12 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
   }
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 text-slate-900 md:px-6 dark:text-slate-100">
+    <main className="@container mx-auto w-full min-w-0 max-w-7xl space-y-5 px-4 py-6 text-slate-900 md:px-6 dark:text-slate-100">
       {/* Cabecera con ruta, título y botones de acción */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <nav aria-label="Ruta de navegación" className="flex flex-wrap items-center gap-1 text-xs text-slate-400">
-            <Link href="/docente/evaluaciones" className="hover:text-violet-600">Mis evaluaciones</Link>
+            <Link href="/docente/evaluaciones" className="hover:text-blue-600">Mis evaluaciones</Link>
             <span aria-hidden="true">›</span>
             <span>Resultados</span>
           </nav>
@@ -306,7 +306,7 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
           <Link href="/docente/evaluaciones" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">← Mis evaluaciones</Link>
           <Link
             href={`/docente/evaluaciones/${examenId}/seguridad`}
-            className="inline-flex items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800"
+            className="inline-flex items-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
           >
             Ver seguridad y bloqueos
           </Link>
@@ -315,7 +315,7 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
             type="button"
             onClick={() => setPreguntarConfirmacion(true)}
             disabled={!puedeConfirmar || confirmando}
-            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             title="Bloquea las notas, pero todavía no las publica"
           >
             {confirmando ? 'Confirmando…' : confirmadas ? 'Revisión confirmada' : 'Confirmar revisión'}
@@ -370,7 +370,7 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Listas para publicar</p>
-              <p className="mt-2 text-2xl font-bold text-violet-600 dark:text-violet-400">{datos.total_listas}</p>
+              <p className="mt-2 text-2xl font-bold text-blue-600 dark:text-blue-400">{datos.total_listas}</p>
               <p className="mt-1 text-[11px] text-slate-400">De {datos.total_rendiciones} rendiciones</p>
             </div>
           </div>
@@ -394,7 +394,7 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
           {!confirmadas && !publicados && (
             <section
               aria-label="Revisión de propuestas con IA"
-              className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/60 p-4 dark:border-violet-900 dark:bg-violet-950/20"
+              className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900 dark:bg-blue-950/20"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -407,7 +407,7 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
                   type="button"
                   onClick={() => void revisarTodoConIa()}
                   disabled={solicitandoLote || seguimientoLote}
-                  className="rounded-lg bg-violet-700 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {solicitandoLote
                     ? 'Solicitando…'
@@ -436,7 +436,7 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
                     </ul>
                   )}
                   {seguimientoLote && (
-                    <p className="text-xs text-violet-800 dark:text-violet-200">
+                    <p className="text-xs text-blue-800 dark:text-blue-200">
                       El avance se actualiza automáticamente en la bandeja.
                     </p>
                   )}
@@ -462,7 +462,7 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
                 <p className="text-xs text-slate-500 dark:text-slate-400">Abre una rendición para revisar respuestas y ajustar puntajes.</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar estudiante…" aria-label="Buscar estudiante" className="w-48 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-violet-500 dark:border-slate-700 dark:bg-slate-900" />
+                <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar estudiante…" aria-label="Buscar estudiante" className="w-full min-w-0 max-w-full sm:w-48 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900" />
                 <select value={filtro} onChange={(e) => setFiltro(e.target.value as Filtro)} aria-label="Filtrar estado" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900">
                   <option value="todos">Todas</option>
                   <option value="pendientes">Pendientes</option>
@@ -486,7 +486,7 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
                         <td className="px-4 py-3"><span className="font-semibold">{estudiante.nota_final === null ? '—' : puntos(Number(estudiante.nota_final))}</span><span className="text-xs text-slate-400">/{total === null ? '—' : puntos(total)}</span>{estudiante.nota_final === null && <p className="text-[11px] text-slate-400">Sin nota definitiva</p>}</td>
                         <td className="px-4 py-3">{estudiante.pendientes_revision > 0 ? <span className="font-semibold text-amber-600">{estudiante.pendientes_revision}</span> : '0'}</td>
                         <td className="px-4 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${badge.clase}`}>{badge.texto}</span></td>
-                        <td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-2"><Link href={`/docente/evaluaciones/${examenId}/calificaciones/${estudiante.estudiante_id}`} className="inline-flex whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:border-violet-300 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">Revisar resultado →</Link>{estudiante.estado !== 'en_curso' && estudiante.pendientes_revision > 0 && !confirmadas && !publicados && (<button type="button" onClick={() => void revisarEstudianteConIa(estudiante.estudiante_id)} disabled={revisandoEstudiante !== null} title="Pide propuestas de corrección a la IA; tú decides si las aceptas" className="inline-flex whitespace-nowrap rounded-lg bg-violet-700 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50">{revisandoEstudiante === estudiante.estudiante_id ? 'Solicitando…' : '✦ Revisar con IA'}</button>)}</div></td>
+                        <td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-2"><Link href={`/docente/evaluaciones/${examenId}/calificaciones/${estudiante.estudiante_id}`} className="inline-flex whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:border-blue-300 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">Revisar resultado →</Link>{estudiante.estado !== 'en_curso' && estudiante.pendientes_revision > 0 && !confirmadas && !publicados && (<button type="button" onClick={() => void revisarEstudianteConIa(estudiante.estudiante_id)} disabled={revisandoEstudiante !== null} title="Pide propuestas de corrección a la IA; tú decides si las aceptas" className="inline-flex whitespace-nowrap rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">{revisandoEstudiante === estudiante.estudiante_id ? 'Solicitando…' : '✦ Revisar con IA'}</button>)}</div></td>
                       </tr>
                     );
                   })}

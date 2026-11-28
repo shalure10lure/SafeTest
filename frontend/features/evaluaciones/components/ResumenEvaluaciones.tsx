@@ -12,7 +12,7 @@ function Contador({
     color: string;
 }) {
     return (
-        <Card className="p-4">
+        <Card className="min-w-0 p-4 shadow-sm">
             <p className="text-xs text-slate-500">{etiqueta}</p>
             <p className={cn('mt-1 text-3xl font-bold tabular-nums', color)}>
                 {valor}
@@ -31,8 +31,8 @@ export default function ResumenEvaluaciones({
 
     // Completadas y Pendientes se agregan cuando exista el flujo de publicar.
     return (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Contador etiqueta="Publicadas" valor={publicadas} color="text-violet-600" />
+        <div className="grid grid-cols-1 gap-3 @min-[360px]:grid-cols-2">
+            <Contador etiqueta="Publicadas" valor={publicadas} color="text-blue-600" />
             <Contador etiqueta="Borradores" valor={borradores} color="text-slate-500" />
         </div>
     );

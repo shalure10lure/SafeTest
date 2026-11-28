@@ -76,7 +76,7 @@ export default function DetalleMaterial({
         <div className="space-y-4">
             <Link
                 href={ROUTES.docente.materiales}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-violet-700"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
             >
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 Volver a materiales
@@ -84,11 +84,11 @@ export default function DetalleMaterial({
 
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h1 className="text-xl font-semibold break-words text-slate-900">
+                    <h1 className="text-xl font-semibold break-words text-foreground">
                         {material.titulo}
                     </h1>
 
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                         {material.materia ?? 'Materia no disponible'}
                         {material.tema ? ` · ${material.tema}` : ''}
                     </p>
@@ -106,7 +106,7 @@ export default function DetalleMaterial({
             {mensaje && (
                 <div
                     role="status"
-                    className="flex items-start justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"
                 >
                     <p className="flex items-start gap-2">
                         <CheckCircle2
@@ -126,18 +126,18 @@ export default function DetalleMaterial({
                 </div>
             )}
 
-            <div className="grid gap-4 lg:grid-cols-3">
-                <Card className="p-5 lg:col-span-2">
+            <div className="grid gap-4 @min-[850px]:grid-cols-3">
+                <Card className="min-w-0 p-4 sm:p-5 @min-[850px]:col-span-2">
                     <CardHeader
                         titulo="Información del archivo"
                         descripcion="Datos del documento y resultado del procesamiento."
                     />
 
-                    <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+                    <dl className="mt-4 grid gap-4 text-sm @min-[480px]:grid-cols-2">
                         <div className="min-w-0">
-                            <dt className="text-slate-500">Archivo</dt>
+                            <dt className="text-muted-foreground">Archivo</dt>
                             <dd
-                                className="mt-0.5 truncate font-medium text-slate-800"
+                                className="mt-0.5 break-all font-medium text-foreground"
                                 title={material.nombre_archivo}
                             >
                                 {material.nombre_archivo}
@@ -145,10 +145,10 @@ export default function DetalleMaterial({
                         </div>
 
                         <div>
-                            <dt className="text-slate-500">Formato</dt>
-                            <dd className="mt-0.5 flex items-center gap-1.5 font-medium text-slate-800">
+                            <dt className="text-muted-foreground">Formato</dt>
+                            <dd className="mt-0.5 flex items-center gap-1.5 font-medium text-foreground">
                                 <FileText
-                                    className="size-4 text-slate-400"
+                                    className="size-4 text-muted-foreground"
                                     aria-hidden="true"
                                 />
                                 {formato ?? 'Desconocido'}
@@ -156,55 +156,55 @@ export default function DetalleMaterial({
                         </div>
 
                         <div>
-                            <dt className="text-slate-500">Tamaño</dt>
-                            <dd className="mt-0.5 font-medium text-slate-800">
+                            <dt className="text-muted-foreground">Tamaño</dt>
+                            <dd className="mt-0.5 font-medium text-foreground">
                                 {formatearTamano(material.tamano_bytes)}
                             </dd>
                         </div>
 
                         <div>
-                            <dt className="text-slate-500">
+                            <dt className="text-muted-foreground">
                                 Fecha de subida
                             </dt>
-                            <dd className="mt-0.5 font-medium text-slate-800">
+                            <dd className="mt-0.5 font-medium text-foreground">
                                 {formatearFecha(material.fecha_subida)}
                             </dd>
                         </div>
 
                         <div>
-                            <dt className="text-slate-500">Materia</dt>
-                            <dd className="mt-0.5 font-medium text-slate-800">
+                            <dt className="text-muted-foreground">Materia</dt>
+                            <dd className="mt-0.5 font-medium text-foreground">
                                 {material.materia ?? 'No disponible'}
                             </dd>
                         </div>
 
                         <div>
-                            <dt className="text-slate-500">Tema</dt>
-                            <dd className="mt-0.5 font-medium text-slate-800">
+                            <dt className="text-muted-foreground">Tema</dt>
+                            <dd className="mt-0.5 font-medium text-foreground">
                                 {material.tema ?? 'Sin tema específico'}
                             </dd>
                         </div>
 
                         <div>
-                            <dt className="text-slate-500">
+                            <dt className="text-muted-foreground">
                                 Texto extraído
                             </dt>
-                            <dd className="mt-0.5 font-medium text-slate-800">
+                            <dd className="mt-0.5 font-medium text-foreground">
                                 {caracteres.toLocaleString('es-EC')} caracteres
                             </dd>
                         </div>
 
                         <div>
-                            <dt className="text-slate-500">
+                            <dt className="text-muted-foreground">
                                 Identificador
                             </dt>
-                            <dd className="mt-0.5 font-medium text-slate-800">
+                            <dd className="mt-0.5 font-medium text-foreground">
                                 #{material.material_id}
                             </dd>
                         </div>
                     </dl>
 
-                    <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                    <p className="mt-4 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
                         {explicacionExtraccion(estadoExtraccion)}
                     </p>
                 </Card>
@@ -222,7 +222,7 @@ export default function DetalleMaterial({
                     onRevocar={onRevocar}
                 />
 
-                <Card className="border-red-200 p-5 lg:col-span-3">
+                <Card className="min-w-0 border-red-200 p-4 sm:p-5 @min-[850px]:col-span-3">
                     <CardHeader
                         titulo="Eliminar material"
                         descripcion="Solo puedes eliminar materiales que nunca se hayan usado para generar preguntas."
@@ -260,8 +260,8 @@ export default function DetalleMaterial({
                             </p>
                         ))}
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                        <p className="max-w-xl text-xs text-slate-500">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                        <p className="max-w-xl text-xs text-muted-foreground">
                             Esta acción no se puede deshacer. Si el material ya
                             se usó en una generación de IA, el sistema impedirá
                             eliminarlo para no romper el historial.
@@ -271,12 +271,12 @@ export default function DetalleMaterial({
                             type="button"
                             onClick={onEliminar}
                             disabled={accion !== null}
-                            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-red-200 bg-card px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {eliminando ? (
                                 <>
                                     <Loader2
-                                        className="size-4 animate-spin"
+                                        className="size-4 motion-safe:animate-spin"
                                         aria-hidden="true"
                                     />
                                     Eliminando...

@@ -41,16 +41,16 @@ export default function ModoSeleccionCards({
                         aria-checked={activo}
                         onClick={() => onChange(valor)}
                         className={cn(
-                            'flex items-start gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600',
+                            'flex items-start gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
                             activo
-                                ? 'border-violet-500 bg-violet-50 ring-2 ring-violet-100'
+                                ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-100'
                                 : 'border-slate-200 bg-white hover:border-slate-300',
                         )}
                     >
                         <span
                             className={cn(
                                 'flex size-8 shrink-0 items-center justify-center rounded-lg',
-                                activo ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-500',
+                                activo ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500',
                             )}
                         >
                             <Icono className="size-4" aria-hidden="true" />
@@ -60,7 +60,7 @@ export default function ModoSeleccionCards({
                             <span
                                 className={cn(
                                     'block text-sm font-semibold',
-                                    activo ? 'text-violet-700' : 'text-slate-900',
+                                    activo ? 'text-blue-700' : 'text-slate-900',
                                 )}
                             >
                                 {titulo}
@@ -72,7 +72,7 @@ export default function ModoSeleccionCards({
                             aria-hidden="true"
                             className={cn(
                                 'mt-1 size-4 shrink-0 rounded-full border',
-                                activo ? 'border-[5px] border-violet-600' : 'border-slate-300',
+                                activo ? 'border-[5px] border-blue-600' : 'border-slate-300',
                             )}
                         />
                     </button>

@@ -32,11 +32,11 @@ export default function ExamenBorradorCard({
     borrador: ExamenBorrador;
 }) {
     return (
-        <Card className="p-5">
+        <Card className="@container min-w-0 p-4 sm:p-5">
             <CardHeader titulo="Examen en borrador" descripcion={borrador.titulo} />
 
             <ol
-                className="mt-4 grid grid-cols-5 gap-1"
+                className="mt-4 grid grid-cols-1 gap-2 @min-[340px]:grid-cols-5 @min-[340px]:gap-1"
                 aria-label="Progreso de la evaluación"
             >
                 {PASOS.map((nombre, indice) => {
@@ -48,18 +48,18 @@ export default function ExamenBorradorCard({
                         <li
                             key={nombre}
                             aria-current={actual ? 'step' : undefined}
-                            className="flex min-w-0 flex-col items-center gap-1 text-center"
+                            className="flex min-w-0 items-center gap-2 @min-[340px]:flex-col @min-[340px]:gap-1 @min-[340px]:text-center"
                         >
                             <span
                                 className={cn(
-                                    'flex size-7 items-center justify-center rounded-full border text-xs font-semibold',
+                                    'flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
                                     completado &&
-                                        'border-blue-600 bg-blue-600 text-white',
+                                        'border-primary bg-primary text-primary-foreground',
                                     actual &&
-                                        'border-blue-600 bg-white text-blue-600',
+                                        'border-primary bg-secondary text-primary ring-2 ring-primary/15',
                                     !completado &&
                                         !actual &&
-                                        'border-slate-300 bg-white text-slate-400',
+                                        'border-border bg-muted text-muted-foreground',
                                 )}
                             >
                                 {completado ? (
@@ -70,10 +70,10 @@ export default function ExamenBorradorCard({
                             </span>
                             <span
                                 className={cn(
-                                    'w-full truncate text-[10px]',
+                                    'min-w-0 break-words text-xs @min-[340px]:text-[10px]',
                                     actual
-                                        ? 'font-medium text-slate-800'
-                                        : 'text-slate-400',
+                                        ? 'font-semibold text-primary'
+                                        : 'text-muted-foreground',
                                 )}
                                 title={nombre}
                             >
@@ -84,14 +84,14 @@ export default function ExamenBorradorCard({
                 })}
             </ol>
 
-            <p className="mt-4 text-xs text-slate-500">
+            <p className="mt-4 rounded-lg bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
                 Paso actual: {borrador.descripcionPaso}
             </p>
 
             <LinkButton
                 href={rutaDelPaso(borrador.id, borrador.pasoActual)}
                 variante="primaria"
-                className="mt-3 w-full"
+                className="mt-3 min-h-11 w-full"
             >
                 Continuar editando
             </LinkButton>

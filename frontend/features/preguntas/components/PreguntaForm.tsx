@@ -30,7 +30,7 @@ import RecursosEditor from './RecursosEditor';
 import RecursosPregunta from './RecursosPregunta';
 
 const ENTRADA =
-    'h-10 w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400';
+    'min-h-11 w-full min-w-0 rounded-lg border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground';
 
 const OPCIONES_INICIALES: OpcionFormulario[] = ['A', 'B', 'C', 'D'].map(
     (id) => ({ id, texto: '', correcta: false }),
@@ -344,8 +344,8 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
     }
 
     return (
-        <form onSubmit={guardar} noValidate className="space-y-5">
-            <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <form onSubmit={guardar} noValidate className="@container min-w-0 space-y-5">
+            <div className="space-y-5 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-6">
                 {errorDatos && (
                     <p role="alert" className="text-sm text-red-600">
                         {errorDatos}
@@ -366,7 +366,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                         </p>
                     )}
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid min-w-0 gap-4 @min-[440px]:grid-cols-2 @min-[900px]:grid-cols-4">
                     <Campo
                         id="materia"
                         etiqueta="Materia"
@@ -397,7 +397,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                                 ENTRADA,
                                 mostrar('materia', erroresGenerales.materia)
                                     ? 'border-red-300'
-                                    : 'border-slate-200',
+                                    : 'border-border',
                             )}
                         >
                             <option value="">
@@ -461,7 +461,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                                 ENTRADA,
                                 mostrar('tema', erroresGenerales.tema)
                                     ? 'border-red-300'
-                                    : 'border-slate-200',
+                                    : 'border-border',
                             )}
                         >
                             <option value="">
@@ -509,7 +509,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                                         .value as TipoRespuestaPregunta,
                                 )
                             }
-                            className={cn(ENTRADA, 'border-slate-200')}
+                            className={cn(ENTRADA, 'border-border')}
                         >
                             {TIPOS_PREGUNTA_FORMULARIO.map((info) => (
                                 <option key={info.valor} value={info.valor}>
@@ -552,7 +552,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                                     erroresGenerales.puntaje,
                                 )
                                     ? 'border-red-300'
-                                    : 'border-slate-200',
+                                    : 'border-border',
                             )}
                         />
                     </Campo>
@@ -591,13 +591,13 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                                 : undefined
                         }
                         className={cn(
-                            'w-full resize-y rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600',
+                            'w-full resize-y rounded-lg border bg-card px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
                             mostrar(
                                 'enunciado',
                                 erroresGenerales.enunciado,
                             )
                                 ? 'border-red-300'
-                                : 'border-slate-200',
+                                : 'border-border',
                         )}
                     />
                 </Campo>
@@ -611,7 +611,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                                 evento.target.value as DificultadPregunta | '',
                             )
                         }
-                        className={cn(ENTRADA, 'max-w-xs border-slate-200')}
+                        className={cn(ENTRADA, 'max-w-xs border-border')}
                     >
                         {!pregunta?.dificultad && (
                             <option value="">Sin definir</option>
@@ -682,14 +682,14 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                 {preguntaCreadaId !== null && (
                     <Link
                         href={ROUTES.docente.preguntaEditar(preguntaCreadaId)}
-                        className="text-sm font-medium text-violet-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                        className="text-sm font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         Abrir la pregunta creada
                     </Link>
                 )}
             </div>
 
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col-reverse gap-3 @min-[520px]:flex-row @min-[520px]:items-center @min-[520px]:justify-between">
                 <LinkButton href={ROUTES.docente.preguntas}>
                     Cancelar
                 </LinkButton>
@@ -702,7 +702,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                         recursos.ocupado ||
                         preguntaCreadaId !== null
                     }
-                    className="inline-flex h-9 items-center justify-center rounded-lg bg-violet-600 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {enviando
                         ? 'Guardando...'

@@ -46,7 +46,7 @@ export default function AsignacionEstudiantes({
                                 <button
                                     type="button"
                                     onClick={() => onAlternarParalelo(paralelo)}
-                                    className="text-xs font-medium text-violet-700 hover:underline focus-visible:outline-2 focus-visible:outline-violet-600"
+                                    className="text-xs font-medium text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
                                 >
                                     {todos ? 'Quitar todos' : 'Seleccionar todos'}
                                 </button>
@@ -69,14 +69,14 @@ export default function AsignacionEstudiantes({
                                             <label
                                                 className={cn(
                                                     'flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors',
-                                                    marcado ? 'bg-violet-50/60' : 'hover:bg-slate-50',
+                                                    marcado ? 'bg-blue-50/60' : 'hover:bg-slate-50',
                                                 )}
                                             >
                                                 <input
                                                     type="checkbox"
                                                     checked={marcado}
                                                     onChange={() => onAlternar(estudiante.estudiante_id)}
-                                                    className="size-4 accent-violet-600"
+                                                    className="size-4 accent-blue-600"
                                                 />
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block truncate text-sm text-slate-900">

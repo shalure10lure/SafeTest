@@ -13,15 +13,17 @@ export default function MisPeriodosPage() {
 
     return (
         <RoleGuard rolPermitido="docente">
-            <main className="mx-auto max-w-5xl space-y-4 p-4 sm:p-8">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+            <main className="mx-auto w-full min-w-0 max-w-7xl
+    space-y-5 p-3 sm:p-6">
+                <div className="flex flex-col gap-3
+    xl:flex-row xl:items-start xl:justify-between">
                     <div>
                         <h1 className="text-xl font-semibold">Mis periodos</h1>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-muted-foreground">
                             Estos periodos académicos solo son visibles para ti.
                         </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                         <Link
                             href="/docente/periodos/nuevo"
                             className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
@@ -38,7 +40,7 @@ export default function MisPeriodosPage() {
                     </div>
                 </div>
 
-                {isLoading && <p className="text-sm text-slate-500">Cargando periodos...</p>}
+                {isLoading && <p className="text-sm text-muted-foreground">Cargando periodos...</p>}
                 {error && (
                     <Alerta
                         tono="error"

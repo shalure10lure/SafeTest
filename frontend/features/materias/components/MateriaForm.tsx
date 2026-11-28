@@ -1,5 +1,6 @@
 'use client';
 
+import { FORM_INPUT, FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 import { FormEvent, useState } from 'react';
 
 import Alerta from '@/components/ui/Alerta';
@@ -61,26 +62,26 @@ export function MateriaForm({
         }
     }
 
-    const input =
-        'w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500';
+    const input = FORM_INPUT;
 
     return (
         <form
             onSubmit={guardar}
-            className="max-w-xl space-y-4 rounded-lg border bg-white p-4 sm:p-6"
+            className="@container w-full min-w-0 max-w-2xl space-y-5 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6"
         >
             <div>
                 <h2 className="font-semibold">Datos de la materia</h2>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-muted-foreground">
                     La materia quedará asociada únicamente a tu cuenta.
                 </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-                <div className="sm:col-span-2">
-                    <label className="mb-1 block text-sm font-medium">Nombre</label>
+            <div className="grid gap-4 @min-[480px]:grid-cols-3">
+                <div className="@min-[480px]:col-span-2">
+                    <label htmlFor="nombre" className="mb-1 block text-sm font-medium">Nombre</label>
                     <input
                         className={input}
+                        id="nombre" aria-invalid={!!errores.nombre}
                         value={nombre}
                         onChange={(e) => setNombre(e.target.value)}
                     />
@@ -90,9 +91,10 @@ export function MateriaForm({
                 </div>
 
                 <div>
-                    <label className="mb-1 block text-sm font-medium">Código</label>
+                    <label htmlFor="codigo" className="mb-1 block text-sm font-medium">Código</label>
                     <input
                         className={input}
+                        id="codigo" aria-invalid={!!errores.codigo}
                         value={codigo}
                         onChange={(e) => setCodigo(e.target.value)}
                     />
@@ -103,12 +105,13 @@ export function MateriaForm({
             </div>
 
             <div>
-                <label className="mb-1 block text-sm font-medium">
-                    Descripción <span className="text-slate-400">(opcional)</span>
+                <label htmlFor="descripcion" className="mb-1 block text-sm font-medium">
+                    Descripción <span className="text-muted-foreground">(opcional)</span>
                 </label>
                 <textarea
                     rows={3}
                     className={input}
+                        id="descripcion"
                     value={descripcion}
                     onChange={(e) => setDescripcion(e.target.value)}
                 />
@@ -118,6 +121,7 @@ export function MateriaForm({
                 <label className="flex items-center gap-2 text-sm">
                     <input
                         type="checkbox"
+                        className="size-4 shrink-0 accent-primary"
                         checked={activo}
                         onChange={(e) => setActivo(e.target.checked)}
                     />
@@ -131,18 +135,18 @@ export function MateriaForm({
                 </Alerta>
             )}
 
-            <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-2 border-t pt-4 @min-[480px]:flex-row @min-[480px]:justify-end">
                 <button
                     type="button"
                     onClick={onCancelar}
-                    className="rounded-md border px-4 py-2 text-sm"
+                    className={FORM_SECONDARY}
                 >
                     Cancelar
                 </button>
                 <button
                     type="submit"
                     disabled={guardando}
-                    className="rounded-md bg-violet-600 px-4 py-2 text-sm text-white disabled:opacity-50"
+                    className={FORM_PRIMARY}
                 >
                     {guardando ? 'Guardando...' : 'Guardar cambios'}
                 </button>

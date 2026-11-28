@@ -113,7 +113,7 @@ export default function DetalleInvitacionPage() {
 
   if (isInitializing || cargando) {
     return (
-      <main className="p-6 text-sm text-slate-500">
+      <main className="p-6 text-sm text-muted-foreground">
         Consultando invitación...
       </main>
     );
@@ -148,30 +148,30 @@ export default function DetalleInvitacionPage() {
             />
           </div>
 
-          <h1 className="mt-6 text-2xl font-bold text-slate-900">
+          <h1 className="mt-6 text-2xl font-bold text-foreground">
             ¡Invitación aceptada!
           </h1>
 
-          <p className="mt-3 text-sm text-slate-600">
+          <p className="mt-3 text-sm text-muted-foreground">
             Ahora formas parte de{" "}
             <strong>{invitacion.paralelo.nombre}</strong>.
           </p>
 
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             {invitacion.paralelo.materia}
           </p>
 
           <div className="mt-7 flex flex-col gap-3">
             <Link
               href="/estudiante"
-              className="rounded-lg bg-emerald-600 px-5 py-3 font-semibold text-white hover:bg-emerald-700"
+              className="rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary/90"
             >
               Ir a mi panel
             </Link>
 
             <Link
               href="/estudiante/invitaciones"
-              className="rounded-lg border border-slate-200 px-5 py-3 font-medium text-slate-700"
+              className="rounded-lg border border-border px-5 py-3 font-medium text-foreground"
             >
               Volver a invitaciones
             </Link>
@@ -184,7 +184,7 @@ export default function DetalleInvitacionPage() {
   const pendiente = invitacion.estado === "pendiente";
 
   return (
-    <main className="min-h-full space-y-6 p-6">
+    <main className="@container mx-auto w-full min-w-0 max-w-7xl min-h-full space-y-5 p-3 sm:p-6">
       <Link
         href="/estudiante/invitaciones"
         className="inline-flex items-center gap-2 text-sm font-medium text-blue-700"
@@ -193,13 +193,13 @@ export default function DetalleInvitacionPage() {
         Volver a invitaciones
       </Link>
 
-      <section className="max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section className="w-full min-w-0 max-w-2xl rounded-xl border border-border bg-card p-4 sm:p-6 shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           <div className="rounded-lg bg-emerald-50 p-3 text-emerald-700">
             <Mail size={23} />
           </div>
 
-          <h1 className="text-xl font-semibold text-slate-900">
+          <h1 className="text-xl font-semibold text-foreground">
             {invitacion.paralelo.materia ?? "Invitación"}
           </h1>
 
@@ -208,7 +208,7 @@ export default function DetalleInvitacionPage() {
               ? "bg-amber-50 text-amber-700"
               : invitacion.estado === "aceptada"
                 ? "bg-emerald-50 text-emerald-700"
-                : "bg-slate-100 text-slate-600"
+                : "bg-muted text-muted-foreground"
           }`}>
             {pendiente
               ? "Pendiente"
@@ -218,39 +218,39 @@ export default function DetalleInvitacionPage() {
           </span>
         </div>
 
-        <div className="mt-7 grid gap-6 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4 @min-[480px]:grid-cols-2">
           <div>
-            <p className="text-xs uppercase text-slate-500">
+            <p className="text-xs uppercase text-muted-foreground">
               Materia
             </p>
-            <p className="mt-1 font-medium text-slate-900">
+            <p className="mt-1 font-medium text-foreground">
               {invitacion.paralelo.materia ?? "—"}
             </p>
           </div>
 
           <div>
-            <p className="text-xs uppercase text-slate-500">
+            <p className="text-xs uppercase text-muted-foreground">
               Paralelo
             </p>
-            <p className="mt-1 font-medium text-slate-900">
+            <p className="mt-1 font-medium text-foreground">
               {invitacion.paralelo.nombre}
             </p>
           </div>
 
           <div>
-            <p className="text-xs uppercase text-slate-500">
+            <p className="text-xs uppercase text-muted-foreground">
               Docente
             </p>
-            <p className="mt-1 font-medium text-slate-900">
+            <p className="mt-1 font-medium text-foreground">
               {invitacion.paralelo.docente ?? "—"}
             </p>
           </div>
 
           <div>
-            <p className="text-xs uppercase text-slate-500">
+            <p className="text-xs uppercase text-muted-foreground">
               Periodo
             </p>
-            <p className="mt-1 font-medium text-slate-900">
+            <p className="mt-1 font-medium text-foreground">
               {invitacion.paralelo.periodo ?? "—"}
             </p>
           </div>
@@ -271,10 +271,10 @@ export default function DetalleInvitacionPage() {
           </p>
         )}
 
-        <div className="mt-7 flex justify-end gap-3 border-t border-slate-100 pt-5">
+        <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end border-t border-border pt-5">
           <Link
             href="/estudiante/invitaciones"
-            className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700"
+            className="rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-foreground"
           >
             Ahora no
           </Link>
@@ -283,7 +283,7 @@ export default function DetalleInvitacionPage() {
             <button
               type="button"
               onClick={() => setConfirmar(true)}
-              className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+              className="rounded-lg bg-primary min-h-11 px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
             >
               Aceptar invitación
             </button>
@@ -293,23 +293,23 @@ export default function DetalleInvitacionPage() {
 
       {/* MODAL DE CONFIRMACIÓN */}
       {confirmar && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-3">
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="titulo-confirmacion"
-            className="w-full max-w-sm rounded-xl bg-white shadow-xl"
+            className="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl bg-card shadow-xl"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
+            <div className="flex items-start justify-between gap-4 border-b border-border p-5">
               <div>
                 <h2
                   id="titulo-confirmacion"
-                  className="font-semibold text-slate-900"
+                  className="font-semibold text-foreground"
                 >
                   ¿Aceptar invitación?
                 </h2>
 
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-muted-foreground">
                   Te incorporarás a{" "}
                   {invitacion.paralelo.materia} —
                   {" "}{invitacion.paralelo.nombre}.
@@ -321,24 +321,24 @@ export default function DetalleInvitacionPage() {
                 onClick={() => setConfirmar(false)}
                 disabled={aceptando}
                 aria-label="Cerrar"
-                className="text-slate-500"
+                className="text-muted-foreground"
               >
                 <X size={19} />
               </button>
             </div>
 
-            <p className="p-5 text-sm text-slate-500">
+            <p className="p-5 text-sm text-muted-foreground">
               Docente: {invitacion.paralelo.docente ?? "—"}
               <br />
               Periodo: {invitacion.paralelo.periodo ?? "—"}
             </p>
 
-            <div className="flex justify-end gap-3 border-t border-slate-100 p-4">
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end border-t border-border p-4">
               <button
                 type="button"
                 onClick={() => setConfirmar(false)}
                 disabled={aceptando}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm"
+                className="rounded-lg border border-border px-4 py-2 text-sm"
               >
                 Cancelar
               </button>
@@ -347,7 +347,7 @@ export default function DetalleInvitacionPage() {
                 type="button"
                 onClick={aceptar}
                 disabled={aceptando}
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                className="rounded-lg bg-primary min-h-11 px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
               >
                 {aceptando ? "Aceptando..." : "Aceptar"}
               </button>

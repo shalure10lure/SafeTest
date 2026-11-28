@@ -29,7 +29,7 @@ const DIFICULTADES: { valor: DificultadPregunta; etiqueta: string }[] = [
 ];
 
 const CAMPO =
-    'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600';
+    'min-h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring';
 
 function opcionesIniciales(
     propuesta: PropuestaGeneracionIa,
@@ -244,7 +244,7 @@ export default function PropuestaIaEditor({
         <form
             onSubmit={guardar}
             noValidate
-            className="space-y-4 border-t border-slate-200 pt-4"
+            className="space-y-4 border-t border-border pt-4"
         >
             <Campo
                 id={`enunciado-${propuesta.propuesta_id}`}
@@ -257,7 +257,7 @@ export default function PropuestaIaEditor({
                     onChange={(evento) => setEnunciado(evento.target.value)}
                     rows={4}
                     maxLength={4_000}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600"
+                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                 />
             </Campo>
 
@@ -347,7 +347,7 @@ export default function PropuestaIaEditor({
                     onChange={(evento) => setExplicacion(evento.target.value)}
                     rows={3}
                     maxLength={2_000}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600"
+                    className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                 />
             </Campo>
 
@@ -356,14 +356,14 @@ export default function PropuestaIaEditor({
                     type="button"
                     onClick={onCancelar}
                     disabled={guardando}
-                    className="h-9 rounded-lg border border-slate-200 px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                    className="min-h-11 rounded-lg border border-border px-3.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
                 >
                     Cancelar
                 </button>
                 <button
                     type="submit"
                     disabled={guardando}
-                    className="h-9 rounded-lg bg-violet-600 px-3.5 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-60"
+                    className="min-h-11 rounded-lg bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                 >
                     {guardando ? 'Guardando...' : 'Guardar cambios'}
                 </button>

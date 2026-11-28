@@ -13,7 +13,7 @@ export function BadgeExtraccion({ estado }: { estado: EstadoExtraccion }) {
 
 export function BadgeAutorizacion({ autorizado }: { autorizado: boolean }) {
     return (
-        <Badge tono={autorizado ? 'violet' : 'slate'}>
+        <Badge tono={autorizado ? 'blue' : 'slate'}>
             {autorizado ? 'Autorizado para IA' : 'No autorizado para IA'}
         </Badge>
     );
@@ -29,7 +29,7 @@ export function BadgeEstado({ activo }: { activo: boolean }) {
 
 /** Tonos reutilizables para los mosaicos de formato. */
 const TONOS_FORMATO: Record<string, Tono> = {
-    PDF: 'amber',
+    PDF: 'blue',
     TXT: 'slate',
     DOCX: 'blue',
 };

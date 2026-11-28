@@ -102,7 +102,7 @@ export default function ParaleloForm({ id }: Props) {
 
   if (cargando) {
     return (
-      <p className="p-6 text-sm text-slate-500">
+      <p className="p-6 text-sm text-muted-foreground">
         Cargando formulario...
       </p>
     );
@@ -111,12 +111,12 @@ export default function ParaleloForm({ id }: Props) {
   return (
     <form
       onSubmit={manejarEnvio}
-      className="max-w-2xl space-y-6 rounded-xl border border-slate-200 bg-white p-6"
+      className="w-full min-w-0 max-w-2xl space-y-5 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6"
     >
       <div>
         <label
           htmlFor="nombre"
-          className="mb-2 block text-sm font-medium text-slate-700"
+          className="mb-2 block text-sm font-medium text-foreground"
         >
           Nombre del paralelo
         </label>
@@ -129,14 +129,14 @@ export default function ParaleloForm({ id }: Props) {
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
           placeholder="Ej. Paralelo A"
-          className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+          className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-4 py-3 text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
         />
       </div>
 
       <div>
         <label
           htmlFor="materia"
-          className="mb-2 block text-sm font-medium text-slate-700"
+          className="mb-2 block text-sm font-medium text-foreground"
         >
           Materia
         </label>
@@ -146,7 +146,7 @@ export default function ParaleloForm({ id }: Props) {
           required
           value={materiaId}
           onChange={(e) => setMateriaId(e.target.value)}
-          className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none focus:border-blue-600"
+          className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-4 py-3 text-foreground outline-none focus:border-ring"
         >
           <option value="">Selecciona una materia</option>
 
@@ -161,7 +161,7 @@ export default function ParaleloForm({ id }: Props) {
         </select>
 
         {materias.length === 0 && (
-          <p className="mt-2 text-xs text-amber-700">
+          <p className="mt-2 text-xs text-warning">
             Primero debes registrar una materia.
           </p>
         )}
@@ -170,7 +170,7 @@ export default function ParaleloForm({ id }: Props) {
       <div>
         <label
           htmlFor="periodo"
-          className="mb-2 block text-sm font-medium text-slate-700"
+          className="mb-2 block text-sm font-medium text-foreground"
         >
           Periodo académico
         </label>
@@ -180,7 +180,7 @@ export default function ParaleloForm({ id }: Props) {
           required
           value={semestreId}
           onChange={(e) => setSemestreId(e.target.value)}
-          className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none focus:border-blue-600"
+          className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-4 py-3 text-foreground outline-none focus:border-ring"
         >
           <option value="">Selecciona un periodo</option>
 
@@ -195,7 +195,7 @@ export default function ParaleloForm({ id }: Props) {
         </select>
 
         {periodos.length === 0 && (
-          <p className="mt-2 text-xs text-amber-700">
+          <p className="mt-2 text-xs text-warning">
             Primero debes registrar un periodo académico.
           </p>
         )}
@@ -210,11 +210,11 @@ export default function ParaleloForm({ id }: Props) {
         </p>
       )}
 
-      <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end border-t border-border pt-5">
         <button
           type="button"
           onClick={() => router.push('/docente/paralelos')}
-          className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="min-h-11 rounded-lg border border-input px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
         >
           Cancelar
         </button>
@@ -226,7 +226,7 @@ export default function ParaleloForm({ id }: Props) {
             materias.length === 0 ||
             periodos.length === 0
           }
-          className="rounded-lg bg-violet-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg min-h-11 bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {guardando
             ? 'Guardando...'

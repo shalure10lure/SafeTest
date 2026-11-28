@@ -52,9 +52,9 @@ export default function SelectorModo({
                             key={opcion.valor}
                             className={cn(
                                 'flex gap-3 rounded-xl border bg-white p-4 transition-colors',
-                                'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-violet-600',
+                                'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-600',
                                 activo
-                                    ? 'border-violet-500 bg-violet-50 ring-1 ring-violet-500'
+                                    ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
                                     : 'border-slate-200',
                                 bloqueado
                                     ? 'cursor-not-allowed opacity-60'
@@ -76,7 +76,7 @@ export default function SelectorModo({
                                 className={cn(
                                     'flex size-9 shrink-0 items-center justify-center rounded-lg',
                                     activo
-                                        ? 'bg-violet-600 text-white'
+                                        ? 'bg-blue-600 text-white'
                                         : 'bg-slate-100 text-slate-400',
                                 )}
                             >
@@ -87,7 +87,7 @@ export default function SelectorModo({
                                 <span
                                     className={cn(
                                         'block text-sm font-semibold',
-                                        activo ? 'text-violet-700' : 'text-slate-900',
+                                        activo ? 'text-blue-700' : 'text-slate-900',
                                     )}
                                 >
                                     {opcion.titulo}
@@ -106,10 +106,10 @@ export default function SelectorModo({
                                 aria-hidden="true"
                                 className={cn(
                                     'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
-                                    activo ? 'border-violet-600' : 'border-slate-300',
+                                    activo ? 'border-blue-600' : 'border-slate-300',
                                 )}
                             >
-                                {activo && <span className="size-2 rounded-full bg-violet-600" />}
+                                {activo && <span className="size-2 rounded-full bg-blue-600" />}
                             </span>
                         </label>
                     );

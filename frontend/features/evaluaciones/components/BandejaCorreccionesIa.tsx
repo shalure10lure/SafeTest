@@ -314,7 +314,7 @@ export default function BandejaCorreccionesIa({
   return (
     <section
       aria-label="Bandeja de propuestas de corrección IA"
-      className="space-y-4 rounded-xl border border-violet-200 bg-white p-4 dark:border-violet-900 dark:bg-slate-900"
+      className="space-y-4 rounded-xl border border-blue-200 bg-white p-4 dark:border-blue-900 dark:bg-slate-900"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -325,13 +325,13 @@ export default function BandejaCorreccionesIa({
               : 'Resultados provisionales: ninguna cambia la calificación oficial hasta que la aceptes. Puedes aceptarlas aquí o abrir el inciso para modificarlas o descartarlas.'}
           </p>
         </div>
-        <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-800 dark:bg-violet-950/50 dark:text-violet-200">
+        <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-950/50 dark:text-blue-200">
           {total} propuestas
         </span>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-lg bg-violet-50 p-3 dark:bg-violet-950/30">
+        <div className="rounded-lg bg-blue-50 p-3 dark:bg-blue-950/30">
           <p className="text-xs text-slate-500 dark:text-slate-400">Generadas</p>
           <p className="mt-1 text-xl font-bold">{resumenPagina.generada}</p>
         </div>
@@ -486,7 +486,7 @@ export default function BandejaCorreccionesIa({
               setSoloPendientesRevision(evento.target.checked);
               setPagina(1);
             }}
-            className="h-4 w-4 rounded border-slate-300 text-violet-700"
+            className="h-4 w-4 rounded border-slate-300 text-blue-700"
           />
           Solo pendientes de revisión
         </label>
@@ -544,12 +544,12 @@ export default function BandejaCorreccionesIa({
                           checked={seleccion.includes(propuesta.propuesta_id)}
                           onChange={() => alternarSeleccion(propuesta.propuesta_id)}
                           disabled={aceptando}
-                          className="h-4 w-4 rounded border-slate-300 text-violet-700"
+                          className="h-4 w-4 rounded border-slate-300 text-blue-700"
                         />
                         Seleccionar
                       </label>
                     )}
-                    <p className="text-xs font-bold text-violet-900 dark:text-violet-100">
+                    <p className="text-xs font-bold text-blue-900 dark:text-blue-100">
                       Resultado provisional (generado con IA)
                     </p>
                     <p className="text-sm font-semibold">
@@ -603,7 +603,7 @@ export default function BandejaCorreccionesIa({
                     )}
                     <Link
                       href={enlaceRevision(examenId, propuesta)}
-                      className="inline-flex rounded-lg border border-violet-300 bg-white px-3 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-50 dark:border-violet-800 dark:bg-slate-900 dark:text-violet-200"
+                      className="inline-flex rounded-lg border border-blue-300 bg-white px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-200"
                     >
                       Abrir inciso →
                     </Link>

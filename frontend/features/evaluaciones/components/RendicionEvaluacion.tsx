@@ -86,12 +86,12 @@ function EstadoCarga() {
         <main
             aria-busy="true"
             aria-label="Cargando rendición"
-            className="space-y-4 p-4 sm:p-6"
+            className="@container min-w-0 space-y-4 p-3 sm:p-6"
         >
-            <div className="h-20 animate-pulse rounded-xl bg-slate-200" />
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-                <div className="h-80 animate-pulse rounded-xl bg-slate-200" />
-                <div className="h-64 animate-pulse rounded-xl bg-slate-200" />
+            <div className="h-20 animate-pulse rounded-xl bg-muted" />
+            <div className="grid min-w-0 gap-4 @min-[860px]:grid-cols-[minmax(0,1fr)_18rem]">
+                <div className="h-80 animate-pulse rounded-xl bg-muted" />
+                <div className="h-64 animate-pulse rounded-xl bg-muted" />
             </div>
         </main>
     );
@@ -115,17 +115,17 @@ function EstadoError({
                 >
                     <ShieldCheck className="size-5" />
                 </div>
-                <h1 className="mt-4 text-base font-semibold text-slate-900">
+                <h1 className="mt-4 text-base font-semibold text-foreground">
                     No se pudo cargar la rendición
                 </h1>
-                <p role="alert" className="mt-2 text-sm text-slate-600">
+                <p role="alert" className="mt-2 text-sm text-muted-foreground">
                     {error}
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2">
                     <Button
                         type="button"
                         onClick={() => void recargar()}
-                        className="bg-blue-700 text-white hover:bg-blue-800"
+                        className="bg-primary text-white hover:bg-primary/90"
                     >
                         Reintentar
                     </Button>
@@ -133,7 +133,7 @@ function EstadoError({
                         href={ROUTES.estudiante.instruccionesEvaluacion(
                             examenId,
                         )}
-                        className="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted"
                     >
                         Volver a instrucciones
                     </Link>
@@ -147,15 +147,15 @@ function EstadoVacio({ examenId }: { examenId: number }) {
     return (
         <main className="p-4 sm:p-6">
             <Card className="mx-auto max-w-2xl p-6 text-center">
-                <h1 className="text-base font-semibold text-slate-900">
+                <h1 className="text-base font-semibold text-foreground">
                     No hay preguntas disponibles
                 </h1>
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-muted-foreground">
                     No se encontraron preguntas asignadas a esta rendición.
                 </p>
                 <Link
                     href={ROUTES.estudiante.instruccionesEvaluacion(examenId)}
-                    className="mt-5 inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    className="mt-5 inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted"
                 >
                     Volver a instrucciones
                 </Link>
@@ -177,7 +177,7 @@ function IndicadorGuardado({ estado }: { estado: EstadoGuardado }) {
         estado === 'sin_guardar'
             ? 'text-red-700'
             : estado === 'guardando'
-              ? 'text-slate-500'
+              ? 'text-muted-foreground'
               : 'text-emerald-700';
 
     return (
@@ -203,19 +203,19 @@ function CabeceraRendicion({
     const progreso = total === 0 ? 0 : Math.round((respondidas / total) * 100);
 
     return (
-        <header className="flex flex-col gap-4 border-b border-slate-200 bg-white px-4 py-4 sm:flex-row sm:items-center sm:px-6">
+        <header className="flex min-w-0 flex-col gap-3 border-b border-border bg-card px-3 py-3 sm:px-6 @min-[640px]:flex-row @min-[640px]:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-3">
                 <span
                     aria-hidden="true"
-                    className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#203D89] text-white"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-dark text-white"
                 >
                     <ShieldCheck className="size-5" />
                 </span>
                 <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-900">
+                    <p className="break-words text-sm font-semibold text-foreground">
                         Evaluación en curso
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                         Pregunta {indiceActual + 1} de {total}
                     </p>
                     <IndicadorGuardado estado={estadoGuardado} />
@@ -228,8 +228,8 @@ function CabeceraRendicion({
                     Rendición activa
                 </Badge>
             </div>
-            <div className="w-full sm:max-w-xs">
-                <div className="mb-1.5 flex justify-between text-xs text-slate-500">
+            <div className="w-full @min-[640px]:max-w-xs">
+                <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
                     <span>Progreso</span>
                     <span>{progreso}%</span>
                 </div>
@@ -239,10 +239,10 @@ function CabeceraRendicion({
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={progreso}
-                    className="h-2 overflow-hidden rounded-full bg-slate-200"
+                    className="h-2 overflow-hidden rounded-full bg-muted"
                 >
                     <div
-                        className="h-full rounded-full bg-blue-600 transition-[width]"
+                        className="h-full rounded-full bg-primary transition-[width]"
                         style={{ width: `${progreso}%` }}
                     />
                 </div>
@@ -307,7 +307,7 @@ function ControlRespuestaInciso({
             {esSeleccionUnica || esSeleccionMultiple ? (
                 inciso.opciones.length > 0 ? (
                     <fieldset className="space-y-2">
-                        <legend className="mb-2 text-xs font-medium text-slate-600">
+                        <legend className="mb-2 text-xs font-medium text-muted-foreground">
                             {esSeleccionMultiple
                                 ? 'Selecciona una o más opciones'
                                 : 'Selecciona una opción'}
@@ -319,11 +319,11 @@ function ControlRespuestaInciso({
                                 <label
                                     key={opcion.nro_opcion}
                                     htmlFor={id}
-                                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50/40 has-[:checked]:border-blue-400 has-[:checked]:bg-blue-50"
+                                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card px-3 py-3 text-sm text-foreground transition-colors hover:border-blue-300 hover:bg-blue-50/40 has-[:checked]:border-blue-400 has-[:checked]:bg-blue-50"
                                 >
                                     <span
                                         aria-hidden="true"
-                                        className="flex size-6 shrink-0 items-center justify-center rounded-full border border-slate-300 text-xs font-semibold text-slate-500"
+                                        className="flex size-6 shrink-0 items-center justify-center rounded-full border border-input text-xs font-semibold text-muted-foreground"
                                     >
                                         {String.fromCharCode(65 + indiceOpcion)}
                                     </span>
@@ -345,7 +345,7 @@ function ControlRespuestaInciso({
                                                 evento.target.checked,
                                             )
                                         }
-                                        className="mt-1 size-4 shrink-0 accent-blue-700"
+                                        className="mt-1 size-4 shrink-0 accent-primary"
                                     />
                                     <span>{opcion.texto_opcion}</span>
                                 </label>
@@ -359,7 +359,7 @@ function ControlRespuestaInciso({
                 )
             ) : tipo === 'desarrollo' ? (
                 <label className="block space-y-2">
-                    <span className="text-xs font-medium text-slate-600">
+                    <span className="text-xs font-medium text-muted-foreground">
                         Escribe tu respuesta
                     </span>
                     <textarea
@@ -371,12 +371,12 @@ function ControlRespuestaInciso({
                             })
                         }
                         rows={5}
-                        className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+                        className="w-full min-w-0 resize-y rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                     />
                 </label>
             ) : tipo === 'numerica' ? (
                 <label className="block max-w-sm space-y-2">
-                    <span className="text-xs font-medium text-slate-600">
+                    <span className="text-xs font-medium text-muted-foreground">
                         Ingresa tu respuesta numérica
                     </span>
                     <input
@@ -390,7 +390,7 @@ function ControlRespuestaInciso({
                                 respuesta_texto: evento.target.value,
                             })
                         }
-                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+                        className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                     />
                 </label>
             ) : (
@@ -400,7 +400,7 @@ function ControlRespuestaInciso({
             )}
 
             {guardando ? (
-                <p role="status" className="text-xs text-slate-500">
+                <p role="status" className="text-xs text-muted-foreground">
                     Guardando respuesta…
                 </p>
             ) : error ? (
@@ -557,7 +557,7 @@ function ControlProcedimientoInciso({
 
     if (modelos.length === 0 && !procedimiento) {
         return (
-            <p className="text-sm text-slate-500" role="status">
+            <p className="text-sm text-muted-foreground" role="status">
                 No hay modelos permitidos para este inciso.
             </p>
         );
@@ -567,28 +567,28 @@ function ControlProcedimientoInciso({
         return (
             <section
                 aria-label={`Procedimiento guardado del inciso ${inciso.letra}`}
-                className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4"
+                className="space-y-2 rounded-lg border border-border bg-background p-4"
             >
-                <h3 className="text-sm font-semibold text-slate-800">
+                <h3 className="text-sm font-semibold text-foreground">
                     Procedimiento guardado
                 </h3>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-muted-foreground">
                     El modelo {procedimiento.modelo_id} ya no está disponible
                     para selección.
                 </p>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-muted-foreground">
                     Fórmulas guardadas:{' '}
                     {procedimiento.formula_ids.join(', ') || 'ninguna'}
                 </p>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-muted-foreground">
                     Resultado final:{' '}
                     {procedimiento.resultado_final ?? 'No registrado'}
                 </p>
                 <div>
-                    <p className="text-xs font-medium text-slate-600">
+                    <p className="text-xs font-medium text-muted-foreground">
                         Valores históricos
                     </p>
-                    <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-slate-200 bg-white p-3 text-xs text-slate-700">
+                    <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-border bg-card p-3 text-xs text-foreground">
                         {JSON.stringify(procedimiento.valores, null, 2)}
                     </pre>
                 </div>
@@ -599,13 +599,13 @@ function ControlProcedimientoInciso({
     return (
         <section
             aria-label={`Procedimiento matemático del inciso ${inciso.letra}`}
-            className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
+            className="space-y-4 rounded-lg border border-border bg-background p-4"
         >
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-foreground">
                 Procedimiento matemático
             </h3>
             <label className="block max-w-xl space-y-1.5">
-                <span className="text-xs font-medium text-slate-700">
+                <span className="text-xs font-medium text-foreground">
                     Modelo
                 </span>
                 <select
@@ -661,7 +661,7 @@ function ControlProcedimientoInciso({
                             },
                         });
                     }}
-                    className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+                    className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                 >
                     <option value="">Selecciona un modelo</option>
                     {modelos.map((modelo) => (
@@ -675,13 +675,13 @@ function ControlProcedimientoInciso({
             {modeloSeleccionado && (
                 <>
                     {modeloSeleccionado.descripcion && (
-                        <p className="text-sm leading-5 text-slate-600">
+                        <p className="text-sm leading-5 text-muted-foreground">
                             {modeloSeleccionado.descripcion}
                         </p>
                     )}
 
                     <fieldset className="space-y-2">
-                        <legend className="text-xs font-medium text-slate-700">
+                        <legend className="text-xs font-medium text-foreground">
                             Fórmulas permitidas
                         </legend>
                         {modeloSeleccionado.formulas_permitidas.length > 0 ? (
@@ -689,7 +689,7 @@ function ControlProcedimientoInciso({
                                 (formula) => (
                                     <label
                                         key={formula.formula_id}
-                                        className="flex cursor-pointer items-start gap-2 rounded-md border border-slate-200 bg-white p-3 text-sm text-slate-700"
+                                        className="flex cursor-pointer items-start gap-2 rounded-md border border-border bg-card p-3 text-sm text-foreground"
                                     >
                                         <input
                                             type="checkbox"
@@ -715,10 +715,10 @@ function ControlProcedimientoInciso({
                                                     resultadoFinal,
                                                 });
                                             }}
-                                            className="mt-1 size-4 shrink-0 accent-blue-700"
+                                            className="mt-1 size-4 shrink-0 accent-primary"
                                         />
                                         <span className="min-w-0 flex-1">
-                                            <span className="mb-1 block text-xs text-slate-500">
+                                            <span className="mb-1 block text-xs text-muted-foreground">
                                                 Fórmula {formula.formula_id}
                                             </span>
                                             <span className="sr-only">
@@ -732,14 +732,14 @@ function ControlProcedimientoInciso({
                                 ),
                             )
                         ) : (
-                            <p className="text-sm text-slate-500" role="status">
+                            <p className="text-sm text-muted-foreground" role="status">
                                 Este modelo no tiene fórmulas permitidas.
                             </p>
                         )}
                     </fieldset>
 
                     <fieldset className="space-y-3">
-                        <legend className="text-xs font-medium text-slate-700">
+                        <legend className="text-xs font-medium text-foreground">
                             Valores de las variables
                         </legend>
                         {clavesConfiguracion.length > 0 ? (
@@ -754,7 +754,7 @@ function ControlProcedimientoInciso({
                                         key={clave}
                                         className="block max-w-xl space-y-1.5"
                                     >
-                                        <span className="text-xs font-medium text-slate-700">
+                                        <span className="text-xs font-medium text-foreground">
                                             {nombreVariable}
                                         </span>
                                         <input
@@ -776,7 +776,7 @@ function ControlProcedimientoInciso({
                                                     resultadoFinal,
                                                 })
                                             }
-                                            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+                                            className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                                         />
                                         {!numeroValido && (
                                             <span className="block text-xs text-red-700">
@@ -788,14 +788,14 @@ function ControlProcedimientoInciso({
                                 );
                             })
                         ) : (
-                            <p className="text-sm text-slate-600">
+                            <p className="text-sm text-muted-foreground">
                                 Este modelo no requiere valores de variables.
                             </p>
                         )}
                     </fieldset>
 
                     <label className="block max-w-sm space-y-1.5">
-                        <span className="text-xs font-medium text-slate-700">
+                        <span className="text-xs font-medium text-foreground">
                             Resultado final (opcional)
                         </span>
                         <input
@@ -809,7 +809,7 @@ function ControlProcedimientoInciso({
                                     resultadoFinal: evento.target.value,
                                 })
                             }
-                            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+                            className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                         />
                     </label>
                 </>
@@ -820,14 +820,14 @@ function ControlProcedimientoInciso({
                     type="button"
                     disabled={!puedeGuardar}
                     onClick={guardarProcedimientoActual}
-                    className="min-h-9 bg-blue-700 text-white hover:bg-blue-800"
+                    className="min-h-9 bg-primary text-white hover:bg-primary/90"
                 >
                     {guardando
                         ? 'Guardando procedimiento…'
                         : 'Guardar procedimiento'}
                 </Button>
                 {guardando ? (
-                    <p role="status" className="text-xs text-slate-500">
+                    <p role="status" className="text-xs text-muted-foreground">
                         Guardando procedimiento…
                     </p>
                 ) : error ? (
@@ -900,14 +900,14 @@ function PreguntaActiva({
     const tipo = infoTipoPregunta(pregunta.tipo_respuesta);
 
     return (
-        <Card className="min-h-[24rem] p-5 sm:p-7">
+        <Card className="min-w-0 p-4 sm:p-6 @min-[860px]:min-h-[24rem]">
             <div className="flex flex-wrap items-center gap-2">
                 <Badge tono="blue">
                     Pregunta {indice + 1} de {total}
                 </Badge>
                 <Badge tono={tipo.tono}>{tipo.label}</Badge>
             </div>
-            <h1 className="mt-5 whitespace-pre-wrap text-lg font-semibold leading-7 text-slate-900">
+            <h1 className="mt-4 break-words whitespace-pre-wrap text-base sm:text-lg font-semibold leading-7 text-foreground">
                 {pregunta.enunciado}
             </h1>
             <RecursosRendicion
@@ -941,12 +941,12 @@ function PreguntaActiva({
                                 className="space-y-3"
                             >
                                 {pregunta.incisos.length > 1 && (
-                                    <h2 className="text-sm font-medium text-slate-800">
+                                    <h2 className="text-sm font-medium text-foreground">
                                         Inciso {inciso.letra}
                                     </h2>
                                 )}
                                 {inciso.enunciado_inciso && (
-                                    <p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                                    <p className="break-words whitespace-pre-wrap text-sm leading-6 text-foreground">
                                         {inciso.enunciado_inciso}
                                     </p>
                                 )}
@@ -1030,13 +1030,13 @@ function NavegadorPreguntas({
             <section aria-labelledby="navegador-titulo" className="p-4">
                 <h2
                     id="navegador-titulo"
-                    className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase"
+                    className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase"
                 >
                     Navegador
                 </h2>
                 <nav
                     aria-label="Navegación de preguntas"
-                    className="mt-3 grid grid-cols-5 gap-2"
+                    className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2"
                 >
                     {preguntas.map((pregunta, indice) => {
                         const actual = indice === indiceActual;
@@ -1051,12 +1051,12 @@ function NavegadorPreguntas({
                                 aria-current={actual ? 'step' : undefined}
                                 onClick={() => seleccionar(indice)}
                                 className={[
-                                    'flex size-9 items-center justify-center rounded-lg border text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
+                                    'flex min-h-11 min-w-0 items-center justify-center rounded-lg border text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                                     actual
-                                        ? 'border-blue-600 bg-blue-600 text-white ring-2 ring-blue-200'
+                                        ? 'border-blue-600 bg-primary text-white ring-2 ring-blue-200'
                                         : respondida
                                           ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100',
+                                          : 'border-border bg-background text-foreground hover:bg-muted',
                                 ].join(' ')}
                             >
                                 {indice + 1}
@@ -1064,9 +1064,9 @@ function NavegadorPreguntas({
                         );
                     })}
                 </nav>
-                <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                     <li className="inline-flex items-center gap-1">
-                        <span className="size-2 rounded-full bg-blue-600" />
+                        <span className="size-2 rounded-full bg-primary" />
                         Actual
                     </li>
                     <li className="inline-flex items-center gap-1">
@@ -1081,15 +1081,15 @@ function NavegadorPreguntas({
             </section>
             <section
                 aria-label="Resumen de respuestas"
-                className="space-y-2 border-t border-slate-200 px-4 py-3 text-xs"
+                className="space-y-2 border-t border-border px-4 py-3 text-xs"
             >
-                <p className="flex justify-between text-slate-600">
+                <p className="flex justify-between text-muted-foreground">
                     Respondidas
                     <span className="font-semibold text-emerald-700">
                         {respondidas}/{preguntas.length}
                     </span>
                 </p>
-                <p className="flex justify-between text-slate-600">
+                <p className="flex justify-between text-muted-foreground">
                     Pendientes
                     <span className="font-semibold text-amber-700">
                         {pendientes}
@@ -1118,7 +1118,7 @@ function DialogoFinalizacion({
                 aria-modal="true"
                 aria-labelledby="finalizar-evaluacion-titulo"
                 aria-describedby="finalizar-evaluacion-descripcion"
-                className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl"
+                className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-card p-4 shadow-xl sm:p-5"
             >
                 <div className="flex items-start gap-3">
                     <span
@@ -1130,13 +1130,13 @@ function DialogoFinalizacion({
                     <div>
                         <h2
                             id="finalizar-evaluacion-titulo"
-                            className="text-base font-semibold text-slate-900"
+                            className="text-base font-semibold text-foreground"
                         >
                             ¿Finalizar evaluación?
                         </h2>
                         <p
                             id="finalizar-evaluacion-descripcion"
-                            className="mt-2 text-sm text-slate-600"
+                            className="mt-2 text-sm text-muted-foreground"
                         >
                             Se guardarán tus respuestas pendientes y ya no
                             podrás modificarlas. ¿Deseas continuar?
@@ -1153,7 +1153,7 @@ function DialogoFinalizacion({
                     </p>
                 )}
 
-                <div className="mt-5 flex justify-end gap-2">
+                <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <Button
                         type="button"
                         variant="outline"
@@ -1439,7 +1439,7 @@ export default function RendicionEvaluacion({
     const preguntaActual = preguntas[indiceSeguro];
 
     return (
-        <main className="min-h-full bg-slate-50">
+        <main className="@container min-h-full min-w-0 bg-background">
             <CabeceraRendicion
                 preguntaActual={preguntaActual}
                 indiceActual={indiceSeguro}
@@ -1452,7 +1452,7 @@ export default function RendicionEvaluacion({
                     ).length
                 }
             />
-            <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <div className="mx-auto grid w-full min-w-0 max-w-7xl gap-4 p-3 sm:p-6 @min-[860px]:grid-cols-[minmax(0,1fr)_18rem]">
                 <section className="min-w-0">
                     <PreguntaActiva
                         examenId={examenId}
@@ -1471,7 +1471,7 @@ export default function RendicionEvaluacion({
                         }
                         guardarProcedimiento={guardarProcedimientoDeInciso}
                     />
-                    <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
                         <Button
                             type="button"
                             variant="outline"
@@ -1481,14 +1481,14 @@ export default function RendicionEvaluacion({
                                     Math.max(0, actual - 1),
                                 )
                             }
-                            className="min-h-9"
+                            className="min-h-11"
                         >
                             <ArrowLeft aria-hidden="true" />
                             Anterior
                         </Button>
                         <span
                             aria-live="polite"
-                            className="text-xs text-slate-500"
+                            className="text-xs text-muted-foreground"
                         >
                             {indiceSeguro + 1} de {preguntas.length}
                         </span>
@@ -1500,7 +1500,7 @@ export default function RendicionEvaluacion({
                                     Math.min(preguntas.length - 1, actual + 1),
                                 )
                             }
-                            className="min-h-9 bg-emerald-700 text-white hover:bg-emerald-800"
+                            className="min-h-11 bg-emerald-700 text-white hover:bg-emerald-800"
                         >
                             Siguiente
                             <ArrowRight aria-hidden="true" />
@@ -1508,24 +1508,24 @@ export default function RendicionEvaluacion({
                     </div>
                 </section>
 
-                <aside className="space-y-4">
+                <aside className="min-w-0 space-y-4">
                     <NavegadorPreguntas
                         preguntas={preguntas}
                         indiceActual={indiceSeguro}
                         seleccionar={setIndiceActual}
                     />
                     <Card className="p-4">
-                        <p className="text-sm font-semibold text-slate-900">
+                        <p className="text-sm font-semibold text-foreground">
                             ¿Terminaste?
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-muted-foreground">
                             Revisa tus respuestas antes de finalizar: después no
                             podrás modificarlas.
                         </p>
                         <Button
                             type="button"
                             onClick={abrirConfirmacion}
-                            className="mt-3 min-h-10 w-full bg-[#203D89] text-white hover:bg-[#1a3270]"
+                            className="mt-3 min-h-11 w-full bg-brand-dark text-white hover:bg-brand-dark/90"
                         >
                             <CheckCircle2 aria-hidden="true" />
                             Finalizar evaluación
@@ -1535,7 +1535,7 @@ export default function RendicionEvaluacion({
                         href={ROUTES.estudiante.instruccionesEvaluacion(
                             examenId,
                         )}
-                        className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium text-slate-600 hover:bg-white hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                        className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         <ArrowLeft className="size-4" aria-hidden="true" />
                         Volver a instrucciones

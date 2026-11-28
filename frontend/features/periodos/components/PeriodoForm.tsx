@@ -1,5 +1,6 @@
 'use client';
 
+import { FORM_INPUT, FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 import { FormEvent, useEffect, useState } from 'react';
 
 import Alerta from '@/components/ui/Alerta';
@@ -100,28 +101,28 @@ export function PeriodoForm({
         }
     }
 
-    const input =
-        'w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-violet-500';
+    const input = FORM_INPUT;
     const error = 'mt-1 text-xs text-red-600';
 
     return (
         <form
             onSubmit={guardar}
-            className="max-w-xl space-y-4 rounded-lg border bg-white p-4 sm:p-6"
+            className="@container w-full min-w-0 max-w-2xl space-y-5 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6"
         >
             <div>
                 <h2 className="font-semibold">Datos del periodo</h2>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-muted-foreground">
                     El periodo quedará asociado únicamente a tu cuenta.
                 </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-                <div className="sm:col-span-2">
-                    <label className="mb-1 block text-sm font-medium">Gestión</label>
+            <div className="grid gap-4 @min-[480px]:grid-cols-3">
+                <div className="@min-[480px]:col-span-2">
+                    <label htmlFor="gestion" className="mb-1 block text-sm font-medium">Gestión</label>
                     <input
                         className={input}
                         placeholder="2026-II"
+                        id="gestion" aria-invalid={!!errores.gestion}
                         value={gestion}
                         onChange={(e) => setGestion(e.target.value)}
                     />
@@ -129,11 +130,12 @@ export function PeriodoForm({
                 </div>
 
                 <div>
-                    <label className="mb-1 block text-sm font-medium">N.° pruebas</label>
+                    <label htmlFor="nroPruebas" className="mb-1 block text-sm font-medium">N.° pruebas</label>
                     <input
                         type="number"
                         min={1}
                         className={input}
+                        id="nroPruebas" aria-invalid={!!errores.nroPruebas}
                         value={nroPruebas}
                         onChange={(e) => setNroPruebas(e.target.value)}
                     />
@@ -141,12 +143,13 @@ export function PeriodoForm({
                 </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @min-[440px]:grid-cols-2">
                 <div>
-                    <label className="mb-1 block text-sm font-medium">Inicio</label>
+                    <label htmlFor="fechaInicio" className="mb-1 block text-sm font-medium">Inicio</label>
                     <input
                         type="date"
                         className={input}
+                        id="fechaInicio" aria-invalid={!!errores.fechaInicio}
                         value={fechaInicio}
                         onChange={(e) => setFechaInicio(e.target.value)}
                     />
@@ -154,10 +157,11 @@ export function PeriodoForm({
                 </div>
 
                 <div>
-                    <label className="mb-1 block text-sm font-medium">Fin</label>
+                    <label htmlFor="fechaFin" className="mb-1 block text-sm font-medium">Fin</label>
                     <input
                         type="date"
                         className={input}
+                        id="fechaFin" aria-invalid={!!errores.fechaFin}
                         value={fechaFin}
                         onChange={(e) => setFechaFin(e.target.value)}
                     />
@@ -169,21 +173,21 @@ export function PeriodoForm({
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <span className="block text-sm font-medium">
                         Materias del periodo{' '}
-                        <span className="text-slate-400">(opcional)</span>
+                        <span className="text-muted-foreground">(opcional)</span>
                     </span>
                     {materias.length > 0 && (
                         <span className="flex gap-3 text-xs">
                             <button
                                 type="button"
                                 onClick={() => setMateriaIds(materias.map((m) => m.materia_id))}
-                                className="text-violet-600 hover:underline"
+                                className="text-primary hover:underline"
                             >
                                 Seleccionar todas
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setMateriaIds([])}
-                                className="text-slate-500 hover:underline"
+                                className="text-muted-foreground hover:underline"
                             >
                                 Quitar todas
                             </button>
@@ -192,7 +196,7 @@ export function PeriodoForm({
                 </div>
 
                 {materias.length === 0 ? (
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-muted-foreground">
                         No tienes materias registradas todavía.
                     </p>
                 ) : (
@@ -201,11 +205,12 @@ export function PeriodoForm({
                             <label key={m.materia_id} className="flex items-center gap-2 text-sm">
                                 <input
                                     type="checkbox"
+                        className="size-4 shrink-0 accent-primary"
                                     checked={materiaIds.includes(m.materia_id)}
                                     onChange={() => toggleMateria(m.materia_id)}
                                 />
                                 {m.nombre}{' '}
-                                <span className="font-mono text-xs text-slate-500">
+                                <span className="font-mono text-xs text-muted-foreground">
                                     ({m.codigo})
                                 </span>
                             </label>
@@ -218,6 +223,7 @@ export function PeriodoForm({
                 <label className="flex items-center gap-2 text-sm">
                     <input
                         type="checkbox"
+                        className="size-4 shrink-0 accent-primary"
                         checked={activo}
                         onChange={(e) => setActivo(e.target.checked)}
                     />
@@ -231,18 +237,18 @@ export function PeriodoForm({
                 </Alerta>
             )}
 
-            <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-2 border-t pt-4 @min-[480px]:flex-row @min-[480px]:justify-end">
                 <button
                     type="button"
                     onClick={onCancelar}
-                    className="rounded-md border px-4 py-2 text-sm"
+                    className={FORM_SECONDARY}
                 >
                     Cancelar
                 </button>
                 <button
                     type="submit"
                     disabled={guardando}
-                    className="rounded-md bg-violet-600 px-4 py-2 text-sm text-white disabled:opacity-50"
+                    className={FORM_PRIMARY}
                 >
                     {guardando ? 'Guardando...' : 'Guardar'}
                 </button>

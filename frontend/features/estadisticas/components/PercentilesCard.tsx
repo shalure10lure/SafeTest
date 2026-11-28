@@ -10,10 +10,10 @@ function pos(valor: number): string {
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: number }) {
     return (
         <div>
-            <p className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+            <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 {etiqueta}
             </p>
-            <p className="mt-0.5 text-2xl font-bold text-slate-900 tabular-nums">
+            <p className="mt-0.5 text-2xl font-bold text-foreground tabular-nums">
                 {formatoNumero(valor)}
             </p>
         </div>
@@ -35,18 +35,18 @@ export default function PercentilesCard({
     contexto: string;
 }) {
     return (
-        <Card className="p-4 sm:p-5">
+        <Card className="@container min-w-0 p-3 sm:p-5">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                <h2 className="text-sm font-semibold text-slate-900">Percentiles</h2>
-                <p className="text-xs text-slate-400 sm:text-right">{contexto}</p>
+                <h2 className="text-sm font-semibold text-foreground">Percentiles</h2>
+                <p className="text-xs text-muted-foreground sm:text-right">{contexto}</p>
             </div>
 
             {!percentiles ? (
-                <p className="mt-4 text-sm text-slate-500">
+                <p className="mt-4 text-sm text-muted-foreground">
                     No hay notas suficientes para calcular percentiles.
                 </p>
             ) : (
-                <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-8">
+                <div className="mt-5 grid gap-5 @min-[760px]:grid-cols-[minmax(0,1fr)_auto] @min-[760px]:items-center @min-[760px]:gap-8">
                     {/* Escala 0-100 */}
                     <div
                         role="img"
@@ -71,7 +71,7 @@ export default function PercentilesCard({
                             />
                             {/* caja P25-P75 */}
                             <div
-                                className="absolute top-1/2 h-6 -translate-y-1/2 rounded border border-violet-300 bg-violet-100"
+                                className="absolute top-1/2 h-6 -translate-y-1/2 rounded border border-blue-300 bg-secondary"
                                 style={{
                                     left: pos(percentiles.p25),
                                     width: `${Math.max(1, percentiles.p75 - percentiles.p25)}%`,
@@ -79,18 +79,18 @@ export default function PercentilesCard({
                             />
                             {/* mediana */}
                             <div
-                                className="absolute top-1/2 h-8 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded bg-violet-600"
+                                className="absolute top-1/2 h-8 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded bg-primary"
                                 style={{ left: pos(percentiles.p50) }}
                             />
                         </div>
-                        <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+                        <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
                             <span>0</span>
                             <span>50</span>
                             <span>100</span>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4 md:gap-x-6">
+                    <div className="grid grid-cols-2 gap-x-8 gap-y-3 @min-[440px]:grid-cols-4 @min-[760px]:gap-x-6">
                         <Dato etiqueta="P25" valor={percentiles.p25} />
                         <Dato etiqueta="P50 · Mediana" valor={percentiles.p50} />
                         <Dato etiqueta="P75" valor={percentiles.p75} />

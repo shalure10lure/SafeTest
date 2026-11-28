@@ -9,6 +9,11 @@ import { temasService } from '@/features/temas/services/temas.service';
 import { materiasService } from '@/features/materias/services/materias.service';
 import type { Tema } from '@/features/temas/types';
 import type { Materia } from '@/features/materias/types';
+import {
+    FORM_INPUT,
+    FORM_PRIMARY,
+    FORM_SECONDARY,
+} from '@/components/ui/form-styles';
 
 export default function EditarTemaPage() {
     const params = useParams<{ id: string }>();
@@ -95,26 +100,26 @@ export default function EditarTemaPage() {
     if (cargando) {
         return (
             <main className="p-6">
-                <p className="text-sm text-gray-500">Cargando tema...</p>
+                <p className="text-sm text-muted-foreground">Cargando tema...</p>
             </main>
         );
     }
 
     return (
-        <main className="mx-auto max-w-3xl space-y-6 p-6">
+        <main className="mx-auto w-full min-w-0 max-w-3xl space-y-5 p-3 sm:p-6">
             <header>
                 <Link
                     href="/docente/temas"
-                    className="text-sm font-medium text-blue-700 hover:underline"
+                    className="text-sm font-medium text-primary hover:underline"
                 >
                     ← Volver a temas
                 </Link>
 
-                <h1 className="mt-3 text-2xl font-bold text-gray-900">
+                <h1 className="mt-3 text-2xl font-bold text-foreground">
                     Editar tema
                 </h1>
 
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-muted-foreground">
                     Modifica el nombre o la materia a la que pertenece el tema.
                 </p>
             </header>
@@ -127,7 +132,7 @@ export default function EditarTemaPage() {
                     <div>
                         <label
                             htmlFor="nombreTema"
-                            className="mb-2 block text-sm font-medium text-gray-700"
+                            className="mb-2 block text-sm font-medium text-foreground"
                         >
                             Nombre del tema
                         </label>
@@ -146,7 +151,7 @@ export default function EditarTemaPage() {
                     <div>
                         <label
                             htmlFor="materiaId"
-                            className="mb-2 block text-sm font-medium text-gray-700"
+                            className="mb-2 block text-sm font-medium text-foreground"
                         >
                             Materia
                         </label>
@@ -184,7 +189,7 @@ export default function EditarTemaPage() {
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                         <Link
                             href="/docente/temas"
-                            className="rounded-lg border border-gray-300 px-4 py-2.5 text-center text-sm font-medium text-gray-700 hover:bg-gray-50"
+                            className="rounded-lg border border-gray-300 px-4 py-2.5 text-center text-sm font-medium text-foreground hover:bg-gray-50"
                         >
                             Cancelar
                         </Link>

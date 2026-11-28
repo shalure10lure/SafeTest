@@ -11,11 +11,11 @@ export default function DistribucionCalificaciones({
     const maximo = Math.max(1, ...rangos.map((r) => r.cantidad));
 
     return (
-        <Card className="p-4 sm:p-5">
-            <h2 className="text-sm font-semibold text-slate-900">
+        <Card className="min-w-0 p-3 sm:p-5">
+            <h2 className="text-sm font-semibold text-foreground">
                 Distribución de calificaciones
             </h2>
-            <p className="mt-0.5 text-xs text-slate-400">Frecuencia por rango</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Frecuencia por rango</p>
 
             <div className="mt-5 flex h-44 items-end gap-2 sm:gap-3">
                 {rangos.map((rango) => {
@@ -27,13 +27,13 @@ export default function DistribucionCalificaciones({
                             key={rango.etiqueta}
                             className="flex h-full min-w-0 flex-1 flex-col justify-end"
                         >
-                            <span className="mb-1 text-center text-[11px] font-semibold text-slate-700 tabular-nums">
+                            <span className="mb-1 text-center text-[11px] font-semibold text-foreground tabular-nums">
                                 {rango.cantidad > 0 ? rango.cantidad : ''}
                             </span>
                             <div
                                 className={cn(
                                     'w-full rounded-t',
-                                    rango.cantidad > 0 ? 'bg-violet-600' : 'bg-slate-200',
+                                    rango.cantidad > 0 ? 'bg-primary' : 'bg-muted',
                                 )}
                                 style={{
                                     // Un rango vacío igual deja una pequeña base gris.
@@ -42,7 +42,7 @@ export default function DistribucionCalificaciones({
                                 role="img"
                                 aria-label={`${rango.etiqueta}: ${rango.cantidad} estudiantes`}
                             />
-                            <span className="mt-1.5 text-center text-[10px] text-slate-400">
+                            <span className="mt-1.5 text-center text-[10px] text-muted-foreground">
                                 {rango.etiqueta}
                             </span>
                         </div>

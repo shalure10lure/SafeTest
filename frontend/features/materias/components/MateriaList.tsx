@@ -18,15 +18,15 @@ interface Props {
     onCambio: () => void;
 }
 
-const ACCION = 'text-sm font-medium hover:underline disabled:opacity-50';
+const ACCION = 'inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50';
 
 function Estado({ activo }: { activo: boolean }) {
     return (
         <span
-            className={`rounded-full border px-2 py-0.5 text-xs ${
+            className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${
                 activo
-                    ? 'border-green-300 bg-green-50 text-green-700'
-                    : 'border-slate-300 bg-slate-100 text-slate-600'
+                    ? 'border-success/25 bg-success-background text-success'
+                    : 'border-input bg-muted text-muted-foreground'
             }`}
         >
             {activo ? 'Activa' : 'Inactiva'}
@@ -70,7 +70,7 @@ export function MateriaList({ materias, onCambio }: Props) {
 
     if (materias.length === 0) {
         return (
-            <p className="rounded-lg border bg-white p-6 text-sm text-slate-500">
+            <p className="rounded-xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
                 Aún no tienes materias registradas. Usa «+ Nueva materia» para crear varias
                 de una vez.
             </p>
@@ -80,7 +80,7 @@ export function MateriaList({ materias, onCambio }: Props) {
     const error = eliminacion.error ?? errorEstado;
 
     return (
-        <div className="space-y-3">
+        <div className="@container min-w-0 space-y-3">
             {error && (
                 <Alerta
                     tono="error"
@@ -95,9 +95,9 @@ export function MateriaList({ materias, onCambio }: Props) {
             )}
 
             {/* Pantallas medianas y grandes: tabla */}
-            <div className="hidden overflow-hidden rounded-lg border bg-white md:block">
+            <div className="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-sm @min-[680px]:block">
                 <table className="w-full text-left text-sm">
-                    <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
+                    <thead className="border-b bg-muted text-xs uppercase text-muted-foreground">
                         <tr>
                             <th className="px-4 py-3">Nombre</th>
                             <th className="px-4 py-3">Código</th>
@@ -107,20 +107,20 @@ export function MateriaList({ materias, onCambio }: Props) {
                     </thead>
                     <tbody>
                         {materias.map((m) => (
-                            <tr key={m.materia_id} className="border-b last:border-0">
+                            <tr key={m.materia_id} className="border-b border-border last:border-0 hover:bg-muted/50">
                                 <td className="px-4 py-3 font-medium">{m.nombre}</td>
-                                <td className="px-4 py-3 font-mono text-xs">{m.codigo}</td>
+                                <td className="px-4 py-3 break-all font-mono text-xs">{m.codigo}</td>
                                 <td className="px-4 py-3"><Estado activo={m.activo} /></td>
                                 <td className="px-4 py-3">
-                                    <div className="flex flex-wrap gap-x-4 gap-y-1">
-                                        <Link href={`/docente/materias/${m.materia_id}/editar`} className={`${ACCION} text-violet-600`}>
+                                    <div className="flex flex-wrap gap-x-2 gap-y-1">
+                                        <Link href={`/docente/materias/${m.materia_id}/editar`} className={`${ACCION} text-primary`}>
                                             Editar
                                         </Link>
                                         <button
                                             type="button"
                                             onClick={() => void alternarEstado(m)}
                                             disabled={cambiando === m.materia_id}
-                                            className={`${ACCION} text-slate-600`}
+                                            className={`${ACCION} text-muted-foreground`}
                                         >
                                             {m.activo ? 'Desactivar' : 'Activar'}
                                         </button>
@@ -140,25 +140,25 @@ export function MateriaList({ materias, onCambio }: Props) {
             </div>
 
             {/* Celulares: una tarjeta por materia */}
-            <ul className="space-y-3 md:hidden">
+            <ul className="grid gap-3 @min-[680px]:hidden">
                 {materias.map((m) => (
-                    <li key={m.materia_id} className="rounded-lg border bg-white p-4">
+                    <li key={m.materia_id} className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm">
                         <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                                <p className="truncate font-medium">{m.nombre}</p>
-                                <p className="font-mono text-xs text-slate-500">{m.codigo}</p>
+                                <p className="break-words font-medium">{m.nombre}</p>
+                                <p className="break-all font-mono text-xs text-muted-foreground">{m.codigo}</p>
                             </div>
                             <Estado activo={m.activo} />
                         </div>
-                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3">
-                            <Link href={`/docente/materias/${m.materia_id}/editar`} className={`${ACCION} text-violet-600`}>
+                        <div className="mt-3 flex flex-wrap gap-x-2 gap-y-1 border-t pt-3">
+                            <Link href={`/docente/materias/${m.materia_id}/editar`} className={`${ACCION} text-primary`}>
                                 Editar
                             </Link>
                             <button
                                 type="button"
                                 onClick={() => void alternarEstado(m)}
                                 disabled={cambiando === m.materia_id}
-                                className={`${ACCION} text-slate-600`}
+                                className={`${ACCION} text-muted-foreground`}
                             >
                                 {m.activo ? 'Desactivar' : 'Activar'}
                             </button>

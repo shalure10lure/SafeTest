@@ -66,24 +66,20 @@ export default function MisInvitacionesPage() {
 
   if (isInitializing || cargando) {
     return (
-      <main className="p-6 text-sm text-slate-500">
+      <main className="p-6 text-sm text-muted-foreground">
         Cargando tus invitaciones...
       </main>
     );
   }
 
   return (
-    <main className="min-h-full space-y-6 p-6">
+    <main className="@container mx-auto w-full min-w-0 max-w-7xl min-h-full space-y-5 p-3 sm:p-6">
       <div>
-        <p className="mb-2 text-sm text-slate-500">
-          SafeTest / Estudiante / Invitaciones
-        </p>
-
-        <h1 className="text-2xl font-semibold text-slate-900">
+        <h1 className="text-2xl font-semibold text-foreground">
           Invitaciones
         </h1>
 
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           {pendientes === 0
             ? "No tienes invitaciones pendientes."
             : `Tienes ${pendientes} invitación(es) pendiente(s).`}
@@ -108,97 +104,38 @@ export default function MisInvitacionesPage() {
       )}
 
       {!error && (
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="px-5 py-4">Materia</th>
-                  <th className="px-5 py-4">Paralelo</th>
-                  <th className="px-5 py-4">Docente</th>
-                  <th className="px-5 py-4">Periodo</th>
-                  <th className="px-5 py-4">Estado</th>
-                  <th className="px-5 py-4">Acción</th>
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-slate-100">
-                {invitaciones.map((invitacion) => (
-                  <tr
-                    key={invitacion.invitacion_id}
-                    className="hover:bg-slate-50"
-                  >
-                    <td className="px-5 py-4 font-medium text-slate-900">
-                      {invitacion.paralelo.materia ?? "—"}
-                    </td>
-
-                    <td className="px-5 py-4 text-slate-700">
-                      {invitacion.paralelo.nombre}
-                    </td>
-
-                    <td className="px-5 py-4 text-slate-600">
-                      {invitacion.paralelo.docente ?? "—"}
-                    </td>
-
-                    <td className="px-5 py-4 text-slate-600">
-                      {invitacion.paralelo.periodo ?? "—"}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span
-                        className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
-                          invitacion.estado === "pendiente"
-                            ? "bg-amber-50 text-amber-700"
-                            : invitacion.estado === "aceptada"
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-slate-100 text-slate-600"
-                        }`}
-                      >
-                        {invitacion.estado === "pendiente"
-                          ? "Pendiente"
-                          : invitacion.estado === "aceptada"
-                            ? "Aceptada"
-                            : "Vencida"}
-                      </span>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <Link
-                        href={`/estudiante/invitaciones/${invitacion.invitacion_id}`}
-                        className="inline-flex rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50"
-                      >
-                        Ver invitación
-                      </Link>
-                    </td>
-                  </tr>
+        <section className="overflow-hidden rounded-xl border border-border bg-card">
+          <ul className="divide-y divide-border" aria-label="Invitaciones recibidas">
+            {invitaciones.map((invitacion) => (
+              <li key={invitacion.invitacion_id} className="grid min-w-0 gap-3 p-4 @min-[480px]:grid-cols-2 @min-[850px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto_auto] @min-[850px]:items-center hover:bg-muted/40">
+                {[
+                  ['Materia', invitacion.paralelo.materia ?? '—'],
+                  ['Paralelo', invitacion.paralelo.nombre],
+                  ['Docente', invitacion.paralelo.docente ?? '—'],
+                  ['Periodo', invitacion.paralelo.periodo ?? '—'],
+                ].map(([etiqueta, valor]) => (
+                  <div key={etiqueta} className="min-w-0">
+                    <p className="text-xs text-muted-foreground">{etiqueta}</p>
+                    <p className="mt-1 break-words text-sm font-medium text-foreground">{valor}</p>
+                  </div>
                 ))}
-
-                {invitaciones.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="px-6 py-12 text-center"
-                    >
-                      <Mail
-                        size={34}
-                        className="mx-auto text-slate-400"
-                      />
-                      <p className="mt-3 font-medium text-slate-700">
-                        Todavía no tienes invitaciones
-                      </p>
-                      <p className="mt-1 text-sm text-slate-500">
-                        Aparecerán cuando un docente
-                        te invite a un paralelo.
-                      </p>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                <div><span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${invitacion.estado === 'pendiente' ? 'bg-amber-50 text-amber-700' : invitacion.estado === 'aceptada' ? 'bg-emerald-50 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>
+                  {invitacion.estado === 'pendiente' ? 'Pendiente' : invitacion.estado === 'aceptada' ? 'Aceptada' : 'Vencida'}
+                </span></div>
+                <Link href={`/estudiante/invitaciones/${invitacion.invitacion_id}`} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-3 py-2 text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">Ver invitación</Link>
+              </li>
+            ))}
+          </ul>
+          {invitaciones.length === 0 && (
+            <div className="p-8 text-center">
+              <Mail size={34} className="mx-auto text-muted-foreground" aria-hidden="true" />
+              <p className="mt-3 font-medium text-foreground">Todavía no tienes invitaciones</p>
+              <p className="mt-1 text-sm text-muted-foreground">Aparecerán cuando un docente te invite a un paralelo.</p>
+            </div>
+          )}
 
           {invitaciones.length > 0 && (
-            <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
+            <div className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
               Mostrando las invitaciones más recientes.
               Fechas registradas desde el envío.
               <RefreshCw size={12} className="ml-2 inline" />

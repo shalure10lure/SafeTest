@@ -61,7 +61,7 @@ const OPCIONES_ENTREGA: readonly OpcionRadio<ModoEntregaNota>[] = [
 const DURACION_POR_DEFECTO = 90;
 
 const ENTRADA =
-    'h-10 rounded-lg border bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600';
+    'h-10 rounded-lg border bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600';
 
 function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle }) {
     const router = useRouter();
@@ -285,9 +285,9 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                                 aria-pressed={activo}
                                 onClick={() => fijarDuracion(minutosRapidos)}
                                 className={cn(
-                                    'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-violet-600',
+                                    'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-blue-600',
                                     activo
-                                        ? 'bg-violet-600 text-white'
+                                        ? 'bg-blue-600 text-white'
                                         : 'bg-slate-100 text-slate-500 hover:text-slate-800',
                                 )}
                             >
@@ -436,7 +436,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                          type="checkbox"
                          checked={bloqueoEstricto}
                          onChange={(e) => setBloqueoEstricto(e.target.checked)}
-                         className="mt-1 size-4 accent-violet-600"
+                         className="mt-1 size-4 accent-blue-600"
                      />
                      <span className="space-y-1">
                          <span className="block text-sm font-semibold text-slate-900">
@@ -458,7 +458,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                 </p>
             )}
 
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <LinkButton href={ROUTES.docente.evaluacionPreguntas(evaluacion.examen_id)}>
                     ← Anterior
                 </LinkButton>
@@ -467,7 +467,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                     type="button"
                     onClick={siguiente}
                     disabled={guardando}
-                    className="inline-flex h-9 items-center justify-center rounded-lg bg-violet-600 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-9 items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {guardando ? 'Guardando...' : 'Siguiente →'}
                 </button>

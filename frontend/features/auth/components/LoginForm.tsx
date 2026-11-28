@@ -4,7 +4,7 @@
 import { useState, useEffect, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 
 import { useAuth } from "../hooks/useAuth";
 
@@ -149,19 +149,26 @@ export default function LoginForm() {
 
   return (
     <div className="w-full max-w-md">
+      <div className="mb-8 flex items-center gap-2 text-xl font-bold text-brand lg:hidden">
+        <ShieldCheck className="size-7" aria-hidden="true" /> SafeTest
+      </div>
+      <div className="mb-5 flex size-12 items-center justify-center rounded-xl bg-secondary text-primary">
+        <ShieldCheck className="size-6" aria-hidden="true" />
+      </div>
 
-      <h1 className="text-3xl font-bold text-slate-950">
+
+      <h1 className="text-3xl font-bold text-foreground tracking-tight">
         Iniciar sesión
       </h1>
 
-      <p className="mt-2 text-sm text-slate-500">
+      <p className="mt-2 text-sm text-muted-foreground">
         Ingresa tu correo electrónico y contraseña
         para continuar.
       </p>
 
       <form
         onSubmit={handleSubmit}
-        className="mt-9 space-y-5"
+        className="mt-8 space-y-5"
       >
         {/* CORREO ELECTRÓNICO */}
         <div>
@@ -179,8 +186,8 @@ export default function LoginForm() {
             required
             value={correo}
             onChange={(e) => setCorreo(e.target.value)}
-            placeholder="usuario@gmail.com"
-            className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            placeholder="correo@ejemplo.com"
+            className="w-full rounded-xl border border-input bg-card px-4 py-3 text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
           />
         </div>
 
@@ -204,7 +211,7 @@ export default function LoginForm() {
                 setPassword(e.target.value)
               }
               placeholder="Ingresa tu contraseña"
-              className="w-full rounded-lg border border-slate-300 bg-white py-3 pl-4 pr-12 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-xl border border-input bg-card py-3 pl-4 pr-12 text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
             />
 
             <button
@@ -218,7 +225,7 @@ export default function LoginForm() {
                   : "Mostrar contraseña"
               }
               aria-pressed={mostrarPassword}
-              className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 transition hover:text-blue-600"
+              className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground transition hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
             >
               {mostrarPassword ? (
                 <EyeOff size={20} />
@@ -233,7 +240,7 @@ export default function LoginForm() {
         {(error || errorGoogle) && (
           <p
             role="alert"
-            className="rounded-lg bg-red-50 p-3 text-sm text-red-600"
+            className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
           >
             {error || errorGoogle}
           </p>
@@ -243,7 +250,7 @@ export default function LoginForm() {
         {googleSinCuenta && (
           <Link
             href={registroHref}
-            className="inline-block text-sm font-semibold text-blue-600 hover:underline"
+            className="inline-block text-sm font-semibold text-primary hover:underline"
           >
             Crear mi cuenta en SafeTest
           </Link>
@@ -254,7 +261,7 @@ export default function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+          className="w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading
             ? "Iniciando sesión..."
@@ -265,22 +272,22 @@ export default function LoginForm() {
       {/* SEPARADOR */}
       <div className="mt-6">
         <div className="mb-5 flex items-center gap-4">
-          <div className="h-px flex-1 bg-slate-200" />
+          <div className="h-px flex-1 bg-border" />
 
-          <span className="text-sm text-slate-400">
+          <span className="text-sm text-muted-foreground">
             O continúa con
           </span>
 
-          <div className="h-px flex-1 bg-slate-200" />
+          <div className="h-px flex-1 bg-border" />
         </div>
 
         {/* LOGIN CON GOOGLE */}
         <button
           type="button"
           onClick={iniciarSesionConGoogle}
-          className="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white px-4 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
+          className="flex w-full items-center justify-center gap-3 rounded-xl border border-input bg-card px-4 py-3 font-semibold text-foreground transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <span className="text-lg font-bold text-blue-600">
+          <span className="text-lg font-bold text-primary">
             G
           </span>
 
@@ -289,11 +296,11 @@ export default function LoginForm() {
       </div>
 
       {/* REGISTRO */}
-      <p className="mt-7 text-center text-sm text-slate-500">
+      <p className="mt-7 text-center text-sm text-muted-foreground">
         ¿No tienes una cuenta?{" "}
         <Link
           href={registroHref}
-          className="font-semibold text-blue-600 hover:underline"
+          className="font-semibold text-primary hover:underline"
         >
           Crear cuenta
         </Link>

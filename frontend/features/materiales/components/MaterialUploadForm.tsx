@@ -40,10 +40,10 @@ interface ErroresFormulario {
 }
 
 const CONTROL =
-    'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400';
+    'h-10 w-full rounded-lg border border-border bg-card px-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground';
 
 const BOTON_PRIMARIO =
-    'inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60';
+    'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60';
 
 export default function MaterialUploadForm() {
     const {
@@ -228,7 +228,7 @@ export default function MaterialUploadForm() {
                             <button
                                 type="button"
                                 onClick={cargarOtro}
-                                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-white px-4 text-sm font-medium text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-card px-4 text-sm font-medium text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
                             >
                                 <Upload className="size-4" aria-hidden="true" />
                                 Cargar otro material
@@ -236,7 +236,7 @@ export default function MaterialUploadForm() {
 
                             <Link
                                 href={ROUTES.docente.materiales}
-                                className="inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-medium text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                                className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
                             >
                                 Volver a materiales
                             </Link>
@@ -251,7 +251,7 @@ export default function MaterialUploadForm() {
         <form
             onSubmit={enviar}
             noValidate
-            className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+            className="min-w-0 space-y-5 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6"
         >
             {errorDatos && (
                 <p
@@ -279,7 +279,7 @@ export default function MaterialUploadForm() {
             <div>
                 <label
                     htmlFor="material-archivo"
-                    className="mb-1.5 block text-sm font-medium text-slate-800"
+                    className="mb-1.5 block text-sm font-medium text-foreground"
                 >
                     Archivo del material
                 </label>
@@ -287,31 +287,31 @@ export default function MaterialUploadForm() {
                 <label
                     htmlFor="material-archivo"
                     className={cn(
-                        'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition-colors hover:border-violet-400 hover:bg-violet-50/40',
+                        'flex min-w-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-input bg-muted px-4 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-ring hover:bg-secondary/60',
                         errores.archivo && 'border-red-300 bg-red-50/40',
                     )}
                 >
                     <FileUp
-                        className="size-7 text-violet-600"
+                        className="size-7 text-primary"
                         aria-hidden="true"
                     />
 
                     {archivo ? (
                         <>
-                            <span className="max-w-full truncate font-medium text-slate-900">
+                            <span className="max-w-full break-all font-medium text-foreground">
                                 {archivo.name}
                             </span>
-                            <span className="text-xs text-slate-500">
+                            <span className="text-xs text-muted-foreground">
                                 {formatearTamano(archivo.size)} · Haz clic para
                                 cambiar el archivo
                             </span>
                         </>
                     ) : (
                         <>
-                            <span className="font-medium text-slate-900">
+                            <span className="font-medium text-foreground">
                                 Haz clic para seleccionar un archivo
                             </span>
-                            <span className="text-xs text-slate-500">
+                            <span className="text-xs text-muted-foreground">
                                 Formatos permitidos: {EXTENSIONES_PERMITIDAS} ·
                                 Máximo {formatearTamano(MAX_BYTES)}
                             </span>
@@ -361,7 +361,7 @@ export default function MaterialUploadForm() {
             <div>
                 <label
                     htmlFor="material-titulo"
-                    className="mb-1.5 block text-sm font-medium text-slate-800"
+                    className="mb-1.5 block text-sm font-medium text-foreground"
                 >
                     Título
                 </label>
@@ -397,23 +397,23 @@ export default function MaterialUploadForm() {
                             {errores.titulo}
                         </p>
                     ) : (
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-muted-foreground">
                             Nombre con el que identificarás el material.
                         </span>
                     )}
 
-                    <span className="shrink-0 text-xs text-slate-400">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                         {titulo.length}/200
                     </span>
                 </div>
             </div>
 
             {/* Materia y tema */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @min-[480px]:grid-cols-2">
                 <div>
                     <label
                         htmlFor="material-materia"
-                        className="mb-1.5 block text-sm font-medium text-slate-800"
+                        className="mb-1.5 block text-sm font-medium text-foreground"
                     >
                         Materia
                     </label>
@@ -470,10 +470,10 @@ export default function MaterialUploadForm() {
                 <div>
                     <label
                         htmlFor="material-tema"
-                        className="mb-1.5 block text-sm font-medium text-slate-800"
+                        className="mb-1.5 block text-sm font-medium text-foreground"
                     >
                         Tema{' '}
-                        <span className="font-normal text-slate-500">
+                        <span className="font-normal text-muted-foreground">
                             (opcional)
                         </span>
                     </label>
@@ -507,17 +507,17 @@ export default function MaterialUploadForm() {
                         ))}
                     </select>
 
-                    <p className="mt-1.5 text-xs text-slate-500">
+                    <p className="mt-1.5 text-xs text-muted-foreground">
                         Asociar un tema ayuda a clasificar las preguntas
                         generadas.
                     </p>
                 </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
+            <div className="flex flex-col-reverse gap-2 @min-[480px]:flex-row @min-[480px]:justify-end border-t border-border pt-4">
                 <Link
                     href={ROUTES.docente.materiales}
-                    className="inline-flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     Cancelar
                 </Link>
@@ -530,7 +530,7 @@ export default function MaterialUploadForm() {
                     {enviando ? (
                         <>
                             <Loader2
-                                className="size-4 animate-spin"
+                                className="size-4 motion-safe:animate-spin"
                                 aria-hidden="true"
                             />
                             Procesando archivo...

@@ -5,7 +5,7 @@ import type { EstadoExamen, Evaluacion } from '../types';
 import AccionResultadosEvaluacion from './AccionResultadosEvaluacion';
 
 const ESTADOS: Record<EstadoExamen, { label: string; tono: Tono }> = {
-    publicado: { label: 'Publicada', tono: 'violet' },
+    publicado: { label: 'Publicada', tono: 'blue' },
     borrador: { label: 'Borrador', tono: 'slate' },
 };
 
@@ -42,9 +42,9 @@ export default function EvaluacionesTabla({
     evaluaciones: Evaluacion[];
 }) {
     return (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-            <table className="w-full min-w-215 text-left text-sm">
-                <thead>
+        <div className="@container min-w-0 rounded-xl border border-border bg-card shadow-sm">
+            <table className="block w-full text-left text-sm @min-[900px]:table">
+                <thead className="hidden @min-[900px]:table-header-group">
                     <tr>
                         {ENCABEZADOS.map((columna) => (
                             <th
@@ -59,26 +59,26 @@ export default function EvaluacionesTabla({
                     </tr>
                 </thead>
 
-                <tbody>
+                <tbody className="block @min-[900px]:table-row-group">
                     {evaluaciones.map((evaluacion) => {
                         const estado = ESTADOS[evaluacion.estado];
 
                         return (
-                            <tr key={evaluacion.examen_id} className="border-t border-slate-100">
-                                <td className="px-4 py-3.5 font-medium text-slate-900">
+                            <tr key={evaluacion.examen_id} className="grid min-w-0 gap-1 border-b border-border p-3 last:border-b-0 @min-[480px]:grid-cols-2 @min-[900px]:table-row @min-[900px]:border-b-0 @min-[900px]:border-t @min-[900px]:p-0">
+                                <td className="min-w-0 break-words px-1 py-1 @min-[900px]:px-3 @min-[900px]:py-3 font-medium text-slate-900 @min-[480px]:col-span-2"><span aria-hidden="true" className="mb-1 block text-[11px] font-medium text-muted-foreground @min-[900px]:hidden">Evaluación</span>
                                     {evaluacion.titulo ?? 'Sin título'}
                                 </td>
 
-                                <td className="px-4 py-3.5 text-xs text-slate-500">
+                                <td className="min-w-0 break-words px-1 py-1 @min-[900px]:px-3 @min-[900px]:py-3 text-xs text-slate-500"><span aria-hidden="true" className="mb-1 block text-[11px] font-medium text-muted-foreground @min-[900px]:hidden">Materia</span>
                                     {evaluacion.materia?.nombre ?? '—'}
                                 </td>
 
-                                <td className="px-4 py-3.5">
-                                    <div className="flex gap-1">
+                                <td className="min-w-0 break-words px-1 py-1 @min-[900px]:px-3 @min-[900px]:py-3"><span aria-hidden="true" className="mb-1 block text-[11px] font-medium text-muted-foreground @min-[900px]:hidden">Paralelo</span>
+                                    <div className="flex flex-wrap gap-1">
                                         {evaluacion.paralelos.map((paralelo) => (
                                             <span
                                                 key={paralelo.paralelo_id}
-                                                className="rounded bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700"
+                                                className="rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700"
                                             >
                                                 {paralelo.nombre_paralelo}
                                             </span>
@@ -86,26 +86,26 @@ export default function EvaluacionesTabla({
                                     </div>
                                 </td>
 
-                                <td className="px-4 py-3.5">
+                                <td className="min-w-0 break-words px-1 py-1 @min-[900px]:px-3 @min-[900px]:py-3"><span aria-hidden="true" className="mb-1 block text-[11px] font-medium text-muted-foreground @min-[900px]:hidden">Estado</span>
                                     <Badge tono={estado.tono}>{estado.label}</Badge>
                                 </td>
 
-                                <td className="px-4 py-3.5 text-xs whitespace-nowrap text-slate-500">
+                                <td className="min-w-0 break-words px-1 py-1 @min-[900px]:px-3 @min-[900px]:py-3 text-xs  text-slate-500"><span aria-hidden="true" className="mb-1 block text-[11px] font-medium text-muted-foreground @min-[900px]:hidden">Fecha</span>
                                     {formatearFecha(evaluacion.fecha)}
                                 </td>
 
-                                <td className="px-4 py-3.5 text-center text-slate-600 tabular-nums">
+                                <td className="min-w-0 break-words px-1 py-1 @min-[900px]:px-3 @min-[900px]:py-3 @min-[900px]:text-center text-slate-600 tabular-nums"><span aria-hidden="true" className="mb-1 block text-[11px] font-medium text-muted-foreground @min-[900px]:hidden">Preguntas</span>
                                     {evaluacion.total_preguntas}
                                 </td>
 
-                                <td className="px-4 py-3.5 text-center text-slate-600 tabular-nums">
+                                <td className="min-w-0 break-words px-1 py-1 @min-[900px]:px-3 @min-[900px]:py-3 @min-[900px]:text-center text-slate-600 tabular-nums"><span aria-hidden="true" className="mb-1 block text-[11px] font-medium text-muted-foreground @min-[900px]:hidden">Inscritos</span>
                                     {evaluacion.total_inscritos > 0
                                         ? evaluacion.total_inscritos
                                         : '—'}
                                 </td>
 
-                                <td className="px-4 py-3.5">
-                                    <div className="flex gap-2">
+                                <td className="min-w-0 break-words px-1 py-1 @min-[900px]:px-3 @min-[900px]:py-3 @min-[480px]:col-span-2"><span aria-hidden="true" className="mb-1 block text-[11px] font-medium text-muted-foreground @min-[900px]:hidden">Acciones</span>
+                                    <div className="flex flex-wrap gap-2">
                                         <LinkButton
                                             href={ROUTES.docente.evaluacionEditar(
                                                 evaluacion.examen_id,
@@ -113,7 +113,7 @@ export default function EvaluacionesTabla({
                                             variante="suave"
                                             disponible={evaluacion.estado === 'borrador'}
                                             title="Las evaluaciones publicadas no se pueden editar"
-                                            className="h-8 px-3 text-xs"
+                                            className="min-h-10 px-3 text-xs"
                                         >
                                             Editar
                                         </LinkButton>
@@ -129,7 +129,7 @@ export default function EvaluacionesTabla({
                                                     ? 'primaria'
                                                     : 'suave'
                                             }
-                                            className="h-8 px-3 text-xs"
+                                            className="min-h-10 px-3 text-xs"
                                         >
                                             {evaluacion.estado === 'borrador'
                                                 ? 'Publicar'

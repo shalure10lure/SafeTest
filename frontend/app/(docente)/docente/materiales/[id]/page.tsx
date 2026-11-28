@@ -12,7 +12,7 @@ import { useMaterialDetalle } from '@/features/materiales/hooks/useMaterialDetal
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 
 const BOTON_SECUNDARIO =
-    'inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600';
+    'inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 export default function DetalleMaterialPage() {
     const params = useParams<{ id: string }>();
@@ -59,7 +59,7 @@ export default function DetalleMaterialPage() {
 
     return (
         <RoleGuard rolPermitido="docente">
-            <main className="mx-auto w-full max-w-6xl space-y-4 p-4 sm:p-6">
+            <main className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-3 sm:p-6">
                 {!idValido ? (
                     <div
                         role="alert"
@@ -78,11 +78,11 @@ export default function DetalleMaterialPage() {
                     <div className="space-y-4" aria-busy="true">
                         <span className="sr-only">Cargando material...</span>
 
-                        <div className="h-24 animate-pulse rounded-xl border border-slate-200 bg-white" />
+                        <div className="h-24 motion-safe:animate-pulse rounded-xl border border-border bg-card" />
 
-                        <div className="grid gap-4 lg:grid-cols-3">
-                            <div className="h-80 animate-pulse rounded-xl border border-slate-200 bg-white lg:col-span-2" />
-                            <div className="h-80 animate-pulse rounded-xl border border-slate-200 bg-white" />
+                        <div className="grid gap-4 @min-[850px]:grid-cols-3">
+                            <div className="h-80 motion-safe:animate-pulse rounded-xl border border-border bg-card @min-[850px]:col-span-2" />
+                            <div className="h-80 motion-safe:animate-pulse rounded-xl border border-border bg-card" />
                         </div>
                     </div>
                 ) : error ? (
@@ -96,7 +96,7 @@ export default function DetalleMaterialPage() {
                             <button
                                 type="button"
                                 onClick={() => void cargar()}
-                                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-200 bg-card px-3.5 font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
                             >
                                 <RotateCw
                                     className="size-4"
@@ -114,12 +114,12 @@ export default function DetalleMaterialPage() {
                         </div>
                     </div>
                 ) : !material ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-                        <p className="font-medium text-slate-700">
+                    <div className="rounded-xl border border-dashed border-input bg-card p-8 text-center">
+                        <p className="font-medium text-foreground">
                             No encontramos este material.
                         </p>
 
-                        <p className="mt-1 text-sm text-slate-500">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Puede que se haya eliminado o que no pertenezca a tu
                             cuenta.
                         </p>

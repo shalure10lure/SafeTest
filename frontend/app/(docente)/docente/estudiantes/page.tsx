@@ -173,19 +173,24 @@ export default function MisEstudiantesPage() {
     paraleloSeleccionado === "todos"
       ? estudiantes
       : estudiantes.filter(
-          (estudiante) =>
-            estudiante.paralelo_id ===
-            Number(paraleloSeleccionado),
-        );
+        (estudiante) =>
+          estudiante.paralelo_id ===
+          Number(paraleloSeleccionado),
+      );
 
   return (
-    <main className="min-h-full space-y-5 bg-slate-50 p-5 sm:p-6">
+    <main className="@container mx-auto min-h-full w-full
+    min-w-0 max-w-7xl space-y-5 p-3 sm:p-6">
       {/* INFORMACIÓN Y FILTRO */}
-      <section className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2 text-sm text-slate-500">
+      <section className="flex flex-col gap-3
+    rounded-xl border border-border bg-card p-4
+    @min-[640px]:flex-row
+    @min-[640px]:items-center
+    @min-[640px]:justify-between">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Info
             size={16}
-            className="shrink-0 text-violet-500"
+            className="shrink-0 text-primary"
           />
 
           <span>
@@ -209,7 +214,10 @@ export default function MisEstudiantesPage() {
                 event.target.value,
               )
             }
-            className="min-w-56 max-w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="min-h-11 w-full min-w-0 max-w-full
+    rounded-lg border border-input bg-card px-3 py-2.5
+    text-sm text-foreground outline-none
+    focus:border-ring focus:ring-2 focus:ring-ring/20"
           >
             <option value="todos">
               Todos mis paralelos
@@ -252,7 +260,7 @@ export default function MisEstudiantesPage() {
             onClick={() =>
               setReintento((actual) => actual + 1)
             }
-            className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-card px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
           >
             <RefreshCw size={15} />
             Reintentar
@@ -260,13 +268,97 @@ export default function MisEstudiantesPage() {
         </section>
       )}
 
+      {/* TARJETAS PARA PANTALLAS ESTRECHAS */}
+      {!error && (
+        <section className="space-y-3 @min-[700px]:hidden">
+
+          {cargando && (
+            <p
+              role="status"
+              className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground"
+            >
+              Cargando estudiantes...
+            </p>
+          )}
+
+          {!cargando &&
+            estudiantesFiltrados.map((estudiante) => (
+              <article
+                key={`${estudiante.paralelo_id}-${estudiante.estudiante_id}`}
+                className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm"
+              >
+                <div className="flex items-start gap-3">
+
+                  <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-primary">
+                    {estudiante.nombre_completo
+                      .trim()
+                      .charAt(0)
+                      .toUpperCase() || '?'}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <h2 className="break-words font-semibold text-foreground">
+                      {estudiante.nombre_completo}
+                    </h2>
+
+                    <p className="mt-1 break-all text-xs text-muted-foreground">
+                      {estudiante.correo_institucional}
+                    </p>
+                  </div>
+
+                </div>
+
+                <div className="mt-4 border-t border-border pt-3">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Paralelo
+                  </p>
+
+                  <p className="mt-1 break-words text-sm text-foreground">
+                    {nombreCompletoParalelo(
+                      estudiante.materia,
+                      estudiante.nombre_paralelo,
+                    )}
+                  </p>
+                </div>
+
+              </article>
+            ))}
+
+          {!cargando && estudiantesFiltrados.length === 0 && (
+            <div className="rounded-xl border border-dashed border-border bg-card p-6 text-center">
+
+              <Users
+                size={36}
+                className="mx-auto text-muted-foreground"
+                aria-hidden="true"
+              />
+
+              <p className="mt-3 font-medium text-foreground">
+                No hay estudiantes para mostrar
+              </p>
+
+              <p className="mt-1 text-sm text-muted-foreground">
+                {paraleloSeleccionado === 'todos'
+                  ? 'Los estudiantes aparecerán cuando acepten invitaciones a tus paralelos.'
+                  : 'Este paralelo todavía no tiene estudiantes inscritos.'}
+              </p>
+
+            </div>
+          )}
+
+        </section>
+      )}
+
+
       {/* TABLA */}
       {!error && (
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <section className="hidden overflow-hidden rounded-xl
+    border border-border bg-card shadow-sm
+    @min-[700px]:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50">
-                <tr className="text-xs uppercase tracking-wide text-slate-500">
+              <thead className="border-b border-border bg-muted">
+                <tr className="text-xs uppercase tracking-wide text-muted-foreground">
                   <th className="px-5 py-4 font-semibold">
                     Estudiante
                   </th>
@@ -281,13 +373,13 @@ export default function MisEstudiantesPage() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border">
                 {/* CARGANDO */}
                 {cargando && (
                   <tr>
                     <td
                       colSpan={3}
-                      className="px-6 py-12 text-center text-slate-500"
+                      className="px-6 py-12 text-center text-muted-foreground"
                     >
                       Cargando estudiantes...
                     </td>
@@ -300,17 +392,17 @@ export default function MisEstudiantesPage() {
                     (estudiante) => (
                       <tr
                         key={`${estudiante.paralelo_id}-${estudiante.estudiante_id}`}
-                        className="transition hover:bg-slate-50"
+                        className="transition hover:bg-muted"
                       >
-                        <td className="px-5 py-4 font-medium text-slate-900">
+                        <td className="px-5 py-4 font-medium text-foreground">
                           {estudiante.nombre_completo}
                         </td>
 
-                        <td className="px-5 py-4 text-slate-600">
+                        <td className="px-5 py-4 text-muted-foreground">
                           {estudiante.correo_institucional}
                         </td>
 
-                        <td className="px-5 py-4 text-slate-800">
+                        <td className="px-5 py-4 text-foreground">
                           {nombreCompletoParalelo(
                             estudiante.materia,
                             estudiante.nombre_paralelo,
@@ -333,13 +425,13 @@ export default function MisEstudiantesPage() {
                           className="mx-auto text-slate-300"
                         />
 
-                        <p className="mt-3 font-medium text-slate-800">
+                        <p className="mt-3 font-medium text-foreground">
                           No hay estudiantes para mostrar
                         </p>
 
-                        <p className="mt-1 text-sm text-slate-500">
+                        <p className="mt-1 text-sm text-muted-foreground">
                           {paraleloSeleccionado ===
-                          "todos"
+                            "todos"
                             ? "Los estudiantes aparecerán cuando acepten invitaciones a tus paralelos."
                             : "Este paralelo todavía no tiene estudiantes inscritos."}
                         </p>

@@ -71,7 +71,7 @@ export default function SeleccionAleatoria({
                     return (
                         <li key={criterio.clave}>
                             <div className="grid grid-cols-[2rem_1fr_auto_2rem] items-center gap-3 sm:grid-cols-[2rem_1fr_9rem_2rem]">
-                                <span className="flex size-6 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-700">
+                                <span className="flex size-6 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
                                     {indice + 1}
                                 </span>
 
@@ -85,7 +85,7 @@ export default function SeleccionAleatoria({
                                     }
                                     aria-label={`Tema del criterio ${indice + 1}`}
                                     className={cn(
-                                        'h-10 w-full rounded-lg border bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-violet-600',
+                                        'h-10 w-full rounded-lg border bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-blue-600',
                                         sinTema ? 'border-red-400' : 'border-slate-200',
                                     )}
                                 >
@@ -164,13 +164,13 @@ export default function SeleccionAleatoria({
                 type="button"
                 onClick={agregar}
                 disabled={criterios.length >= temas.length}
-                className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-violet-600 hover:underline disabled:cursor-not-allowed disabled:opacity-40 disabled:no-underline"
+                className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline disabled:cursor-not-allowed disabled:opacity-40 disabled:no-underline"
             >
                 <Plus className="size-3.5" aria-hidden="true" />
                 Agregar otro tema
             </button>
 
-            <p className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-violet-50 p-3 text-xs text-violet-800">
+            <p className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-blue-50 p-3 text-xs text-blue-800">
                 <span className="flex items-center gap-2">
                     <Shuffle className="size-3.5" aria-hidden="true" />
                     SafeTest seleccionará preguntas disponibles según estos criterios.

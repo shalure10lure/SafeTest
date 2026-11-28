@@ -41,35 +41,35 @@ function TarjetaGestion({
     return (
         <Link
             href={href}
-            className="group block rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-violet-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+            className="group block rounded-xl border border-border bg-card p-4 shadow-sm transition-colors hover:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
             <div className="flex items-start justify-between">
-                <span className="flex size-9 items-center justify-center rounded-lg bg-violet-100 text-violet-600">
+                <span className="flex size-9 items-center justify-center rounded-lg bg-secondary text-primary">
                     <Icono className="size-4" aria-hidden="true" />
                 </span>
                 <ArrowRight
-                    className="size-4 text-slate-300 transition-colors group-hover:text-violet-600"
+                    className="size-4 text-muted-foreground transition-colors group-hover:text-primary"
                     aria-hidden="true"
                 />
             </div>
-            <p className="mt-4 text-3xl font-bold text-slate-900 tabular-nums">
+            <p className="mt-4 text-3xl font-bold text-foreground tabular-nums">
                 {valor}
             </p>
-            <p className="mt-1 text-sm font-medium text-slate-800">{titulo}</p>
-            <p className="text-xs text-slate-500">{detalle}</p>
+            <p className="mt-1 text-sm font-medium text-foreground">{titulo}</p>
+            <p className="text-xs text-muted-foreground">{detalle}</p>
         </Link>
     );
 }
 
 function Esqueleto() {
     return (
-        <div className="space-y-5" role="status" aria-label="Cargando gestión académica">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="@container min-w-0 space-y-5" role="status" aria-label="Cargando gestión académica">
+            <div className="grid gap-3 @min-[440px]:grid-cols-2 @min-[880px]:grid-cols-4">
                 {[0, 1, 2, 3].map((i) => (
-                    <Card key={i} className="h-36 animate-pulse bg-slate-100" />
+                    <Card key={i} className="h-36 motion-safe:animate-pulse bg-muted" />
                 ))}
             </div>
-            <Card className="h-56 animate-pulse bg-slate-100" />
+            <Card className="h-56 motion-safe:animate-pulse bg-muted" />
         </div>
     );
 }
@@ -89,7 +89,7 @@ export default function ResumenAcademicoView() {
                     <button
                         type="button"
                         onClick={() => void recargar()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-card px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
                     >
                         <RefreshCw className="size-3.5" aria-hidden="true" />
                         Reintentar
@@ -104,7 +104,7 @@ export default function ResumenAcademicoView() {
     const { materias, periodos, paralelos, estudiantes, paralelosActivos } = datos;
 
     return (
-        <div className="space-y-5">
+        <div className="@container min-w-0 space-y-5">
             <Alerta tono="info">
                 Solo se muestra información perteneciente a tu cuenta docente.
             </Alerta>
@@ -112,24 +112,24 @@ export default function ResumenAcademicoView() {
             {/* Acceso directo al asistente de configuración */}
             <Link
                 href={ROUTES.docente.configurarPeriodo}
-                className="flex flex-col gap-1 rounded-xl border border-violet-200 bg-violet-50/60 p-4 transition-colors hover:border-violet-300 focus-visible:outline-2 focus-visible:outline-violet-600 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-1 rounded-xl border border-border bg-secondary p-4 transition-colors hover:border-ring focus-visible:outline-2 focus-visible:outline-ring sm:flex-row sm:items-center sm:justify-between"
             >
                 <span>
-                    <span className="block text-sm font-semibold text-violet-900">
+                    <span className="block text-sm font-semibold text-brand">
                         ¿Empieza un nuevo periodo?
                     </span>
-                    <span className="block text-xs text-slate-600">
+                    <span className="block text-xs text-muted-foreground">
                         Crea el periodo, sus materias y los paralelos en 3 pasos, sin cambiar
                         de pantalla.
                     </span>
                 </span>
-                <span className="inline-flex items-center gap-1 text-sm font-medium text-violet-700">
+                <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
                     Configurar periodo
                     <ArrowRight className="size-4" aria-hidden="true" />
                 </span>
             </Link>
 
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 @min-[440px]:grid-cols-2 @min-[880px]:grid-cols-4">
                 <TarjetaGestion
                     href={ROUTES.docente.materias}
                     icono={AlignLeft}
@@ -164,14 +164,14 @@ export default function ResumenAcademicoView() {
                 />
             </div>
 
-            <Card className="p-5">
+            <Card className="p-4 sm:p-5">
                 <CardHeader
                     titulo="Mis paralelos activos"
                     descripcion="Paralelos de los periodos que tienes activos"
                     accion={
                         <Link
                             href={ROUTES.docente.paralelos}
-                            className="shrink-0 text-xs font-medium text-violet-600 hover:underline"
+                            className="shrink-0 text-xs font-medium text-primary hover:underline"
                         >
                             Ver todos
                         </Link>
@@ -179,26 +179,26 @@ export default function ResumenAcademicoView() {
                 />
 
                 {paralelosActivos.length === 0 ? (
-                    <p className="mt-4 text-sm text-slate-500">
+                    <p className="mt-4 text-sm text-muted-foreground">
                         No tienes paralelos en periodos activos. Crea un periodo y
                         un paralelo desde <strong>Mis periodos</strong> y{' '}
                         <strong>Mis paralelos</strong>.
                     </p>
                 ) : (
-                    <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul className="mt-4 grid gap-3 @min-[480px]:grid-cols-2 @min-[820px]:grid-cols-3">
                         {paralelosActivos.map((paralelo) => (
                             <li key={paralelo.paraleloId}>
                                 <Link
                                     href={`${ROUTES.docente.paralelos}/${paralelo.paraleloId}`}
-                                    className="block rounded-lg border border-slate-200 p-3 transition-colors hover:border-violet-300 hover:bg-violet-50/40 focus-visible:outline-2 focus-visible:outline-violet-600"
+                                    className="block rounded-lg border border-border p-3 transition-colors hover:border-ring hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
                                 >
-                                    <p className="text-[11px] font-medium text-violet-600">
+                                    <p className="text-[11px] font-medium text-primary">
                                         {formatoPeriodo(paralelo.periodo)}
                                     </p>
-                                    <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">
+                                    <p className="mt-0.5 break-words text-sm font-semibold text-foreground">
                                         {paralelo.materia}
                                     </p>
-                                    <p className="text-xs text-slate-500">
+                                    <p className="text-xs text-muted-foreground">
                                         {paralelo.nombreParalelo} ·{' '}
                                         {pluralizar(
                                             paralelo.estudiantes,

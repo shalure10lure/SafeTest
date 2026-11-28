@@ -47,13 +47,13 @@ function PanelCarga() {
         <main
             aria-busy="true"
             aria-label="Cargando instrucciones"
-            className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6"
+            className="@container mx-auto w-full min-w-0 max-w-3xl space-y-4 p-3 sm:p-6"
         >
-            <p role="status" className="text-sm text-slate-500">
+            <p role="status" className="text-sm text-muted-foreground">
                 Cargando las instrucciones de la evaluación...
             </p>
-            <div className="h-48 animate-pulse rounded-xl border border-slate-200 bg-white" />
-            <div className="h-40 animate-pulse rounded-xl border border-slate-200 bg-white" />
+            <div className="h-48 motion-safe:animate-pulse rounded-xl border border-border bg-card" />
+            <div className="h-40 motion-safe:animate-pulse rounded-xl border border-border bg-card" />
         </main>
     );
 }
@@ -68,7 +68,7 @@ function PanelError({
     recargar: () => Promise<void>;
 }) {
     return (
-        <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-3xl space-y-4 p-3 sm:p-6">
             <section
                 role="alert"
                 className="rounded-xl border border-amber-200 bg-amber-50 p-5"
@@ -94,7 +94,7 @@ function PanelError({
                     </Button>
                     <Link
                         href={ROUTES.estudiante.evaluaciones}
-                        className="inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                        className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         <ArrowLeft className="size-4" aria-hidden="true" />
                         Volver a mis evaluaciones
@@ -112,7 +112,7 @@ function ResumenEvaluacion({
 }) {
     return (
         <>
-            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <section className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
                 <div className="flex items-start gap-3">
                     <span
                         className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"
@@ -122,7 +122,7 @@ function ResumenEvaluacion({
                     </span>
                     <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="text-lg font-semibold text-slate-900">
+                            <h1 className="text-lg font-semibold text-foreground">
                                 {instrucciones.titulo ?? 'Evaluación'}
                             </h1>
                             <Badge tono="emerald">
@@ -133,7 +133,7 @@ function ResumenEvaluacion({
                                 Disponible
                             </Badge>
                         </div>
-                        <p className="mt-1 text-sm text-slate-600">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             {instrucciones.docente ?? 'Docente no disponible'}
                             <span aria-hidden="true"> · </span>
                             {instrucciones.materia ?? 'Materia no disponible'}
@@ -141,14 +141,14 @@ function ResumenEvaluacion({
                     </div>
                 </div>
 
-                <dl className="mt-5 grid grid-cols-2 overflow-hidden rounded-lg border border-slate-200 sm:grid-cols-4">
-                    <div className="border-b border-r border-slate-200 p-3 sm:border-b-0">
-                        <dt className="text-[10px] font-medium tracking-wide text-slate-500 uppercase">
+                <dl className="mt-5 grid grid-cols-2 overflow-hidden rounded-lg border border-border @min-[600px]:grid-cols-4">
+                    <div className="border-b border-r border-border p-3 @min-[600px]:border-b-0">
+                        <dt className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
                             Duración
                         </dt>
-                        <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                        <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
                             <Clock3
-                                className="size-3.5 text-slate-500 sm:hidden"
+                                className="size-3.5 text-muted-foreground sm:hidden"
                                 aria-hidden="true"
                             />
                             {instrucciones.duracion_min === null
@@ -156,37 +156,37 @@ function ResumenEvaluacion({
                                 : `${instrucciones.duracion_min} minutos`}
                         </dd>
                     </div>
-                    <div className="border-b border-slate-200 p-3 sm:border-r">
-                        <dt className="text-[10px] font-medium tracking-wide text-slate-500 uppercase">
+                    <div className="border-b border-border p-3 @min-[600px]:border-r">
+                        <dt className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
                             Hora de inicio
                         </dt>
-                        <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                        <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
                             <CalendarClock
-                                className="size-3.5 text-slate-500 sm:hidden"
+                                className="size-3.5 text-muted-foreground sm:hidden"
                                 aria-hidden="true"
                             />
                             {fechaVisible(instrucciones.disponible_desde)}
                         </dd>
                     </div>
-                    <div className="border-r border-slate-200 p-3">
-                        <dt className="text-[10px] font-medium tracking-wide text-slate-500 uppercase">
+                    <div className="border-r border-border p-3">
+                        <dt className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
                             Hora límite
                         </dt>
-                        <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                        <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
                             <CalendarClock
-                                className="size-3.5 text-slate-500 sm:hidden"
+                                className="size-3.5 text-muted-foreground sm:hidden"
                                 aria-hidden="true"
                             />
                             {fechaVisible(instrucciones.disponible_hasta)}
                         </dd>
                     </div>
                     <div className="p-3">
-                        <dt className="text-[10px] font-medium tracking-wide text-slate-500 uppercase">
+                        <dt className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
                             Cantidad de preguntas
                         </dt>
-                        <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                        <dd className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
                             <ClipboardList
-                                className="size-3.5 text-slate-500 sm:hidden"
+                                className="size-3.5 text-muted-foreground sm:hidden"
                                 aria-hidden="true"
                             />
                             {instrucciones.total_preguntas}
@@ -195,11 +195,11 @@ function ResumenEvaluacion({
                 </dl>
             </section>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <h2 className="text-sm font-semibold text-slate-900">
+            <section className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+                <h2 className="text-sm font-semibold text-foreground">
                     Instrucciones generales
                 </h2>
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
                     {instrucciones.instrucciones?.trim() ||
                         'El docente no agregó instrucciones para esta evaluación.'}
                 </p>
@@ -268,7 +268,7 @@ export default function InstruccionesEvaluacion({
     };
 
     return (
-        <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-3xl space-y-4 p-3 sm:p-6">
             <ResumenEvaluacion instrucciones={instrucciones} />
 
              <section className="rounded-xl border border-amber-200 bg-amber-50 p-5" aria-label="Condiciones de seguridad">
@@ -282,7 +282,7 @@ export default function InstruccionesEvaluacion({
                      <label className="mt-3 flex items-start gap-2 text-sm text-amber-950">
                          <input type="checkbox" checked={comprendeRestricciones}
                              onChange={(e) => setComprendeRestricciones(e.target.checked)}
-                             className="mt-1 size-4 accent-amber-800" />
+                             className="mt-1 size-4 shrink-0 accent-amber-800" />
                          <span>Entiendo que un solo cambio de pestaña detectado bloqueará mi
                              rendición hasta que el docente la revise y desbloquee.</span>
                      </label>
@@ -291,7 +291,7 @@ export default function InstruccionesEvaluacion({
                  )}
              </section>
 
-            <section className="flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <section className="flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 @min-[650px]:flex-row @min-[650px]:items-center @min-[650px]:justify-between sm:p-5">
                 <div>
                     <h2 className="text-sm font-semibold text-blue-950">
                         {rendicion
@@ -317,7 +317,7 @@ export default function InstruccionesEvaluacion({
                                 )
                             }
                             disabled={iniciando || Boolean(rendicion)}
-                            className="mt-1 block min-h-9 w-full rounded-md border border-blue-300 bg-white px-2 text-sm"
+                            className="mt-1 block min-h-11 w-full rounded-md border border-blue-300 bg-card px-2 text-sm"
                         >
                             <option value="" disabled>
                                 Selecciona un paralelo
@@ -344,7 +344,7 @@ export default function InstruccionesEvaluacion({
                          (instrucciones.bloquear_primer_cambio_pestana && !comprendeRestricciones)
                     }
                     onClick={() => void continuarEvaluacion()}
-                    className="bg-emerald-700 text-white hover:bg-emerald-800"
+                    className="min-h-11 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                     {iniciando
                         ? 'Iniciando...'
@@ -388,7 +388,7 @@ export default function InstruccionesEvaluacion({
 
             <Link
                 href={ROUTES.estudiante.evaluaciones}
-                className="inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 Volver a mis evaluaciones

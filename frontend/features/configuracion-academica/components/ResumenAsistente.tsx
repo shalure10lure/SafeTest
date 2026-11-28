@@ -17,17 +17,17 @@ export default function ResumenAsistente({
     return (
         <section
             aria-label="Resumen de lo que se va a crear"
-            className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm"
+            className="rounded-lg border border-primary/20 bg-secondary p-4 text-sm"
         >
-            <p className="font-semibold text-emerald-900">Listo para crear</p>
-            <ul className="mt-2 space-y-1 text-slate-700">
+            <p className="font-semibold text-primary">Listo para crear</p>
+            <ul className="mt-2 space-y-1 text-foreground">
                 <li>
                     • El periodo <strong>{gestion.trim() || '—'}</strong>
                 </li>
                 <li>
                     • {pluralizar(totalMaterias, 'materia', 'materias')} asociadas
                     {materiasNuevas > 0 && (
-                        <span className="text-slate-500">
+                        <span className="text-muted-foreground">
                             {' '}
                             ({materiasNuevas} {materiasNuevas === 1 ? 'se creará' : 'se crearán'} ahora)
                         </span>
@@ -35,7 +35,7 @@ export default function ResumenAsistente({
                 </li>
                 <li>• {pluralizar(totalParalelos, 'paralelo', 'paralelos')}</li>
             </ul>
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-muted-foreground">
                 Todo se guarda junto: si algo falla, no se crea nada a medias.
             </p>
         </section>

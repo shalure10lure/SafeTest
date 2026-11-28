@@ -24,7 +24,7 @@ export default function EditarPeriodoPage() {
 
     return (
         <RoleGuard rolPermitido="docente">
-            <main className="mx-auto max-w-5xl p-8">
+            <main className="mx-auto w-full min-w-0 max-w-4xl p-3 sm:p-6">
                 <h1 className="mb-4 text-xl font-semibold">Editar periodo</h1>
 
                 {error && <p className="text-sm text-red-600">{error}</p>}

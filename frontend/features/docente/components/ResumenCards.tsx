@@ -9,7 +9,7 @@ export default function ResumenCards({
     resumen: ResumenDocente;
 }) {
     return (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-1 gap-3 @min-[440px]:grid-cols-2 @min-[880px]:grid-cols-4">
             <StatCard
                 etiqueta="Preguntas en banco"
                 valor={resumen.preguntasEnBanco}
@@ -32,7 +32,7 @@ export default function ResumenCards({
                 etiqueta="Estudiantes totales"
                 valor={resumen.estudiantesTotales}
                 icono={User}
-                tono="emerald"
+                tono="indigo"
             />
         </div>
     );

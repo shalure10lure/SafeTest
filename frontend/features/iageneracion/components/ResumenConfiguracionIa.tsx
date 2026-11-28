@@ -17,8 +17,8 @@ interface ResumenConfiguracionIaProps {
 function Fila({ etiqueta, valor }: { etiqueta: string; valor: string }) {
     return (
         <div className="flex items-start justify-between gap-3 py-2">
-            <dt className="shrink-0 text-xs text-slate-500">{etiqueta}</dt>
-            <dd className="min-w-0 text-right text-xs font-medium text-slate-800">
+            <dt className="shrink-0 text-xs text-muted-foreground">{etiqueta}</dt>
+            <dd className="min-w-0 text-right text-xs font-medium text-foreground">
                 {valor}
             </dd>
         </div>
@@ -36,18 +36,18 @@ export default function ResumenConfiguracionIa({
     return (
         <section
             aria-labelledby="resumen-configuracion"
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="rounded-xl border border-border bg-card p-5 shadow-sm"
         >
             <div className="flex items-center gap-2">
                 <span
-                    className="flex size-8 items-center justify-center rounded-lg bg-violet-100 text-violet-600"
+                    className="flex size-8 items-center justify-center rounded-lg bg-accent text-primary"
                     aria-hidden="true"
                 >
                     <Sparkles className="size-4" />
                 </span>
                 <h2
                     id="resumen-configuracion"
-                    className="text-sm font-semibold text-slate-900"
+                    className="text-sm font-semibold text-foreground"
                 >
                     Resumen de la configuración
                 </h2>
@@ -61,8 +61,8 @@ export default function ResumenConfiguracionIa({
                 <Fila etiqueta="Dificultad" valor={dificultad} />
             </dl>
 
-            <div className="mt-3 border-t border-slate-100 pt-3">
-                <p className="text-xs text-slate-500">
+            <div className="mt-3 border-t border-border pt-3">
+                <p className="text-xs text-muted-foreground">
                     Documentos fuente
                 </p>
 
@@ -71,10 +71,10 @@ export default function ResumenConfiguracionIa({
                         {materiales.map((material) => (
                             <li
                                 key={material.material_id}
-                                className="flex items-start gap-1.5 text-xs font-medium text-slate-700"
+                                className="flex items-start gap-1.5 text-xs font-medium text-foreground"
                             >
                                 <span
-                                    className="mt-1.5 size-1.5 shrink-0 rounded-full bg-violet-500"
+                                    className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
                                     aria-hidden="true"
                                 />
                                 <span className="min-w-0 break-words">

@@ -10,7 +10,7 @@ export default function AsignacionEvaluacionPage() {
     const examenId = Number(params.id);
 
     return (
-        <main className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-5xl space-y-6 p-3 sm:p-6">
             <PasosEvaluacion pasoActual={4} />
 
             {Number.isInteger(examenId) && examenId > 0 ? (

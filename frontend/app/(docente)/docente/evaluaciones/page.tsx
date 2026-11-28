@@ -26,7 +26,7 @@ export default function MisEvaluacionesPage() {
             : evaluaciones.filter((evaluacion) => evaluacion.estado === filtro);
 
     return (
-        <main className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-3 sm:p-6">
             {cargando && (
                 <p className="text-sm text-slate-500" aria-live="polite">
                     Cargando evaluaciones...
@@ -43,7 +43,7 @@ export default function MisEvaluacionesPage() {
                 <>
                     <ResumenEvaluaciones evaluaciones={evaluaciones} />
 
-                    <div role="tablist" aria-label="Filtrar evaluaciones" className="flex gap-1">
+                    <div role="tablist" aria-label="Filtrar evaluaciones" className="flex flex-wrap gap-1 rounded-lg border border-border bg-card p-1">
                         {FILTROS.map((item) => (
                             <button
                                 key={item.valor}
@@ -52,9 +52,9 @@ export default function MisEvaluacionesPage() {
                                 aria-selected={filtro === item.valor}
                                 onClick={() => setFiltro(item.valor)}
                                 className={cn(
-                                    'rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-violet-600',
+                                    'min-h-10 rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-blue-600',
                                     filtro === item.valor
-                                        ? 'bg-violet-100 text-violet-700'
+                                        ? 'bg-blue-100 text-blue-700'
                                         : 'text-slate-500 hover:text-slate-800',
                                 )}
                             >

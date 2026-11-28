@@ -1,5 +1,6 @@
 'use client';
 
+import { FORM_SECONDARY, FORM_PRIMARY } from '@/components/ui/form-styles';
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 
@@ -21,8 +22,7 @@ interface PasoParalelosProps {
     onCambiar: (cambios: Record<string, string[]>) => void;
 }
 
-const BOTON_SECUNDARIO =
-    'inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-violet-600';
+const BOTON_SECUNDARIO = FORM_SECONDARY;
 
 /** Paso 3: agregar varios paralelos a cada materia sin salir del asistente. */
 export default function PasoParalelos({ materias, paralelos, onCambiar }: PasoParalelosProps) {
@@ -65,7 +65,7 @@ export default function PasoParalelos({ materias, paralelos, onCambiar }: PasoPa
 
     if (materias.length === 0) {
         return (
-            <p className="rounded-md border border-dashed border-slate-300 p-4 text-sm text-slate-500">
+            <p className="rounded-md border border-dashed border-input p-4 text-sm text-muted-foreground">
                 Primero elige al menos una materia en el paso anterior.
             </p>
         );
@@ -74,19 +74,19 @@ export default function PasoParalelos({ materias, paralelos, onCambiar }: PasoPa
     return (
         <div className="space-y-5">
             <div>
-                <h2 className="text-base font-semibold text-slate-900">Paralelos de cada materia</h2>
-                <p className="text-sm text-slate-500">
+                <h2 className="text-base font-semibold text-foreground">Paralelos de cada materia</h2>
+                <p className="text-sm text-muted-foreground">
                     Es opcional: también puedes crear los paralelos más tarde desde «Mis
                     paralelos».
                 </p>
             </div>
 
             {/* Atajo para el caso más común: mismos paralelos en todas las materias */}
-            <div className="flex flex-wrap items-end gap-3 rounded-lg border border-violet-200 bg-violet-50/60 p-3">
+            <div className="flex flex-wrap items-end gap-3 rounded-lg border border-primary/20 bg-secondary/60 p-3">
                 <div>
                     <label
                         htmlFor="cantidad-todas"
-                        className="mb-1 block text-xs font-medium text-slate-700"
+                        className="mb-1 block text-xs font-medium text-foreground"
                     >
                         Paralelos por materia
                     </label>
@@ -97,17 +97,17 @@ export default function PasoParalelos({ materias, paralelos, onCambiar }: PasoPa
                         max={20}
                         value={cantidadTodas}
                         onChange={(e) => setCantidadTodas(e.target.value)}
-                        className="w-20 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-violet-500"
+                        className="min-h-11 w-24 rounded-lg border border-input bg-card px-3 py-1.5 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
                     />
                 </div>
                 <button
                     type="button"
                     onClick={aplicarATodas}
-                    className="rounded-md bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-700"
+                    className={FORM_PRIMARY}
                 >
                     Crear en todas las materias
                 </button>
-                <p className="basis-full text-xs text-slate-500 sm:basis-auto">
+                <p className="basis-full text-xs text-muted-foreground sm:basis-auto">
                     Genera «Paralelo A», «Paralelo B»… en cada materia. Luego puedes ajustar
                     cada una.
                 </p>
@@ -120,21 +120,21 @@ export default function PasoParalelos({ materias, paralelos, onCambiar }: PasoPa
                     return (
                         <li
                             key={materia.clave}
-                            className="rounded-lg border border-slate-200 bg-white p-4"
+                            className="rounded-lg border border-border bg-card p-4"
                         >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="font-semibold text-slate-900">
+                                <p className="font-semibold text-foreground">
                                     {materia.nombre}{' '}
-                                    <span className="font-mono text-xs font-normal text-slate-500">
+                                    <span className="font-mono text-xs font-normal text-muted-foreground">
                                         {materia.codigo}
                                     </span>
                                     {materia.esNueva && (
-                                        <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                        <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-primary">
                                             Nueva
                                         </span>
                                     )}
                                 </p>
-                                <span className="text-xs text-slate-500">
+                                <span className="text-xs text-muted-foreground">
                                     {lista.length} {lista.length === 1 ? 'paralelo' : 'paralelos'}
                                 </span>
                             </div>
@@ -144,14 +144,14 @@ export default function PasoParalelos({ materias, paralelos, onCambiar }: PasoPa
                                     {lista.map((nombre) => (
                                         <li
                                             key={nombre}
-                                            className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 py-1 pr-1 pl-3 text-xs font-medium text-violet-800"
+                                            className="inline-flex max-w-full break-all items-center gap-1 rounded-full border border-primary/20 bg-secondary py-1 pr-1 pl-3 text-xs font-medium text-secondary-foreground"
                                         >
                                             {nombre}
                                             <button
                                                 type="button"
                                                 onClick={() => quitarNombre(materia.clave, nombre)}
                                                 aria-label={`Quitar ${nombre} de ${materia.nombre}`}
-                                                className="rounded-full p-0.5 hover:bg-violet-200"
+                                                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-primary/15"
                                             >
                                                 <X className="size-3.5" aria-hidden="true" />
                                             </button>
@@ -178,7 +178,7 @@ export default function PasoParalelos({ materias, paralelos, onCambiar }: PasoPa
                                             agregarNombre(materia.clave);
                                         }
                                     }}
-                                    className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-violet-500"
+                                    className="min-h-11 min-w-0 basis-full rounded-lg @min-[520px]:basis-40 @min-[520px]:flex-1 border border-input bg-card px-3 py-1.5 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
                                 />
                                 <button
                                     type="button"

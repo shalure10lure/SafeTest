@@ -10,7 +10,7 @@ import { infoTipoPregunta } from '../tipos-pregunta';
 import type { PreguntaBanco, TemaBanco } from '../types';
 
 const ENTRADA =
-    'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600';
+    'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600';
 
 export default function SeleccionManual({
     preguntas,
@@ -38,7 +38,7 @@ export default function SeleccionManual({
 
     return (
         <div className="space-y-4">
-            <p className="flex items-start gap-2 rounded-lg border border-violet-200 bg-violet-50 p-3 text-xs text-violet-800">
+            <p className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800">
                 <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                 <span>
                     <strong>Reutilización:</strong> las preguntas se agregan como referencia.
@@ -98,7 +98,7 @@ export default function SeleccionManual({
                                     className={cn(
                                         'flex cursor-pointer items-start gap-3 rounded-xl border bg-white p-3.5 transition-colors',
                                         marcada
-                                            ? 'border-violet-400 bg-violet-50/50'
+                                            ? 'border-blue-400 bg-blue-50/50'
                                             : 'border-slate-200 hover:border-slate-300',
                                     )}
                                 >
@@ -106,7 +106,7 @@ export default function SeleccionManual({
                                         type="checkbox"
                                         checked={marcada}
                                         onChange={() => onAlternar(pregunta.pregunta_id)}
-                                        className="mt-1 size-4 accent-violet-600"
+                                        className="mt-1 size-4 accent-blue-600"
                                     />
 
                                     <span className="min-w-0 flex-1">

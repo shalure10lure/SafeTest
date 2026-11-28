@@ -79,11 +79,11 @@ function TarjetaEvaluacion({
         : null;
 
     return (
-        <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:px-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <article className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+            <div className="flex flex-col gap-4 @min-[640px]:flex-row @min-[640px]:items-start @min-[640px]:justify-between">
                 <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-sm font-semibold text-slate-900">
+                        <h2 className="break-words text-sm font-semibold text-foreground">
                             {evaluacion.titulo ?? 'Evaluación sin título'}
                         </h2>
                         {estado ? (
@@ -101,13 +101,13 @@ function TarjetaEvaluacion({
                         )}
                     </div>
 
-                    <p className="mt-1 text-xs text-slate-600">
+                    <p className="mt-1 text-xs text-muted-foreground">
                         {evaluacion.materia ?? 'Materia no disponible'}
                         <span aria-hidden="true"> · </span>
                         Docente: {evaluacion.docente ?? 'No disponible'}
                     </p>
 
-                    <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500">
+                    <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
                         <div className="inline-flex items-center gap-1.5">
                             <CalendarClock
                                 className="size-3.5"
@@ -144,7 +144,7 @@ function TarjetaEvaluacion({
                     href={ROUTES.estudiante.instruccionesEvaluacion(
                         evaluacion.examen_id,
                     )}
-                    className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 px-3 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                    className="inline-flex min-h-11 w-full @min-[640px]:w-auto shrink-0 items-center justify-center rounded-lg border border-border px-3 text-xs font-semibold text-primary transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                     Ver instrucciones
                 </Link>
@@ -160,14 +160,14 @@ function CargandoEvaluaciones() {
             aria-busy="true"
             className="space-y-3"
         >
-            <p role="status" className="text-sm text-slate-500">
+            <p role="status" className="text-sm text-muted-foreground">
                 Cargando tus evaluaciones...
             </p>
             {[0, 1, 2].map((item) => (
                 <div
                     key={item}
                     aria-hidden="true"
-                    className="h-24 animate-pulse rounded-xl border border-slate-200 bg-white"
+                    className="h-24 motion-safe:animate-pulse rounded-xl border border-border bg-card"
                 />
             ))}
         </section>
@@ -179,7 +179,7 @@ export default function MisEvaluaciones() {
         useEvaluacionesAsignadas();
 
     return (
-        <main className="min-h-full space-y-5 p-4 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-7xl min-h-full space-y-5 p-3 sm:p-6">
             {cargando ? (
                 <CargandoEvaluaciones />
             ) : error ? (
@@ -195,22 +195,22 @@ export default function MisEvaluaciones() {
                         type="button"
                         onClick={() => void recargar()}
                         disabled={cargando}
-                        className="mt-4 inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm font-medium text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="mt-4 inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-card px-3 py-2 text-sm font-medium text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <RefreshCw className="size-4" aria-hidden="true" />
                         Intentar de nuevo
                     </button>
                 </section>
             ) : estaVacio ? (
-                <section className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+                <section className="rounded-xl border border-dashed border-input bg-card px-6 py-12 text-center">
                     <ClipboardList
-                        className="mx-auto size-9 text-slate-400"
+                        className="mx-auto size-9 text-muted-foreground"
                         aria-hidden="true"
                     />
-                    <h2 className="mt-3 text-sm font-semibold text-slate-800">
+                    <h2 className="mt-3 break-words text-sm font-semibold text-foreground">
                         Todavía no tienes evaluaciones asignadas
                     </h2>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                         Las evaluaciones que te asignen aparecerán aquí.
                     </p>
                 </section>

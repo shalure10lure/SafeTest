@@ -39,13 +39,13 @@ import ImagenRecurso from './ImagenRecurso';
 import TablaRecurso from './TablaRecurso';
 
 const BOTON =
-    'inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60';
+    'inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60';
 
 const BOTON_PEQUENO =
-    'inline-flex h-7 items-center rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex h-7 items-center rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50';
 
 const CELDA =
-    'h-8 w-full min-w-24 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600';
+    'h-8 w-full min-w-24 rounded-md border border-border bg-card px-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring';
 
 type Panel = 'tabla' | 'formula' | null;
 
@@ -127,18 +127,18 @@ function TarjetaRecurso({
     return (
         <li
             className={cn(
-                'rounded-lg border bg-white p-3',
+                'rounded-lg border bg-card p-3',
                 pendiente
-                    ? 'border-dashed border-violet-300 bg-violet-50/40'
-                    : 'border-slate-200',
-                activa && 'ring-2 ring-violet-500',
+                    ? 'border-dashed border-primary/30 bg-secondary/40'
+                    : 'border-border',
+                activa && 'ring-2 ring-ring',
             )}
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-700">
+                <span className="text-xs font-medium text-foreground">
                     {titulo}
                     {pendiente && (
-                        <span className="ml-2 font-normal text-violet-700">
+                        <span className="ml-2 font-normal text-primary">
                             (se guardará con la pregunta)
                         </span>
                     )}
@@ -406,13 +406,13 @@ export default function RecursosEditor({
             <div>
                 <h2
                     id="recursos-titulo"
-                    className="text-sm font-medium text-slate-700"
+                    className="text-sm font-medium text-foreground"
                 >
                     Contenido especializado{' '}
-                    <span className="font-normal text-slate-400">(opcional)</span>
+                    <span className="font-normal text-muted-foreground">(opcional)</span>
                 </h2>
 
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                     Agrega imágenes, tablas o fórmulas al enunciado.{' '}
                     {enEdicion
                         ? 'Los cambios en el contenido se guardan al instante.'
@@ -431,7 +431,7 @@ export default function RecursosEditor({
                         aria-pressed={activo}
                         className={cn(
                             BOTON,
-                            activo && 'border-violet-400 bg-violet-50 text-violet-800',
+                            activo && 'border-primary/50 bg-secondary text-secondary-foreground',
                         )}
                     >
                         <Icono className="size-3.5" aria-hidden="true" />
@@ -451,20 +451,20 @@ export default function RecursosEditor({
             </div>
 
             {recursos.cargando && (
-                <p className="text-xs text-slate-500">Cargando contenido...</p>
+                <p className="text-xs text-muted-foreground">Cargando contenido...</p>
             )}
 
             {panel === 'formula' && (
-                <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                <div className="space-y-3 rounded-lg border border-border bg-muted/60 p-3">
                     {editando && (
-                        <p className="text-xs font-semibold text-violet-800">
+                        <p className="text-xs font-semibold text-secondary-foreground">
                             Editando fórmula
                         </p>
                     )}
 
                     <label
                         htmlFor="formula-latex"
-                        className="block text-xs font-medium text-slate-700"
+                        className="block text-xs font-medium text-foreground"
                     >
                         Fórmula en LaTeX
                     </label>
@@ -478,17 +478,17 @@ export default function RecursosEditor({
                         }}
                         rows={2}
                         maxLength={MAX_CARACTERES_FORMULA}
-                        className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600"
+                        className="w-full resize-y rounded-lg border border-border bg-card px-3 py-2 font-mono text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                     />
 
                     <div
                         aria-live="polite"
-                        className="min-h-10 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2"
+                        className="min-h-10 rounded-lg border border-dashed border-input bg-card px-3 py-2"
                     >
                         {latex.trim() && !errorDeLatex ? (
                             <FormulaRenderizada latex={latex} />
                         ) : (
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-muted-foreground">
                                 {errorDeLatex
                                     ? `La fórmula tiene un error: ${errorDeLatex}`
                                     : 'La vista previa de la fórmula aparecerá aquí.'}
@@ -501,7 +501,7 @@ export default function RecursosEditor({
                             type="button"
                             onClick={() => void guardarFormula()}
                             disabled={editando ? ocupado : bloqueado}
-                            className={cn(BOTON, 'border-violet-300 text-violet-800')}
+                            className={cn(BOTON, 'border-primary/30 text-secondary-foreground')}
                         >
                             {!editando && (
                                 <Plus className="size-3.5" aria-hidden="true" />
@@ -521,9 +521,9 @@ export default function RecursosEditor({
             )}
 
             {panel === 'tabla' && (
-                <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                <div className="space-y-3 rounded-lg border border-border bg-muted/60 p-3">
                     {editando && (
-                        <p className="text-xs font-semibold text-violet-800">
+                        <p className="text-xs font-semibold text-secondary-foreground">
                             Editando tabla
                         </p>
                     )}
@@ -554,7 +554,7 @@ export default function RecursosEditor({
                                                         CELDA,
                                                         tabla.encabezado &&
                                                             indiceFila === 0 &&
-                                                            'bg-slate-100 font-semibold',
+                                                            'bg-muted font-semibold',
                                                     )}
                                                 />
                                             </td>
@@ -601,7 +601,7 @@ export default function RecursosEditor({
                             − Columna
                         </button>
 
-                        <label className="ml-1 flex items-center gap-2 text-xs text-slate-700">
+                        <label className="ml-1 flex items-center gap-2 text-xs text-foreground">
                             <input
                                 type="checkbox"
                                 checked={tabla.encabezado}
@@ -611,7 +611,7 @@ export default function RecursosEditor({
                                         encabezado: evento.target.checked,
                                     }))
                                 }
-                                className="size-4 accent-violet-600"
+                                className="size-4 accent-primary"
                             />
                             La primera fila es encabezado
                         </label>
@@ -622,7 +622,7 @@ export default function RecursosEditor({
                             type="button"
                             onClick={() => void guardarTabla()}
                             disabled={editando ? ocupado : bloqueado}
-                            className={cn(BOTON, 'border-violet-300 text-violet-800')}
+                            className={cn(BOTON, 'border-primary/30 text-secondary-foreground')}
                         >
                             {!editando && (
                                 <Plus className="size-3.5" aria-hidden="true" />

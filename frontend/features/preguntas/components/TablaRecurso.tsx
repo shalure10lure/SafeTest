@@ -11,7 +11,7 @@ export default function TablaRecurso({ tabla }: TablaRecursoProps) {
 
     return (
         <div className="max-w-full overflow-x-auto">
-            <table className="min-w-full border-collapse text-sm text-slate-800">
+            <table className="min-w-full border-collapse text-sm text-foreground">
                 {cabecera && (
                     <thead>
                         <tr>
@@ -19,7 +19,7 @@ export default function TablaRecurso({ tabla }: TablaRecursoProps) {
                                 <th
                                     key={columna}
                                     scope="col"
-                                    className="border border-slate-300 bg-slate-100 px-3 py-1.5 text-left font-semibold"
+                                    className="border border-input bg-muted px-3 py-1.5 text-left font-semibold"
                                 >
                                     {celda}
                                 </th>
@@ -34,7 +34,7 @@ export default function TablaRecurso({ tabla }: TablaRecursoProps) {
                             {fila.map((celda, columna) => (
                                 <td
                                     key={columna}
-                                    className="border border-slate-300 px-3 py-1.5"
+                                    className="border border-input px-3 py-1.5"
                                 >
                                     {celda}
                                 </td>

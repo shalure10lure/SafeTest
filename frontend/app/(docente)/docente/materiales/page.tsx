@@ -71,10 +71,10 @@ export default function MaterialesPage() {
 
     return (
         <RoleGuard rolPermitido="docente">
-            <main className="mx-auto w-full max-w-7xl space-y-4 p-4 sm:p-6">
+            <main className="@container mx-auto w-full min-w-0 max-w-7xl space-y-5 p-3 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm text-slate-600" aria-live="polite">
-                        <span className="font-semibold text-slate-900">
+                    <p className="text-sm text-muted-foreground" aria-live="polite">
+                        <span className="font-semibold text-foreground">
                             {materialesFiltrados.length}
                         </span>{' '}
                         {materialesFiltrados.length === 1
@@ -84,7 +84,7 @@ export default function MaterialesPage() {
 
                     <div className="flex items-center gap-2">
                         {isLoading && materiales.length > 0 && (
-                            <span className="text-xs text-slate-400">
+                            <span className="text-xs text-muted-foreground">
                                 Actualizando...
                             </span>
                         )}

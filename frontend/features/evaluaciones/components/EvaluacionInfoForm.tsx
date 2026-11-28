@@ -16,7 +16,7 @@ import { evaluacionesService } from '../services/evaluaciones.service';
 import type { EvaluacionDetalle } from '../types';
 
 const ENTRADA =
-    'w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400';
+    'w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400';
 
 function contarPalabras(texto: string): number {
     const limpio = texto.trim();
@@ -382,13 +382,13 @@ export default function EvaluacionInfoForm({
                 </p>
             )}
 
-            <div className="mt-5 flex items-center justify-between">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <LinkButton href={ROUTES.docente.evaluaciones}>Cancelar</LinkButton>
 
                 <input
                     type="submit"
                     disabled={enviando}
-                    className="inline-flex h-9 items-center justify-center rounded-lg bg-violet-600 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-9 items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
                     value={enviando ? 'Guardando...' : 'Siguiente →'}
                 />
             </div>

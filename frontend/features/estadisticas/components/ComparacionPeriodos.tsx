@@ -60,39 +60,39 @@ export function ComparacionPeriodos({
     }
 
     return (
-        <section className="space-y-6">
+        <section className="@container min-w-0 space-y-5">
             <header>
-                <h2 className="text-lg font-semibold text-slate-900">
+                <h2 className="text-lg font-semibold text-foreground">
                     Comparación entre periodos
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-muted-foreground">
                     Compara el rendimiento de una misma materia en distintos
                     periodos académicos.
                 </p>
             </header>
 
-            <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <article className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-sm">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h3 className="font-semibold text-slate-900">
+                        <h3 className="font-semibold text-foreground">
                             Seleccionar periodos
                         </h3>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-muted-foreground">
                             Selecciona entre 2 y 6 periodos.
                         </p>
                     </div>
 
-                    <span className="text-sm text-slate-500">
+                    <span className="text-sm text-muted-foreground">
                         {periodosSeleccionados.length} de 6 seleccionados
                     </span>
                 </div>
 
                 {periodos.length === 0 ? (
-                    <p className="mt-5 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">
+                    <p className="mt-5 rounded-lg bg-muted p-4 text-sm text-muted-foreground">
                         No hay periodos activos asociados a esta materia.
                     </p>
                 ) : (
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="mt-5 grid min-w-0 gap-3 @min-[440px]:grid-cols-2 @min-[760px]:grid-cols-3">
                         {periodos.map((periodo) => {
                             const seleccionado = periodosSeleccionados.includes(
                                 periodo.semestre_id,
@@ -104,7 +104,7 @@ export function ComparacionPeriodos({
                                     className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition ${
                                         seleccionado
                                             ? 'border-blue-500 bg-blue-50'
-                                            : 'border-slate-200 hover:bg-slate-50'
+                                            : 'border-border hover:bg-muted'
                                     }`}
                                 >
                                     <input
@@ -117,10 +117,10 @@ export function ComparacionPeriodos({
                                             !seleccionado &&
                                             periodosSeleccionados.length >= 6
                                         }
-                                        className="h-4 w-4 accent-blue-600"
+                                        className="h-4 w-4 accent-primary"
                                     />
 
-                                    <span className="font-medium text-slate-700">
+                                    <span className="font-medium text-foreground">
                                         {periodo.gestion}
                                     </span>
                                 </label>
@@ -150,7 +150,7 @@ export function ComparacionPeriodos({
                             (periodosSeleccionados.length === 0 && !comparacion && !error) ||
                             isLoading
                         }
-                        className="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-lg border border-input px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         Limpiar selección
                     </button>
@@ -170,12 +170,12 @@ export function ComparacionPeriodos({
             </article>
 
             {comparacion && (
-                <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <article className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-sm">
                     <div>
-                        <h3 className="font-semibold text-slate-900">
+                        <h3 className="font-semibold text-foreground">
                             Resultados de la comparación
                         </h3>
-                        <p className="mt-1 text-sm text-slate-500">
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Materia: {comparacion.materia.nombre} (
                             {comparacion.materia.codigo})
                         </p>
@@ -184,7 +184,7 @@ export function ComparacionPeriodos({
                     <div className="mt-5 overflow-x-auto">
                         <table className="w-full min-w-[650px] text-left text-sm">
                             <thead>
-                                <tr className="border-b border-slate-200 text-slate-500">
+                                <tr className="border-b border-border text-muted-foreground">
                                     <th className="px-3 py-3 font-medium">Periodo</th>
                                     <th className="px-3 py-3 font-medium text-center">
                                         Evaluaciones
@@ -205,25 +205,25 @@ export function ComparacionPeriodos({
                                 {comparacion.comparaciones.map((fila, indice) => (
                                     <tr
                                         key={fila.semestre_id}
-                                        className="border-b border-slate-100 last:border-0"
+                                        className="border-b border-border last:border-0"
                                     >
-                                        <td className="px-3 py-4 font-medium text-slate-800">
+                                        <td className="px-3 py-4 font-medium text-foreground">
                                             {fila.periodo}
                                         </td>
-                                        <td className="px-3 py-4 text-center text-slate-600">
+                                        <td className="px-3 py-4 text-center text-muted-foreground">
                                             {fila.total_evaluaciones}
                                         </td>
-                                        <td className="px-3 py-4 text-center text-slate-600">
+                                        <td className="px-3 py-4 text-center text-muted-foreground">
                                             {fila.total_rendiciones}
                                         </td>
-                                        <td className="px-3 py-4 text-center font-semibold text-slate-800">
+                                        <td className="px-3 py-4 text-center font-semibold text-foreground">
                                             {formatoNota(fila.promedio)}
                                         </td>
                                         <td className="px-3 py-4 text-center">
                                             {indice === 0 ? (
-                                                <span className="text-slate-400">—</span>
+                                                <span className="text-muted-foreground">—</span>
                                             ) : fila.diferencia_anterior === null ? (
-                                                <span className="text-slate-500">
+                                                <span className="text-muted-foreground">
                                                     No disponible
                                                 </span>
                                             ) : (
@@ -233,7 +233,7 @@ export function ComparacionPeriodos({
                                                             ? 'font-medium text-green-700'
                                                             : fila.diferencia_anterior < 0
                                                               ? 'font-medium text-red-700'
-                                                              : 'font-medium text-slate-600'
+                                                              : 'font-medium text-muted-foreground'
                                                     }
                                                 >
                                                     {fila.diferencia_anterior > 0 ? '+' : ''}
@@ -247,7 +247,7 @@ export function ComparacionPeriodos({
                         </table>
                     </div>
 
-                    <p className="mt-4 text-xs text-slate-500">
+                    <p className="mt-4 text-xs text-muted-foreground">
                         La diferencia corresponde al promedio del periodo
                         actual menos el promedio del periodo seleccionado
                         inmediatamente anterior.

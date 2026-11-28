@@ -1,5 +1,6 @@
 'use client';
 
+import { FORM_INPUT } from '@/components/ui/form-styles';
 import type { DatosPeriodo } from '../types';
 
 interface PasoPeriodoProps {
@@ -8,9 +9,8 @@ interface PasoPeriodoProps {
     onCambiar: (cambio: Partial<DatosPeriodo>) => void;
 }
 
-const INPUT =
-    'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100';
-const ETIQUETA = 'mb-1 block text-sm font-medium text-slate-700';
+const INPUT = FORM_INPUT;
+const ETIQUETA = 'mb-1 block text-sm font-medium text-foreground';
 const ERROR = 'mt-1 text-xs text-red-600';
 
 /** Paso 1: nombre, número de pruebas y fechas del periodo. */
@@ -18,14 +18,14 @@ export default function PasoPeriodo({ datos, errores, onCambiar }: PasoPeriodoPr
     return (
         <div className="space-y-4">
             <div>
-                <h2 className="text-base font-semibold text-slate-900">Datos del periodo</h2>
-                <p className="text-sm text-slate-500">
+                <h2 className="text-base font-semibold text-foreground">Datos del periodo</h2>
+                <p className="text-sm text-muted-foreground">
                     El periodo quedará asociado únicamente a tu cuenta.
                 </p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-                <div className="sm:col-span-2">
+            <div className="grid gap-4 @min-[480px]:grid-cols-3">
+                <div className="@min-[480px]:col-span-2">
                     <label htmlFor="asistente-gestion" className={ETIQUETA}>
                         Gestión
                     </label>
@@ -57,7 +57,7 @@ export default function PasoPeriodo({ datos, errores, onCambiar }: PasoPeriodoPr
                 </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 @min-[440px]:grid-cols-2">
                 <div>
                     <label htmlFor="asistente-inicio" className={ETIQUETA}>
                         Fecha de inicio

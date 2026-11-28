@@ -1,3 +1,4 @@
+import { ClipboardList } from 'lucide-react';
 import { Badge, Card, CardHeader, type Tono } from '@/components/ui/Card';
 import LinkButton from '@/components/ui/LinkButton';
 import { ROUTES } from '@/constants/routes';
@@ -29,14 +30,14 @@ export default function EvaluacionesRecientes({
     evaluaciones: EvaluacionResumen[];
 }) {
     return (
-        <Card className="p-5">
+        <Card className="@container min-w-0 p-4 sm:p-5">
             <CardHeader
                 titulo="Mis evaluaciones"
                 descripcion="Evaluaciones activas y en preparación"
                 accion={
                     <LinkButton
                         href={ROUTES.docente.evaluaciones}
-                        className="h-8 px-3 text-xs"
+                        className="min-h-10 px-3 text-xs"
                     >
                         Ver todas
                     </LinkButton>
@@ -44,25 +45,27 @@ export default function EvaluacionesRecientes({
             />
 
             {evaluaciones.length === 0 ? (
-                <p className="mt-4 text-sm text-slate-500">
+                <p className="mt-4 rounded-lg border border-dashed border-border bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">
                     Aún no tienes evaluaciones activas ni en preparación. Pulsa{' '}
                     <strong>Crear evaluación</strong> en el menú para empezar.
                 </p>
             ) : (
-                <ul className="mt-3 divide-y divide-slate-100">
+                <ul className="mt-3 divide-y divide-border">
                     {evaluaciones.map((evaluacion) => {
                         const estado = ESTADOS[evaluacion.estado];
 
                         return (
                             <li
                                 key={evaluacion.id}
-                                className="flex items-center justify-between gap-4 py-3"
+                                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3"
                             >
-                                <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium text-slate-900">
+                                <div className="flex min-w-0 flex-1 basis-40 items-start gap-3">
+                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary" aria-hidden="true"><ClipboardList className="size-4" /></span>
+                                    <div className="min-w-0 flex-1">
+                                    <p className="break-words text-sm font-medium text-card-foreground">
                                         {evaluacion.titulo}
                                     </p>
-                                    <p className="mt-0.5 text-xs text-slate-500">
+                                    <p className="mt-0.5 text-xs text-muted-foreground">
                                         {formatearFecha(evaluacion.fecha)} ·{' '}
                                         {evaluacion.estudiantes}{' '}
                                         {evaluacion.estudiantes === 1
@@ -70,8 +73,9 @@ export default function EvaluacionesRecientes({
                                             : 'estudiantes'}
                                     </p>
                                 </div>
+                                </div>
 
-                                <Badge tono={estado.tono}>{estado.label}</Badge>
+                                <Badge tono={estado.tono} className="shrink-0">{estado.label}</Badge>
                             </li>
                         );
                     })}

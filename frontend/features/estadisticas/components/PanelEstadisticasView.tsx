@@ -19,16 +19,16 @@ import TarjetasResumen from './TarjetasResumen';
 function Cargando() {
     return (
         <div className="space-y-4" role="status" aria-label="Cargando estadísticas">
-            <Card className="h-28 animate-pulse bg-slate-100" />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Card className="h-28 motion-safe:animate-pulse bg-muted" />
+            <div className="grid min-w-0 grid-cols-1 gap-3 @min-[440px]:grid-cols-2 @min-[880px]:grid-cols-4">
                 {[0, 1, 2, 3].map((i) => (
-                    <Card key={i} className="h-24 animate-pulse bg-slate-100" />
+                    <Card key={i} className="h-24 motion-safe:animate-pulse bg-muted" />
                 ))}
             </div>
-            <Card className="h-36 animate-pulse bg-slate-100" />
-            <div className="grid gap-4 lg:grid-cols-2">
-                <Card className="h-56 animate-pulse bg-slate-100" />
-                <Card className="h-56 animate-pulse bg-slate-100" />
+            <Card className="h-36 motion-safe:animate-pulse bg-muted" />
+            <div className="grid min-w-0 gap-4 @min-[850px]:grid-cols-2">
+                <Card className="h-56 motion-safe:animate-pulse bg-muted" />
+                <Card className="h-56 motion-safe:animate-pulse bg-muted" />
             </div>
         </div>
     );
@@ -54,7 +54,7 @@ export default function PanelEstadisticasView() {
                     <button
                         type="button"
                         onClick={reintentar}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-card px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
                     >
                         <RefreshCw className="size-3.5" aria-hidden="true" />
                         Reintentar
@@ -101,7 +101,7 @@ export default function PanelEstadisticasView() {
                         <button
                             type="button"
                             onClick={reintentar}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-card px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
                         >
                             <RefreshCw className="size-3.5" aria-hidden="true" />
                             Reintentar
@@ -129,7 +129,7 @@ export default function PanelEstadisticasView() {
 
                 <PercentilesCard percentiles={datos.percentiles} contexto={contexto} />
 
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid min-w-0 gap-4 @min-[850px]:grid-cols-2">
                     <RendimientoPorMateria
                         materias={datos.por_materia}
                         materiaSeleccionada={seleccion.materia_id}
@@ -138,7 +138,7 @@ export default function PanelEstadisticasView() {
                     <DistribucionCalificaciones rangos={datos.distribucion} />
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid min-w-0 gap-4 @min-[850px]:grid-cols-2">
                     <BarrasComparacion
                         titulo="Comparación entre paralelos"
                         subtitulo={`${nombreMateria} · ${evaluacion?.titulo ?? 'todas las evaluaciones'} · ${nombrePeriodo}`}

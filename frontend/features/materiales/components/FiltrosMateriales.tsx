@@ -20,7 +20,7 @@ interface FiltrosMaterialesProps {
 }
 
 const CONTROL =
-    'h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-violet-600 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400';
+    'h-10 w-full rounded-lg border border-border bg-card px-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground';
 
 export default function FiltrosMateriales({
     buscar,
@@ -37,16 +37,16 @@ export default function FiltrosMateriales({
     return (
         <section
             aria-label="Filtros de materiales académicos"
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+            className="rounded-xl border border-border bg-card p-4 shadow-sm"
         >
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid min-w-0 gap-3 @min-[520px]:grid-cols-2 @min-[840px]:grid-cols-3">
                 <div className="relative">
                     <label htmlFor="filtro-material-buscar" className="sr-only">
                         Buscar materiales
                     </label>
 
                     <Search
-                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
+                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                         aria-hidden="true"
                     />
 
@@ -113,7 +113,7 @@ export default function FiltrosMateriales({
                     <button
                         type="button"
                         onClick={onLimpiar}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         <X className="size-3.5" aria-hidden="true" />
                         Limpiar filtros

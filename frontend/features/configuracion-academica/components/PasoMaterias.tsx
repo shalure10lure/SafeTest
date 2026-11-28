@@ -1,5 +1,6 @@
 'use client';
 
+import { FORM_INPUT, FORM_SECONDARY, FORM_PRIMARY } from '@/components/ui/form-styles';
 import { useState } from 'react';
 import { ClipboardPaste, Copy, Plus, Trash2 } from 'lucide-react';
 
@@ -26,10 +27,8 @@ interface PasoMateriasProps {
     errorGeneral: string | null;
 }
 
-const INPUT =
-    'w-full rounded-md border bg-white px-3 py-2 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100';
-const BOTON_SECUNDARIO =
-    'inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-violet-600';
+const INPUT = FORM_INPUT;
+const BOTON_SECUNDARIO = FORM_SECONDARY;
 
 /** Paso 2: elegir materias existentes y/o crear varias materias nuevas. */
 export default function PasoMaterias({
@@ -102,8 +101,8 @@ export default function PasoMaterias({
     return (
         <div className="space-y-6">
             <div>
-                <h2 className="text-base font-semibold text-slate-900">Materias del periodo</h2>
-                <p className="text-sm text-slate-500">
+                <h2 className="text-base font-semibold text-foreground">Materias del periodo</h2>
+                <p className="text-sm text-muted-foreground">
                     Elige las materias que ya tienes y agrega las nuevas en este mismo paso.
                 </p>
             </div>
@@ -113,9 +112,9 @@ export default function PasoMaterias({
             {/* ---------- Materias que ya existen ---------- */}
             <section aria-labelledby="titulo-existentes" className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 id="titulo-existentes" className="text-sm font-semibold text-slate-800">
+                    <h3 id="titulo-existentes" className="text-sm font-semibold text-foreground">
                         Tus materias{' '}
-                        <span className="font-normal text-slate-500">
+                        <span className="font-normal text-muted-foreground">
                             ({materiaIds.length} de {materiasExistentes.length} seleccionadas)
                         </span>
                     </h3>
@@ -155,17 +154,17 @@ export default function PasoMaterias({
                     </div>
                 </div>
 
-                {cargando && <p className="text-sm text-slate-500">Cargando tus materias…</p>}
+                {cargando && <p className="text-sm text-muted-foreground">Cargando tus materias…</p>}
                 {errorCarga && <Alerta tono="error" titulo="No se pudieron cargar tus materias">{errorCarga}</Alerta>}
 
                 {!cargando && !errorCarga && materiasExistentes.length === 0 && (
-                    <p className="rounded-md border border-dashed border-slate-300 p-4 text-sm text-slate-500">
+                    <p className="rounded-md border border-dashed border-input p-4 text-sm text-muted-foreground">
                         Todavía no tienes materias registradas. Agrégalas abajo, en «Materias nuevas».
                     </p>
                 )}
 
                 {materiasExistentes.length > 0 && (
-                    <ul className="grid gap-2 sm:grid-cols-2">
+                    <ul className="grid gap-2 @min-[440px]:grid-cols-2">
                         {materiasExistentes.map((materia) => {
                             const marcada = materiaIds.includes(materia.materia_id);
 
@@ -174,20 +173,20 @@ export default function PasoMaterias({
                                     <label
                                         className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition-colors ${
                                             marcada
-                                                ? 'border-violet-400 bg-violet-50'
-                                                : 'border-slate-200 bg-white hover:border-slate-300'
+                                                ? 'border-primary/60 bg-secondary'
+                                                : 'border-border bg-card hover:border-ring/50'
                                         }`}
                                     >
                                         <input
                                             type="checkbox"
                                             checked={marcada}
                                             onChange={() => alternarMateria(materia.materia_id)}
-                                            className="size-4 accent-violet-600"
+                                            className="size-4 shrink-0 accent-primary"
                                         />
-                                        <span className="min-w-0 flex-1 truncate font-medium text-slate-800">
+                                        <span className="min-w-0 flex-1 break-words font-medium text-foreground">
                                             {materia.nombre}
                                         </span>
-                                        <span className="font-mono text-xs text-slate-500">
+                                        <span className="break-all font-mono text-xs text-muted-foreground">
                                             {materia.codigo}
                                         </span>
                                     </label>
@@ -201,9 +200,9 @@ export default function PasoMaterias({
             {/* ---------- Materias nuevas ---------- */}
             <section aria-labelledby="titulo-nuevas" className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 id="titulo-nuevas" className="text-sm font-semibold text-slate-800">
+                    <h3 id="titulo-nuevas" className="text-sm font-semibold text-foreground">
                         Materias nuevas{' '}
-                        <span className="font-normal text-slate-500">(opcional)</span>
+                        <span className="font-normal text-muted-foreground">(opcional)</span>
                     </h3>
                     <button
                         type="button"
@@ -217,8 +216,8 @@ export default function PasoMaterias({
                 </div>
 
                 {mostrarPegar && (
-                    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                        <label htmlFor="pegar-materias" className="text-xs text-slate-600">
+                    <div className="space-y-2 rounded-lg border border-border bg-muted p-3">
+                        <label htmlFor="pegar-materias" className="text-xs text-muted-foreground">
                             Una materia por línea con el formato <strong>Nombre; CÓDIGO</strong>.
                             El código es opcional: si falta, lo sugerimos. Puedes pegar
                             directamente desde Excel.
@@ -229,13 +228,13 @@ export default function PasoMaterias({
                             value={textoPegado}
                             onChange={(e) => setTextoPegado(e.target.value)}
                             placeholder={'Cálculo I; MAT101\nInvestigación Operativa; IO'}
-                            className={`${INPUT} border-slate-300 font-mono text-xs`}
+                            className={`${INPUT} border-input font-mono text-xs`}
                         />
                         <button
                             type="button"
                             onClick={agregarPegadas}
                             disabled={!textoPegado.trim()}
-                            className="rounded-md bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+                            className={FORM_PRIMARY}
                         >
                             Agregar a la lista
                         </button>
@@ -250,7 +249,7 @@ export default function PasoMaterias({
                             return (
                                 <li
                                     key={fila.clave}
-                                    className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_9rem_auto] sm:items-start"
+                                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-xl border border-border bg-muted/30 p-3 @min-[520px]:grid-cols-[minmax(0,1fr)_9rem_auto] @min-[520px]:items-start"
                                 >
                                     <div>
                                         <input
@@ -262,14 +261,14 @@ export default function PasoMaterias({
                                             }
                                             onBlur={() => sugerirAlSalir(fila)}
                                             aria-invalid={!!error?.nombre}
-                                            className={`${INPUT} ${error?.nombre ? 'border-red-400' : 'border-slate-300'}`}
+                                            className={`${INPUT} ${error?.nombre ? 'border-red-400' : 'border-input'}`}
                                         />
                                         {error?.nombre && (
                                             <p className="mt-1 text-xs text-red-600">{error.nombre}</p>
                                         )}
                                     </div>
 
-                                    <div className="col-start-1 row-start-2 sm:col-start-auto sm:row-start-auto">
+                                    <div className="col-start-1 row-start-2 @min-[520px]:col-start-auto @min-[520px]:row-start-auto">
                                         <input
                                             aria-label={`Código de la materia nueva ${indice + 1}`}
                                             placeholder="Código"
@@ -278,7 +277,7 @@ export default function PasoMaterias({
                                                 cambiarFila(fila.clave, { codigo: e.target.value })
                                             }
                                             aria-invalid={!!error?.codigo}
-                                            className={`${INPUT} font-mono uppercase ${error?.codigo ? 'border-red-400' : 'border-slate-300'}`}
+                                            className={`${INPUT} font-mono uppercase ${error?.codigo ? 'border-red-400' : 'border-input'}`}
                                         />
                                         {error?.codigo && (
                                             <p className="mt-1 text-xs text-red-600">{error.codigo}</p>
@@ -293,7 +292,7 @@ export default function PasoMaterias({
                                             )
                                         }
                                         aria-label={`Quitar la materia nueva ${indice + 1}`}
-                                        className="row-start-1 rounded-md border border-slate-300 p-2 text-slate-500 hover:bg-red-50 hover:text-red-600 sm:row-start-auto"
+                                        className="col-start-2 row-start-1 inline-flex size-11 items-center justify-center rounded-lg border border-input @min-[520px]:col-start-auto text-muted-foreground hover:bg-red-50 hover:text-red-600 @min-[520px]:row-start-auto"
                                     >
                                         <Trash2 className="size-4" aria-hidden="true" />
                                     </button>

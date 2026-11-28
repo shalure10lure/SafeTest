@@ -73,13 +73,13 @@ export default function SelectorMaterialesIa({
     }
 
     return (
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-xl border border-border bg-card p-3 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 className="text-sm font-semibold text-slate-900">
+                    <h2 className="text-sm font-semibold text-foreground">
                         Documentos fuente
                     </h2>
-                    <p className="mt-1 text-sm text-slate-600">
+                    <p className="mt-1 text-sm text-muted-foreground">
                         Selecciona al menos un material autorizado y con
                         extracción completada. La IA basará las preguntas en
                         el contenido de estos documentos.
@@ -87,7 +87,7 @@ export default function SelectorMaterialesIa({
                 </div>
 
                 <span
-                    className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600"
+                    className="rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
                     aria-live="polite"
                 >
                     {seleccionados.length} de {MAX_MATERIALES_CONTEXTO}
@@ -116,7 +116,7 @@ export default function SelectorMaterialesIa({
                     <button
                         type="button"
                         onClick={onReintentar}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-red-200 bg-card px-3 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
                     >
                         <RefreshCw className="size-3.5" aria-hidden="true" />
                         Reintentar
@@ -130,28 +130,28 @@ export default function SelectorMaterialesIa({
                     {[0, 1].map((indice) => (
                         <div
                             key={indice}
-                            className="h-16 animate-pulse rounded-lg border border-slate-200 bg-slate-50"
+                            className="h-16 motion-safe:animate-pulse rounded-lg border border-border bg-muted"
                         />
                     ))}
                 </div>
             ) : materiales.length === 0 ? (
                 error ? null : (
-                <div className="mt-4 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center">
+                <div className="mt-4 rounded-lg border border-dashed border-input bg-muted p-5 text-center">
                     <FileText
-                        className="mx-auto size-6 text-slate-400"
+                        className="mx-auto size-6 text-muted-foreground"
                         aria-hidden="true"
                     />
-                    <p className="mt-2 text-sm font-medium text-slate-700">
+                    <p className="mt-2 text-sm font-medium text-foreground">
                         Todavía no tienes materiales académicos.
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-muted-foreground">
                         Para generar preguntas basadas en documentos, primero
                         sube un material y espera a que termine la extracción
                         del texto.
                     </p>
                     <Link
                         href={ROUTES.docente.materialNuevo}
-                        className="mt-3 inline-flex h-9 items-center justify-center rounded-lg bg-violet-600 px-4 text-sm font-medium text-white transition-colors hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                        className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         Subir material
                     </Link>
@@ -176,12 +176,12 @@ export default function SelectorMaterialesIa({
                                     className={cn(
                                         'flex items-start gap-3 rounded-lg border p-3 transition-colors',
                                         seleccionado
-                                            ? 'border-violet-300 bg-violet-50/60'
-                                            : 'border-slate-200 bg-white',
+                                            ? 'border-primary/30 bg-secondary/60'
+                                            : 'border-border bg-card',
                                         seleccionable
-                                            ? 'cursor-pointer hover:bg-slate-50'
-                                            : 'cursor-not-allowed bg-slate-50',
-                                        seleccionado && 'hover:bg-violet-50',
+                                            ? 'cursor-pointer hover:bg-muted'
+                                            : 'cursor-not-allowed bg-muted',
+                                        seleccionado && 'hover:bg-secondary',
                                     )}
                                 >
                                     <input
@@ -191,13 +191,13 @@ export default function SelectorMaterialesIa({
                                         onChange={() =>
                                             alternar(material.material_id)
                                         }
-                                        className="mt-0.5 size-4 shrink-0 accent-violet-600 disabled:cursor-not-allowed"
+                                        className="mt-0.5 size-4 shrink-0 accent-primary disabled:cursor-not-allowed"
                                     />
 
                                     <span className="min-w-0 flex-1">
                                         <span className="flex flex-wrap items-center gap-1.5">
                                             <span
-                                                className="truncate text-sm font-medium text-slate-900"
+                                                className="truncate text-sm font-medium text-foreground"
                                                 title={material.titulo}
                                             >
                                                 {material.titulo}
@@ -222,7 +222,7 @@ export default function SelectorMaterialesIa({
                                             )}
                                         </span>
 
-                                        <span className="mt-0.5 block text-xs text-slate-500">
+                                        <span className="mt-0.5 block text-xs text-muted-foreground">
                                             {material.materia ??
                                                 'Materia no disponible'}
                                             {material.tema
@@ -246,7 +246,7 @@ export default function SelectorMaterialesIa({
                                         {!seleccionado &&
                                             seleccionable &&
                                             limiteAlcanzado && (
-                                                <span className="mt-1 block text-xs text-slate-500">
+                                                <span className="mt-1 block text-xs text-muted-foreground">
                                                     Quita un material para
                                                     seleccionar otro.
                                                 </span>
@@ -271,11 +271,11 @@ export default function SelectorMaterialesIa({
             {materiales.some(
                 (material) => material.activo && !material.autorizado_ia,
             ) && (
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="mt-3 text-xs text-muted-foreground">
                     Para usar un material no autorizado, actívalo primero en{' '}
                     <Link
                         href={ROUTES.docente.materiales}
-                        className="font-medium text-violet-700 underline"
+                        className="font-medium text-primary underline"
                     >
                         Materiales académicos
                     </Link>

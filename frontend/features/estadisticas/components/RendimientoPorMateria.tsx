@@ -14,16 +14,16 @@ export default function RendimientoPorMateria({
     periodo: string;
 }) {
     return (
-        <Card className="p-4 sm:p-5">
-            <h2 className="text-sm font-semibold text-slate-900">
+        <Card className="@container min-w-0 p-3 sm:p-5">
+            <h2 className="text-sm font-semibold text-foreground">
                 Rendimiento por materia
             </h2>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-muted-foreground">
                 Promedio de cada una de tus materias · {periodo}
             </p>
 
             {materias.length === 0 ? (
-                <p className="mt-6 text-sm text-slate-500">
+                <p className="mt-6 text-sm text-muted-foreground">
                     Todavía no hay calificaciones en este periodo.
                 </p>
             ) : (
@@ -35,14 +35,14 @@ export default function RendimientoPorMateria({
                         return (
                             <li
                                 key={materia.materia_id}
-                                className="grid grid-cols-[minmax(0,7.5rem)_1fr_auto] items-center gap-2 sm:grid-cols-[minmax(0,9rem)_1fr_auto_auto] sm:gap-3"
+                                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @min-[440px]:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto_auto]"
                             >
                                 <span
                                     className={cn(
                                         'truncate text-xs',
                                         activa
-                                            ? 'font-semibold text-slate-900'
-                                            : 'text-slate-500',
+                                            ? 'font-semibold text-foreground'
+                                            : 'text-muted-foreground',
                                     )}
                                     title={materia.nombre}
                                 >
@@ -50,23 +50,23 @@ export default function RendimientoPorMateria({
                                 </span>
 
                                 <div
-                                    className="h-6 overflow-hidden rounded bg-slate-100"
+                                    className="col-span-2 row-start-2 h-5 overflow-hidden rounded bg-muted @min-[440px]:col-span-1 @min-[440px]:row-start-auto"
                                     role="img"
                                     aria-label={`${materia.nombre}: promedio ${formatoNumero(materia.promedio)} sobre 100`}
                                 >
                                     <div
                                         className={cn(
                                             'h-full rounded',
-                                            activa ? 'bg-violet-600' : 'bg-violet-300',
+                                            activa ? 'bg-primary' : 'bg-blue-300',
                                         )}
                                         style={{ width: `${ancho}%` }}
                                     />
                                 </div>
 
-                                <span className="w-8 text-right text-sm font-bold text-violet-600 tabular-nums">
+                                <span className="w-8 text-right text-sm font-bold text-primary tabular-nums">
                                     {formatoNumero(materia.promedio)}
                                 </span>
-                                <span className="hidden w-12 text-right text-[11px] text-slate-400 sm:block">
+                                <span className="col-span-2 text-right text-xs text-muted-foreground @min-[440px]:col-span-1">
                                     n={materia.n}
                                 </span>
                             </li>

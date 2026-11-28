@@ -29,8 +29,8 @@ export default function Interruptor({
                 <label
                     htmlFor={id}
                     className={cn(
-                        'block cursor-pointer text-xs font-medium text-slate-700',
-                        disabled && 'text-slate-400',
+                        'block cursor-pointer text-xs font-medium text-foreground',
+                        disabled && 'text-muted-foreground',
                     )}
                 >
                     {etiqueta}
@@ -38,7 +38,7 @@ export default function Interruptor({
                 {descripcion && (
                     <p
                         id={`${id}-descripcion`}
-                        className="mt-0.5 text-xs text-slate-500"
+                        className="mt-0.5 text-xs text-muted-foreground"
                     >
                         {descripcion}
                     </p>
@@ -59,11 +59,11 @@ export default function Interruptor({
                 />
                 <span
                     aria-hidden="true"
-                    className="h-5 w-9 rounded-full bg-slate-200 transition-colors peer-checked:bg-violet-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet-600 peer-disabled:opacity-50"
+                    className="h-6 w-11 rounded-full bg-slate-300 transition-colors peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-50"
                 />
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-0.5 size-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4"
+                    className="pointer-events-none absolute left-0.5 size-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"
                 />
             </span>
         </div>
