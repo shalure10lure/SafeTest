@@ -40,10 +40,10 @@ export default function RegisterForm({
   const esDocente = rol === "docente";
 
   const inputClass =
-    "w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+    "min-w-0 min-h-11 w-full rounded-lg border border-input bg-card px-3 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20 sm:text-sm";
 
   const labelClass =
-    "mb-2 block text-sm font-medium text-slate-800";
+    "mb-2 block text-sm font-medium text-foreground";
   const router = useRouter();
   const { login } = useAuth();
 
@@ -166,33 +166,30 @@ export default function RegisterForm({
 
 
   return (
-    <div className="w-full">
+    <div className="w-full @container">
       {/* Indicador de progreso */}
       <div className="mb-5 flex items-center gap-2">
-        <span className="h-1 w-5 rounded-full bg-blue-600" />
-        <span className="h-1 w-5 rounded-full bg-blue-600" />
-        <span className="ml-2 text-xs text-slate-400">
+        <span className="h-1 w-5 rounded-full bg-primary" />
+        <span className="h-1 w-5 rounded-full bg-primary" />
+        <span className="ml-2 text-xs text-muted-foreground">
           Paso 2 de 2
         </span>
       </div>
 
       {/* Encabezado */}
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold text-slate-950">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl text-foreground">
           Crear cuenta
         </h1>
 
         <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${esDocente
-            ? "bg-violet-50 text-violet-600"
-            : "bg-emerald-50 text-emerald-600"
-            }`}
+          className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-brand"
         >
           ● {esDocente ? "Docente" : "Estudiante"}
         </span>
       </div>
 
-      <p className="mt-2 text-sm text-slate-500">
+      <p className="mt-2 text-sm text-muted-foreground">
         Completa tus datos para crear una cuenta en SafeTest.
       </p>
 
@@ -259,7 +256,7 @@ export default function RegisterForm({
         {/* Contraseñas */}
 
         {/* CONTRASEÑAS CON OJITOS */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
 
           {/* Contraseña */}
           <div>
@@ -291,7 +288,7 @@ export default function RegisterForm({
                     : "Mostrar contraseña"
                 }
                 aria-pressed={mostrarPassword}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-blue-600"
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg focus-visible:outline-2 focus-visible:outline-ring text-muted-foreground hover:text-primary"
               >
                 {mostrarPassword ? (
                   <EyeOff size={18} />
@@ -339,7 +336,7 @@ export default function RegisterForm({
                     : "Mostrar confirmación de contraseña"
                 }
                 aria-pressed={mostrarConfirmacion}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-blue-600"
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg focus-visible:outline-2 focus-visible:outline-ring text-muted-foreground hover:text-primary"
               >
                 {mostrarConfirmacion ? (
                   <EyeOff size={18} />
@@ -353,7 +350,7 @@ export default function RegisterForm({
 
 
         {/* Términos */}
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+        <label className="flex cursor-pointer items-start gap-2 text-sm text-foreground">
           <input
             type="checkbox"
             required
@@ -361,7 +358,7 @@ export default function RegisterForm({
             onChange={(e) =>
               setAceptaTerminos(e.target.checked)
             }
-            className="h-4 w-4 accent-blue-600"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
           />
           Acepto los términos y condiciones
         </label>
@@ -370,7 +367,7 @@ export default function RegisterForm({
         {error && (
           <p
             role="alert"
-            className="rounded-md bg-red-50 p-3 text-sm text-red-700"
+            className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
           >
             {error}
           </p>
@@ -379,7 +376,7 @@ export default function RegisterForm({
         {mensaje && (
           <div
             role="status"
-            className="rounded-md bg-green-50 p-3 text-sm text-green-700"
+            className="rounded-md bg-success-background p-3 text-sm text-success"
           >
             <p>{mensaje}</p>
             <a
@@ -392,12 +389,12 @@ export default function RegisterForm({
         )}
 
         {/* Botones */}
-        <div className="flex gap-3 pt-1">
+        <div className="flex flex-col gap-3 pt-1 sm:flex-row">
           <button
             type="button"
             onClick={onBack}
             disabled={loading}
-            className="rounded-lg border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-50"
+            className="min-h-11 rounded-lg border border-border bg-card px-5 py-3 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
           >
             Volver
           </button>
@@ -405,7 +402,7 @@ export default function RegisterForm({
           <button
             type="submit"
             disabled={loading || Boolean(mensaje)}
-            className="flex-1 rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+            className="min-h-11 flex-1 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
           >
             {loading ? "Creando cuenta..." : "Crear cuenta"}
           </button>

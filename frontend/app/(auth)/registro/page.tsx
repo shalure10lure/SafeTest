@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft,ShieldCheck } from "lucide-react";
 
 import AuthBrandPanel from "@/features/auth/components/AuthBrandPanel";
 import RoleSelection from "@/features/auth/components/RoleSelection";
@@ -45,14 +45,22 @@ export default function RegistroPage() {
   }
 
   return (
-    <div className="flex min-h-screen w-full bg-slate-50">
+    <div className="flex min-h-dvh w-full bg-background">
       {/* Panel izquierdo reutilizable */}
       <AuthBrandPanel />
 
       {/* Panel derecho */}
-      <section className="flex min-h-screen w-full items-center justify-center px-6 py-12 sm:px-12 lg:w-1/2">
+      <section className="flex min-h-dvh min-w-0 flex-1 items-center justify-center px-4 py-8 sm:px-8 sm:py-12 xl:px-12">
         <div className="w-full max-w-md">
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-brand-dark text-white">
+              <ShieldCheck className="size-5" />
+            </div>
 
+            <span className="text-xl font-bold text-foreground">
+              SafeTest
+            </span>
+          </div>
           {paso === 1 ? (
             <>
               {/* Volver a Login */}

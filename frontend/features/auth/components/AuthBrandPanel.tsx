@@ -3,11 +3,11 @@ import { ShieldCheck } from "lucide-react";
 
 export default function AuthBrandPanel() {
   return (
-    <section className="relative hidden min-h-screen w-1/2 flex-col justify-between overflow-hidden bg-[#203D89] px-12 py-10 text-white lg:flex">
+    <section className="relative hidden min-h-dvh w-[45%] shrink-0 flex-col justify-between gap-10 overflow-hidden bg-linear-to-br from-brand-dark via-brand to-blue-700 px-8 py-10 text-white lg:flex xl:px-14">
 
       {/* Decoraciones del fondo */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-20"
+        aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20"
         style={{
           backgroundImage:
             "linear-gradient(rgba(255,255,255,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.12) 1px, transparent 1px)",
@@ -16,13 +16,13 @@ export default function AuthBrandPanel() {
       />
 
       {/* Círculo superior */}
-      <div className="pointer-events-none absolute -right-28 -top-28 h-96 w-96 rounded-full bg-white/5" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-28 -top-28 h-96 w-96 rounded-full bg-white/5" />
 
       {/* Círculo central */}
-      <div className="pointer-events-none absolute -left-16 top-[15%] h-[540px] w-[540px] rounded-full bg-white/5" />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-16 top-[15%] h-[540px] w-[540px] rounded-full bg-white/5" />
 
       {/* Círculo inferior */}
-      <div className="pointer-events-none absolute -bottom-24 -left-28 h-80 w-80 rounded-full bg-white/5" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-28 h-80 w-80 rounded-full bg-white/5" />
 
       {/* Logo SafeTest */}
       <div className="relative z-10 flex items-center gap-3">
@@ -41,12 +41,10 @@ export default function AuthBrandPanel() {
           Plataforma de evaluación académica
         </p>
 
-        <h2 className="text-4xl font-bold leading-tight tracking-tight xl:text-5xl">
+        <h2 className="text-3xl font-semibold leading-tight tracking-tight xl:text-5xl">
           Evalúa hoy.
           <br />
-          Construye mejores
-          <br />
-          resultados mañana.
+          Construye mejores resultados mañana.
         </h2>
 
         <p className="mt-6 max-w-sm text-base leading-relaxed text-blue-100">

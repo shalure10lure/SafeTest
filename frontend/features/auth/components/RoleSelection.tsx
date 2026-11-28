@@ -21,16 +21,16 @@ export default function RoleSelection({
       title: "DOCENTE",
       description: "Gestiona tus cursos y evaluaciones.",
       Icon: GraduationCap,
-      color: "text-violet-600",
-      background: "bg-violet-50",
+      color: "text-brand",
+      background: "bg-secondary",
     },
     {
       id: "estudiante" as const,
       title: "ESTUDIANTE",
       description: "Participa en tus cursos y realiza evaluaciones.",
       Icon: UserRound,
-      color: "text-emerald-600",
-      background: "bg-emerald-50",
+      color: "text-primary",
+      background: "bg-secondary",
     },
   ];
 
@@ -38,18 +38,18 @@ export default function RoleSelection({
     <div className="w-full">
       {/* Indicador de paso */}
       <div className="mb-5 flex items-center gap-2">
-        <span className="h-1 w-5 rounded-full bg-blue-600" />
-        <span className="h-1 w-3 rounded-full bg-slate-200" />
-        <span className="ml-2 text-xs text-slate-400">
+        <span className="h-1 w-5 rounded-full bg-primary" />
+        <span className="h-1 w-3 rounded-full bg-border" />
+        <span className="ml-2 text-xs text-muted-foreground">
           Paso 1 de 2
         </span>
       </div>
 
-      <h1 className="text-2xl font-bold text-slate-950">
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl text-foreground">
         Crear cuenta
       </h1>
 
-      <p className="mt-2 text-sm text-slate-500">
+      <p className="mt-2 text-sm text-muted-foreground">
         Selecciona cómo utilizarás SafeTest
       </p>
 
@@ -71,10 +71,10 @@ export default function RoleSelection({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onSelect(id)}
-                className={`flex w-full items-center gap-4 rounded-xl border bg-white p-4 text-left transition ${
+                className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:gap-4 sm:p-4 ${
                   active
-                    ? "border-blue-600 bg-blue-50/40 ring-2 ring-blue-100"
-                    : "border-slate-200 hover:border-blue-300"
+                    ? "border-primary bg-secondary ring-2 ring-primary/15"
+                    : "border-border bg-card hover:border-primary/50"
                 }`}
               >
                 <div
@@ -83,12 +83,12 @@ export default function RoleSelection({
                   <Icon size={21} />
                 </div>
 
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <p className={`text-xs font-bold tracking-wider ${color}`}>
                     {title}
                   </p>
 
-                  <p className="mt-1 text-sm text-slate-700">
+                  <p className="mt-1 text-sm text-foreground">
                     {description}
                   </p>
                 </div>
@@ -96,12 +96,12 @@ export default function RoleSelection({
                 <div
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                     active
-                      ? "border-blue-600"
-                      : "border-slate-300"
+                      ? "border-primary"
+                      : "border-input"
                   }`}
                 >
                   {active && (
-                    <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-primary" />
                   )}
                 </div>
               </button>
@@ -114,7 +114,7 @@ export default function RoleSelection({
         type="button"
         onClick={onContinue}
         disabled={!selectedRole}
-        className="mt-6 w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+        className="mt-6 min-h-11 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
       >
         Continuar
       </button>
