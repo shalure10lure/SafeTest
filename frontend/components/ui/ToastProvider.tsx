@@ -139,7 +139,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {/* Móvil: ocupa el ancho abajo. Escritorio: esquina inferior derecha. */}
             <div
                 aria-live="polite"
-                className="pointer-events-none fixed inset-x-3 bottom-3 z-[110] flex flex-col gap-2 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96"
+                className="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[110] flex max-h-[65dvh] flex-col gap-2 overflow-y-auto sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96"
             >
                 {toasts.map((toast) => {
                     const estilo = ESTILOS[toast.tono];
@@ -150,7 +150,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                             key={toast.id}
                             role={toast.tono === 'error' ? 'alert' : 'status'}
                             className={cn(
-                                'pointer-events-auto flex items-start gap-3 rounded-lg border border-l-4 border-slate-200 bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900',
+                                'pointer-events-auto flex items-start gap-3 rounded-lg border border-l-4 border-border bg-card p-3 shadow-lg',
                                 estilo.borde,
                             )}
                         >
@@ -158,12 +158,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                                 className={cn('mt-0.5 size-5 shrink-0', estilo.icono)}
                                 aria-hidden="true"
                             />
-                            <div className="min-w-0 flex-1">
-                                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            <div className="min-w-0 flex-1 break-words">
+                                <p className="text-sm font-semibold text-foreground dark:text-slate-100">
                                     {toast.titulo}
                                 </p>
                                 {toast.descripcion && (
-                                    <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground dark:text-slate-400">
                                         {toast.descripcion}
                                     </p>
                                 )}
@@ -172,7 +172,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                                 type="button"
                                 onClick={() => cerrar(toast.id)}
                                 aria-label="Cerrar aviso"
-                                className="-m-1 shrink-0 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-violet-600"
+                                className="-m-1 flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                             >
                                 <X className="size-4" aria-hidden="true" />
                             </button>

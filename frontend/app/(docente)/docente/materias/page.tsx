@@ -12,8 +12,10 @@ export default function MisMateriasPage() {
 
     return (
         <RoleGuard rolPermitido="docente">
-            <main className="mx-auto max-w-4xl space-y-4 p-4 sm:p-8">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+            <main className="mx-auto w-full min-w-0 max-w-7xl
+    space-y-5 p-3 sm:p-6">
+                <div className="flex flex-col gap-3
+    sm:flex-row sm:items-start sm:justify-between">
                     <div>
                         <h1 className="text-xl font-semibold">Mis materias</h1>
                         <p className="text-sm text-slate-500">
@@ -22,13 +24,16 @@ export default function MisMateriasPage() {
                     </div>
                     <Link
                         href="/docente/materias/nueva"
-                        className="rounded-md bg-violet-600 px-4 py-2 text-sm text-white"
+                        className="inline-flex min-h-11 w-full items-center
+    justify-center rounded-lg bg-primary px-4 py-2.5
+    text-sm font-medium text-primary-foreground shadow-sm
+    transition-colors hover:bg-primary/90 sm:w-auto"
                     >
                         + Nueva materia
                     </Link>
                 </div>
 
-                {isLoading && <p className="text-sm text-slate-500">Cargando materias...</p>}
+                {isLoading && <p className="text-sm text-muted-foreground">Cargando materias...</p>}
                 {error && (
                     <Alerta
                         tono="error"

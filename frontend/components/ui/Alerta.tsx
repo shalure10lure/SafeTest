@@ -20,7 +20,7 @@ const ESTILOS: Record<
         Icono: Info,
     },
     exito: {
-        caja: 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30',
+        caja: 'border-emerald-200 bg-success-background dark:border-emerald-900 dark:bg-emerald-950/30',
         icono: 'text-emerald-600',
         titulo: 'text-emerald-900 dark:text-emerald-100',
         Icono: CircleCheck,
@@ -87,14 +87,14 @@ export default function Alerta({
                 aria-hidden="true"
             />
 
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-1 break-words">
                 {titulo && (
                     <p className={cn('font-semibold', estilo.titulo)}>
                         {titulo}
                     </p>
                 )}
                 {children && (
-                    <div className="leading-relaxed text-slate-700 dark:text-slate-300">
+                    <div className="leading-relaxed text-foreground dark:text-slate-300">
                         {children}
                     </div>
                 )}
@@ -106,7 +106,7 @@ export default function Alerta({
                     type="button"
                     onClick={onCerrar}
                     aria-label="Cerrar mensaje"
-                    className="-m-1 shrink-0 rounded-md p-1 text-slate-500 hover:bg-black/5 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-violet-600"
+                    className="-m-1 flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-black/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
                     <X className="size-4" aria-hidden="true" />
                 </button>
