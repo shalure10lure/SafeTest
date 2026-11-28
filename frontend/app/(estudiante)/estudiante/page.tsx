@@ -17,27 +17,23 @@ export default function EstudiantePage() {
   const { usuario, isInitializing } = useAuth();
 
   return (
-    <main className="min-h-full space-y-7 p-6">
+    <main className="@container mx-auto w-full min-w-0 max-w-7xl min-h-full space-y-5 p-3 sm:p-6">
       {/* BIENVENIDA */}
       <section>
-        <p className="mb-2 text-sm text-slate-500">
-          SafeTest / Estudiante / Inicio
-        </p>
-
-        <h1 className="text-2xl font-semibold text-slate-900">
+        <h1 className="text-2xl font-semibold text-foreground">
           {isInitializing
             ? "Bienvenido a SafeTest"
             : `¡Hola, ${usuario?.nombre ?? "estudiante"}!`}
         </h1>
 
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-muted-foreground">
           Consulta tus invitaciones, paralelos y
           evaluaciones académicas.
         </p>
       </section>
 
       {/* TARJETA DE BIENVENIDA */}
-      <section className="rounded-2xl bg-[#203D89] p-7 text-white">
+      <section className="rounded-2xl bg-linear-to-br from-brand-dark via-brand to-blue-700 p-4 text-white sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div className="max-w-xl">
             <div className="mb-4 inline-flex rounded-xl bg-white/10 p-3">
@@ -63,62 +59,60 @@ export default function EstudiantePage() {
       </section>
 
       {/* SECCIONES */}
-      <section className="grid gap-5 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <div className="mb-4 inline-flex rounded-lg bg-blue-50 p-3 text-blue-600">
+      <section className="grid gap-3 @min-[440px]:grid-cols-2 @min-[800px]:grid-cols-3">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+          <div className="mb-4 inline-flex rounded-lg bg-secondary p-3 text-primary">
             <Mail size={23} />
           </div>
 
-          <h3 className="font-semibold text-slate-900">
+          <h3 className="font-semibold text-foreground">
             Mis invitaciones
           </h3>
 
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-muted-foreground">
             Consulta las invitaciones que te enviaron
             tus docentes.
           </p>
 
-          <p className="mt-4 text-xs font-medium text-blue-600">
-            Próxima sección: bandeja de invitaciones
-          </p>
+          <Link href="/estudiante/invitaciones" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline">Ver mis invitaciones <ArrowRight size={14} /></Link>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <div className="mb-4 inline-flex rounded-lg bg-emerald-50 p-3 text-emerald-600">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+          <div className="mb-4 inline-flex rounded-lg bg-secondary p-3 text-primary">
             <BookOpen size={23} />
           </div>
 
-          <h3 className="font-semibold text-slate-900">
+          <h3 className="font-semibold text-foreground">
             Mis paralelos
           </h3>
 
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-muted-foreground">
             Revisa los grupos a los que perteneces
             después de aceptar una invitación.
           </p>
 
-          <p className="mt-4 text-xs font-medium text-slate-500">
+          <p className="mt-4 text-xs font-medium text-muted-foreground">
             Próxima sección: paralelos inscritos
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
-          <div className="mb-4 inline-flex rounded-lg bg-violet-50 p-3 text-violet-600">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
+          <div className="mb-4 inline-flex rounded-lg bg-secondary p-3 text-primary">
             <ClipboardList size={23} />
           </div>
 
-          <h3 className="font-semibold text-slate-900">
+          <h3 className="font-semibold text-foreground">
             Mis evaluaciones
           </h3>
 
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-muted-foreground">
             Accede a las evaluaciones asignadas
             por tus docentes.
           </p>
 
           <Link
             href={ROUTES.estudiante.evaluaciones}
-            className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-violet-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Ver mis evaluaciones
             <ArrowRight size={14} />
@@ -135,22 +129,20 @@ export default function EstudiantePage() {
           />
 
           <div>
-            <h3 className="font-semibold text-slate-900">
+            <h3 className="font-semibold text-foreground">
               ¿Recibiste una invitación por correo?
             </h3>
 
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-muted-foreground">
               Abre el enlace de tu correo para consultar
-              y aceptar la invitación. Próximamente
-              también podrás gestionarla desde
-              el panel de estudiante.
+              y aceptar la invitación. También puedes consultar tus invitaciones desde el panel de estudiante.
             </p>
 
             <Link
-              href="/estudiante"
+              href="/estudiante/invitaciones"
               className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-blue-700"
             >
-              Estás en tu panel
+              Ir a mis invitaciones
               <ArrowRight size={15} />
             </Link>
           </div>
