@@ -61,24 +61,24 @@ export default function DetalleParaleloPage() {
         if (cargandoEstados || !calculado) {
             accion = <span className="text-xs text-muted-foreground">Verificando…</span>;
         } else if (calculado.estado === 'entregada') {
-            insignia = <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Completada</span>;
+            insignia = <span className="rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">Completada</span>;
             accion = calculado.resultadoPublicado ? (
                 <Link href={ROUTES.estudiante.resultadoDetalle(evaluacion.examen_id)} className={BOTON_BORDE}>Ver resultado</Link>
             ) : (
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Lock className="size-3.5" aria-hidden="true" />Resultado no publicado</span>
             );
         } else if (calculado.estado === 'disponible' || calculado.estado === 'en_curso') {
-            insignia = <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">{calculado.estado === 'en_curso' ? 'En curso' : 'Disponible'}</span>;
+            insignia = <span className="rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-300">{calculado.estado === 'en_curso' ? 'En curso' : 'Disponible'}</span>;
             accion = (
                 <Link href={ROUTES.estudiante.instruccionesEvaluacion(evaluacion.examen_id)} className={BOTON_VERDE}>
                     {calculado.estado === 'en_curso' ? 'Continuar' : 'Rendir'}
                 </Link>
             );
         } else if (calculado.estado === 'proxima') {
-            insignia = <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600">Próxima</span>;
+            insignia = <span className="rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:text-slate-400">Próxima</span>;
             accion = <span className="text-xs text-muted-foreground">Aún no disponible</span>;
         } else {
-            insignia = <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Bloqueada</span>;
+            insignia = <span className="rounded-full border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">Bloqueada</span>;
             accion = <span className="text-xs text-muted-foreground">{calculado.motivoBloqueo === 'seguridad' ? 'Pide al docente que la desbloquee' : 'La ventana de acceso cerró'}</span>;
         }
 
@@ -96,9 +96,12 @@ export default function DetalleParaleloPage() {
     }
 
     return (
-        <main className="@container mx-auto w-full min-w-0 max-w-5xl space-y-5 p-3 sm:p-6">
-            <Link href={ROUTES.estudiante.paralelos} className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
-                <ArrowLeft className="size-3.5" aria-hidden="true" />
+        <main className="@container mx-auto w-full min-w-0 max-w-[1600px] space-y-5 p-3 sm:p-6">
+            <Link
+                href={ROUTES.estudiante.paralelos}
+                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+                <ArrowLeft className="size-4" aria-hidden="true" />
                 Volver a mis paralelos
             </Link>
 
@@ -122,16 +125,16 @@ export default function DetalleParaleloPage() {
                 <>
                     <Card className="p-5">
                         <dl className="grid gap-4 @min-[640px]:grid-cols-3">
-                            <div className="min-w-0 border-l-2 border-emerald-200 pl-3">
+                            <div className="min-w-0 border-l-2 border-emerald-200 dark:border-emerald-800 pl-3">
                                 <dt className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">Materia</dt>
                                 <dd className="mt-1 break-words text-sm font-semibold text-foreground">{datos.materia ?? '—'}</dd>
                             </div>
-                            <div className="min-w-0 border-l-2 border-emerald-200 pl-3">
+                            <div className="min-w-0 border-l-2 border-emerald-200 dark:border-emerald-800 pl-3">
                                 <dt className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">Docente</dt>
                                 <dd className="mt-1 break-words text-sm font-semibold text-foreground">{datos.docente ?? '—'}</dd>
                                 {datos.docente_correo && <dd className="break-all text-xs text-muted-foreground">{datos.docente_correo}</dd>}
                             </div>
-                            <div className="min-w-0 border-l-2 border-emerald-200 pl-3">
+                            <div className="min-w-0 border-l-2 border-emerald-200 dark:border-emerald-800 pl-3">
                                 <dt className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">Periodo · Paralelo</dt>
                                 <dd className="mt-1 text-sm font-semibold text-foreground">{datos.periodo ?? '—'} · {datos.nombre_paralelo}</dd>
                             </div>

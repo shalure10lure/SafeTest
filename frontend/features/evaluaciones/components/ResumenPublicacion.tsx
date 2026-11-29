@@ -51,7 +51,7 @@ function FilaResumen({
     return (
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-100 py-2.5 first:border-t-0 first:pt-0 last:pb-0">
             <dt className="text-sm text-slate-500">{etiqueta}</dt>
-            <dd className="text-right text-sm font-medium text-slate-900">{valor}</dd>
+            <dd className="min-w-0 max-w-full break-words text-right text-sm font-medium text-slate-900">{valor}</dd>
         </div>
     );
 }
@@ -208,8 +208,8 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                 </p>
             )}
 
-            <div className="grid min-w-0 gap-5 @min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
-                <div className="space-y-4">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 @min-[900px]:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className="min-w-0 space-y-4">
                     <SeccionConfiguracion
                         numero={1}
                         titulo="Información"
@@ -404,7 +404,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                     </SeccionConfiguracion>
                 </div>
 
-                <aside className="space-y-4">
+                <aside className="min-w-0 space-y-4">
                     {datos.modo_seleccion === 'aleatorio' && (
                         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                             <div className="flex items-center justify-between gap-2">
@@ -773,3 +773,5 @@ export default function ResumenPublicacion({ examenId }: { examenId: number }) {
 
     return <Contenido datos={datos} />;
 }
+
+

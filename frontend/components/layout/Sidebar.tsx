@@ -23,6 +23,8 @@ interface SidebarProps {
     badges?: Partial<Record<BadgeKey, number>>;
     usuario: UsuarioSidebar | null;
     onLogout: () => void;
+    /** Si se indica, el bloque del usuario lleva a su perfil. */
+    perfilHref?: string;
     /** Se llama al navegar (sirve para cerrar el menú en móvil). */
     onNavigate?: () => void;
 }
@@ -94,6 +96,7 @@ export default function Sidebar({
     badges,
     usuario,
     onLogout,
+    perfilHref,
     onNavigate,
 }: SidebarProps) {
     return (
@@ -152,7 +155,7 @@ export default function Sidebar({
                     <button
                         type="button"
                         onClick={onLogout}
-                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-slate-100 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sidebar-ring"
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sidebar-ring"
                     >
                         <LogOut className="size-4 shrink-0" aria-hidden="true" />
                         Cerrar sesión
@@ -162,21 +165,51 @@ export default function Sidebar({
 
             {/* Usuario */}
             <div className="flex shrink-0 items-center gap-3 border-t border-sidebar-border p-4">
+                {/* Avatar + nombre: llevan al perfil cuando existe. */}
+                {perfilHref ? (
+                    <Link
+                        href={perfilHref}
+                        onClick={onNavigate}
+                        title="Ver mi perfil"
+                        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 -m-1 transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring"
+                    >
                 <span
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground"
-                    aria-hidden="true"
-                >
-                    {usuario ? iniciales(usuario.nombre) : '?'}
-                </span>
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground"
+                        aria-hidden="true"
+                    >
+                        {usuario ? iniciales(usuario.nombre) : '?'}
+                    </span>
 
-                <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-foreground">
-                        {usuario?.nombre ?? 'Usuario'}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                        {usuario?.correo ?? ''}
-                    </p>
-                </div>
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">
+                            {usuario?.nombre ?? 'Usuario'}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                            {usuario?.correo ?? ''}
+                        </p>
+                    </div>
+
+                    </Link>
+                ) : (
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground"
+                        aria-hidden="true"
+                    >
+                        {usuario ? iniciales(usuario.nombre) : '?'}
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">
+                            {usuario?.nombre ?? 'Usuario'}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                            {usuario?.correo ?? ''}
+                        </p>
+                    </div>
+
+                    </div>
+                )}
 
                 <button
                     type="button"
@@ -191,3 +224,5 @@ export default function Sidebar({
         </aside>
     );
 }
+
+

@@ -32,7 +32,7 @@ export default function ResultadosEstudiantePage() {
     const promedio = promedioPublicados(resultados);
 
     return (
-        <main className="@container mx-auto w-full min-w-0 max-w-7xl min-h-full space-y-5 p-3 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-[1600px] min-h-full space-y-5 p-3 sm:p-6">
             {cargando ? (
                 <p role="status" className="text-sm text-muted-foreground">
                     Cargando tus resultados...
@@ -45,7 +45,7 @@ export default function ResultadosEstudiantePage() {
                         <button
                             type="button"
                             onClick={() => void recargar()}
-                            className="inline-flex items-center gap-2 text-sm font-semibold text-red-900 underline underline-offset-2"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-red-900 dark:text-red-100 underline underline-offset-2"
                         >
                             <RefreshCw className="size-4" aria-hidden="true" />
                             Intentar de nuevo
@@ -79,7 +79,7 @@ export default function ResultadosEstudiantePage() {
                             <p className="text-xs font-medium text-muted-foreground">
                                 Resultados publicados
                             </p>
-                            <p className="mt-1 text-3xl font-semibold text-emerald-600">
+                            <p className="mt-1 text-3xl font-semibold text-emerald-600 dark:text-emerald-400">
                                 {publicados.length}
                             </p>
                         </Card>
@@ -87,7 +87,7 @@ export default function ResultadosEstudiantePage() {
                             <p className="text-xs font-medium text-muted-foreground">
                                 Promedio general
                             </p>
-                            <p className="mt-1 text-3xl font-semibold text-blue-600">
+                            <p className="mt-1 text-3xl font-semibold text-blue-600 dark:text-blue-400">
                                 {promedio === null ? '—' : `${promedio}/100`}
                             </p>
                         </Card>
@@ -95,7 +95,7 @@ export default function ResultadosEstudiantePage() {
                             <p className="text-xs font-medium text-muted-foreground">
                                 En corrección (no publicados)
                             </p>
-                            <p className="mt-1 text-3xl font-semibold text-amber-600">
+                            <p className="mt-1 text-3xl font-semibold text-amber-600 dark:text-amber-400">
                                 {enCorreccion.length}
                             </p>
                         </Card>
@@ -120,8 +120,9 @@ export default function ResultadosEstudiantePage() {
                     )}
 
                     {/* Tabla de resultados. */}
-                    <Card className="overflow-x-auto">
-                        <table className="w-full min-w-[640px] text-left text-sm">
+                    {/* Pantallas anchas: tabla. */}
+                    <Card className="hidden overflow-hidden @min-[760px]:block">
+                        <table className="w-full text-left text-sm">
                             <thead>
                                 <tr className="border-b border-border bg-muted text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                                     <th className="px-4 py-3">Evaluación</th>
@@ -166,11 +167,11 @@ export default function ResultadosEstudiantePage() {
                                             </td>
                                             <td className="px-4 py-3">
                                                 {publicado ? (
-                                                    <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700">
+                                                    <span className="rounded-full border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/40 px-2.5 py-0.5 text-xs font-medium text-violet-700 dark:text-violet-300">
                                                         Publicada
                                                     </span>
                                                 ) : (
-                                                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                                                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
                                                         <Lock className="size-3" aria-hidden="true" />
                                                         En corrección
                                                     </span>
@@ -198,6 +199,39 @@ export default function ResultadosEstudiantePage() {
                             </tbody>
                         </table>
                     </Card>
+
+                    {/* Pantallas angostas: tarjetas (sin deslizar). */}
+                    <ul className="space-y-3 @min-[760px]:hidden">
+                        {resultados.map((resultado) => {
+                            const publicado = resultado.estado === 'publicado';
+
+                            return (
+                                <li key={resultado.examen_id}>
+                                    <Card className="p-4">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <p className="break-words text-sm font-semibold text-foreground">{resultado.titulo ?? 'Evaluación'}</p>
+                                                <p className="text-xs text-muted-foreground">{resultado.materia ?? '—'}</p>
+                                            </div>
+                                            <p className={`shrink-0 text-lg font-semibold ${claseColorNota(porcentajeResultado(resultado))}`}>
+                                                {publicado ? `${formatoNumero(resultado.nota_final)}/${formatoNumero(resultado.puntaje_total)}` : '—'}
+                                            </p>
+                                        </div>
+                                        <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
+                                            <span>{resultado.fecha_envio ? FORMATO_FECHA.format(new Date(resultado.fecha_envio)) : '—'}</span>
+                                            {publicado ? (
+                                                <Link href={ROUTES.estudiante.resultadoDetalle(resultado.examen_id)} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 font-medium text-foreground hover:bg-muted">Ver detalle</Link>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-medium text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                                                    <Lock className="size-3" aria-hidden="true" />En corrección
+                                                </span>
+                                            )}
+                                        </div>
+                                    </Card>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 </>
             )}
         </main>

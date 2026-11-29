@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Bell, ChevronRight, Menu } from 'lucide-react';
 
@@ -18,6 +19,10 @@ interface TopbarProps {
     subtitulo?: string;
     acciones?: AccionTopbar[];
     notificaciones?: number;
+    /** Botones extra antes de la campana (ej. modo oscuro). */
+    herramientas?: ReactNode;
+    /** Campana propia (con lista); si no se pasa, se usa el contador simple. */
+    campana?: ReactNode;
     onAbrirMenu: () => void;
 }
 
@@ -27,6 +32,8 @@ export default function Topbar({
     subtitulo,
     acciones = [],
     notificaciones = 0,
+    herramientas,
+    campana,
     onAbrirMenu,
 }: TopbarProps) {
     return (
@@ -94,6 +101,9 @@ export default function Topbar({
 
             {/* Notificaciones + acciones */}
             <div className="flex shrink-0 items-center gap-2">
+                {herramientas}
+
+                {campana ?? (
                 <button
                     type="button"
                     aria-label={
@@ -110,6 +120,7 @@ export default function Topbar({
                         </span>
                     )}
                 </button>
+                )}
 
                 {acciones.map((accion) => (
                     <LinkButton
@@ -127,3 +138,4 @@ export default function Topbar({
         </header>
     );
 }
+

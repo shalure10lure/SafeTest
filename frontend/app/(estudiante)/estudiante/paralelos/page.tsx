@@ -18,7 +18,7 @@ export default function MisParalelosPage() {
     const paralelos = datos ?? [];
 
     return (
-        <main className="@container mx-auto w-full min-w-0 max-w-7xl min-h-full space-y-5 p-3 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-[1600px] min-h-full space-y-5 p-3 sm:p-6">
             {cargando ? (
                 <p role="status" className="text-sm text-muted-foreground">
                     Cargando tus paralelos...
@@ -31,7 +31,7 @@ export default function MisParalelosPage() {
                         <button
                             type="button"
                             onClick={() => void recargar()}
-                            className="inline-flex items-center gap-2 text-sm font-semibold text-red-900 underline underline-offset-2"
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-red-900 dark:text-red-100 underline underline-offset-2"
                         >
                             <RefreshCw className="size-4" aria-hidden="true" />
                             Intentar de nuevo
@@ -71,12 +71,12 @@ export default function MisParalelosPage() {
                                     {paralelo.materia ?? 'Materia no disponible'}
                                 </h2>
                                 {paralelo.periodo && (
-                                    <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                                    <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                                         {paralelo.periodo}
                                     </span>
                                 )}
                             </div>
-                            <p className="mt-1 text-sm font-medium text-emerald-700">
+                            <p className="mt-1 text-sm font-medium text-emerald-700 dark:text-emerald-300">
                                 {paralelo.nombre_paralelo}
                             </p>
                             <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground">

@@ -8,6 +8,8 @@ import {
     Clock3,
     Lock,
     RefreshCw,
+    Search,
+    X,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -81,6 +83,15 @@ const CLASE_BOTON_PRIMARIO =
 const CLASE_BOTON_SECUNDARIO =
     'inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-lg border border-border px-4 text-xs font-semibold text-primary transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring @min-[640px]:w-auto';
 
+// Quita tildes y mayúsculas para comparar textos al buscar.
+function normalizarBusqueda(texto: string): string {
+    return texto
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
 // Zona derecha de la tarjeta: cambia según el estado de la evaluación.
 function AccionEvaluacion({
     evaluacion,
@@ -136,7 +147,7 @@ function AccionEvaluacion({
 
         case 'bloqueada':
             return (
-                <div className="max-w-xs text-xs text-amber-800 @min-[640px]:text-right">
+                <div className="max-w-xs text-xs text-amber-800 dark:text-amber-100 @min-[640px]:text-right">
                     <p className="inline-flex items-center gap-1.5 font-semibold">
                         <Lock className="size-3.5" aria-hidden="true" />
                         {calculado.motivoBloqueo === 'seguridad'
@@ -298,8 +309,9 @@ export default function MisEvaluaciones() {
         datosIncompletos = false,
     } = useEvaluacionesAsignadas();
 
-    // Pestaña activa del filtro.
+    // Pestaña activa del filtro y texto del buscador.
     const [filtro, setFiltro] = useState<FiltroEvaluaciones>('todas');
+    const [busqueda, setBusqueda] = useState('');
 
     // Estado calculado de cada evaluación (se hace una sola vez por render).
     const filas = evaluaciones.map((evaluacion) => ({
@@ -311,16 +323,40 @@ export default function MisEvaluaciones() {
         ),
     }));
 
-    // Solo las que coinciden con la pestaña elegida.
-    const visibles = filas.filter(({ evaluacion, calculado }) =>
-        coincideConFiltro(filtro, evaluacion, calculado),
+    // Texto buscado, sin tildes ni mayúsculas.
+    const textoBuscado = normalizarBusqueda(busqueda);
+
+    // ¿La evaluación coincide con lo escrito en el buscador?
+    const coincideConBusqueda = (evaluacion: EvaluacionAsignada) =>
+        textoBuscado === '' ||
+        normalizarBusqueda(
+            `${evaluacion.titulo ?? ''} ${evaluacion.materia ?? ''} ${evaluacion.docente ?? ''}`,
+        ).includes(textoBuscado);
+
+    // Cantidad por pestaña (respetando el buscador).
+    const cantidades = Object.fromEntries(
+        FILTROS.map((opcion) => [
+            opcion.valor,
+            filas.filter(
+                ({ evaluacion, calculado }) =>
+                    coincideConBusqueda(evaluacion) &&
+                    coincideConFiltro(opcion.valor, evaluacion, calculado),
+            ).length,
+        ]),
+    ) as Record<FiltroEvaluaciones, number>;
+
+    // Solo las que coinciden con la pestaña elegida y con el buscador.
+    const visibles = filas.filter(
+        ({ evaluacion, calculado }) =>
+            coincideConBusqueda(evaluacion) &&
+            coincideConFiltro(filtro, evaluacion, calculado),
     );
 
     // Primera evaluación con un intento abierto (para el aviso superior).
     const enCurso = filas.find(({ calculado }) => calculado.estado === 'en_curso');
 
     return (
-        <main className="@container mx-auto w-full min-w-0 max-w-7xl min-h-full space-y-5 p-3 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-[1600px] min-h-full space-y-5 p-3 sm:p-6">
             {cargando ? (
                 <CargandoEvaluaciones />
             ) : error ? (
@@ -332,7 +368,7 @@ export default function MisEvaluaciones() {
                             type="button"
                             onClick={() => void recargar()}
                             disabled={cargando}
-                            className="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-card px-3 py-2 text-sm font-medium text-red-900 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                            className="inline-flex items-center gap-2 rounded-lg border border-red-300 dark:border-red-800 bg-card px-3 py-2 text-sm font-medium text-red-900 dark:text-red-100 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
                         >
                             <RefreshCw className="size-4" aria-hidden="true" />
                             Intentar de nuevo
@@ -366,7 +402,7 @@ export default function MisEvaluaciones() {
                                     href={ROUTES.estudiante.instruccionesEvaluacion(
                                         enCurso.evaluacion.examen_id,
                                     )}
-                                    className="text-sm font-semibold text-amber-900 underline underline-offset-2"
+                                    className="text-sm font-semibold text-amber-900 dark:text-amber-100 underline underline-offset-2"
                                 >
                                     Continuar «{enCurso.evaluacion.titulo ?? 'Evaluación'}»
                                 </Link>
@@ -385,7 +421,7 @@ export default function MisEvaluaciones() {
                                 <button
                                     type="button"
                                     onClick={() => void recargar()}
-                                    className="inline-flex items-center gap-2 text-sm font-semibold text-blue-900 underline underline-offset-2"
+                                    className="inline-flex items-center gap-2 text-sm font-semibold text-blue-900 dark:text-blue-100 underline underline-offset-2"
                                 >
                                     <RefreshCw className="size-4" aria-hidden="true" />
                                     Actualizar
@@ -396,33 +432,90 @@ export default function MisEvaluaciones() {
                         </Alerta>
                     )}
 
-                    {/* Pestañas del filtro. */}
-                    <div
-                        role="tablist"
-                        aria-label="Filtrar evaluaciones"
-                        className="flex gap-1 overflow-x-auto pb-1"
-                    >
-                        {FILTROS.map((opcion) => {
-                            const activa = opcion.valor === filtro;
-
-                            return (
+                    {/* Buscador + filtros: los filtros se acomodan en varias filas
+                        (sin barra de desplazamiento) en pantallas pequeñas. */}
+                    <div className="space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
+                        <div className="relative">
+                            <Search
+                                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                            <input
+                                type="search"
+                                value={busqueda}
+                                onChange={(evento) => setBusqueda(evento.target.value)}
+                                placeholder="Buscar por evaluación, materia o docente"
+                                aria-label="Buscar evaluaciones"
+                                className="min-h-11 w-full rounded-lg border border-input bg-background pr-10 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+                            />
+                            {busqueda && (
                                 <button
-                                    key={opcion.valor}
                                     type="button"
-                                    role="tab"
-                                    aria-selected={activa}
-                                    onClick={() => setFiltro(opcion.valor)}
-                                    className={[
-                                        'shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                                        activa
-                                            ? 'bg-blue-100 text-blue-700'
-                                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                                    ].join(' ')}
+                                    onClick={() => setBusqueda('')}
+                                    aria-label="Borrar búsqueda"
+                                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                                 >
-                                    {opcion.etiqueta}
+                                    <X className="size-4" aria-hidden="true" />
                                 </button>
-                            );
-                        })}
+                            )}
+                        </div>
+
+                        {/* Pantallas angostas: una sola lista desplegable (compacto, sin deslizar). */}
+                        <label className="block @min-[720px]:hidden">
+                            <span className="sr-only">Filtrar por estado</span>
+                            <select
+                                value={filtro}
+                                onChange={(evento) =>
+                                    setFiltro(evento.target.value as FiltroEvaluaciones)
+                                }
+                                className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                            >
+                                {FILTROS.map((opcion) => (
+                                    <option key={opcion.valor} value={opcion.valor}>
+                                        {opcion.etiqueta} ({cantidades[opcion.valor]})
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+
+                        {/* Pantallas anchas: filtros en una fila. */}
+                        <div
+                            role="tablist"
+                            aria-label="Filtrar evaluaciones por estado"
+                            className="hidden flex-wrap gap-2 @min-[720px]:flex"
+                        >
+                            {FILTROS.map((opcion) => {
+                                const activa = opcion.valor === filtro;
+
+                                return (
+                                    <button
+                                        key={opcion.valor}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={activa}
+                                        onClick={() => setFiltro(opcion.valor)}
+                                        className={[
+                                            'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                                            activa
+                                                ? 'border-blue-300 bg-blue-100 text-blue-700 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-200'
+                                                : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground',
+                                        ].join(' ')}
+                                    >
+                                        {opcion.etiqueta}
+                                        <span
+                                            className={[
+                                                'rounded-full px-1.5 text-[10px] tabular-nums',
+                                                activa
+                                                    ? 'bg-blue-200/70 dark:bg-blue-900'
+                                                    : 'bg-muted',
+                                            ].join(' ')}
+                                        >
+                                            {cantidades[opcion.valor]}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
 
                     {visibles.length === 0 ? (
@@ -435,11 +528,16 @@ export default function MisEvaluaciones() {
                                 aria-hidden="true"
                             />
                             <p className="mt-3 text-sm font-semibold text-foreground">
-                                No hay evaluaciones en esta categoría
+                                {busqueda
+                                    ? 'No encontramos evaluaciones con esa búsqueda'
+                                    : 'No hay evaluaciones en esta categoría'}
                             </p>
                             <button
                                 type="button"
-                                onClick={() => setFiltro('todas')}
+                                onClick={() => {
+                                    setFiltro('todas');
+                                    setBusqueda('');
+                                }}
                                 className="mt-2 text-sm font-medium text-primary hover:underline"
                             >
                                 Ver todas

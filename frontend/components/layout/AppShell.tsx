@@ -24,6 +24,12 @@ interface AppShellProps {
     inicioHref: string;
     badges?: Partial<Record<BadgeKey, number>>;
     notificaciones?: number;
+    /** Botones extra de la barra superior (ej. modo oscuro). */
+    herramientas?: ReactNode;
+    /** Campana de notificaciones propia del rol. */
+    campana?: ReactNode;
+    /** Si se indica, el bloque del usuario en el menú lleva a su perfil. */
+    perfilHref?: string;
     subtituloInicio?: string;
 }
 
@@ -36,6 +42,9 @@ export default function AppShell({
     subtituloInicio = 'Panel de gestión · SafeTest',
     badges,
     notificaciones,
+    herramientas,
+    campana,
+    perfilHref,
 }: AppShellProps) {
     const pathname = usePathname();
     const router = useRouter();
@@ -62,7 +71,9 @@ export default function AppShell({
     const migas: Migaja[] = [
         { label: 'SafeTest' },
         { label: nombreRol, href: inicioHref },
-        ...(topbar?.seccion ? [{ label: topbar.seccion }] : []),
+        ...(topbar?.seccion
+            ? [{ label: topbar.seccion, href: topbar.seccionHref }]
+            : []),
         {
             label: esInicio
                 ? 'Inicio'
@@ -92,6 +103,7 @@ export default function AppShell({
             usuario={
                 usuario ? { nombre: usuario.nombre, correo: usuario.correo } : null
             }
+            perfilHref={perfilHref}
             onLogout={cerrarSesion}
             onNavigate={() => setMenuAbierto(false)}
         />
@@ -127,6 +139,8 @@ export default function AppShell({
                     }
                     acciones={topbar?.acciones}
                     notificaciones={notificaciones}
+                    herramientas={herramientas}
+                    campana={campana}
                     onAbrirMenu={() => setMenuAbierto(true)}
                 />
 
@@ -136,3 +150,5 @@ export default function AppShell({
         </div>
     );
 }
+
+

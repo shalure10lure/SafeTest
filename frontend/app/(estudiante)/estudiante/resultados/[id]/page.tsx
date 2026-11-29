@@ -45,7 +45,7 @@ export default function DetalleResultadoPage() {
   ) ?? [];
 
   return (
-    <main className="@container mx-auto w-full min-w-0 max-w-5xl space-y-5 p-3 text-foreground sm:p-6">
+    <main className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-3 text-foreground sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="mt-1 text-2xl font-bold">Detalle del resultado</h1>
@@ -53,7 +53,7 @@ export default function DetalleResultadoPage() {
         </div>
         <Link href="/estudiante/resultados" className="rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted">← Volver a resultados</Link>
       </div>
-      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      {error && <div role="alert" className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300">{error}</div>}
       {cargando ? <p role="status" className="text-sm text-muted-foreground">Cargando resultado oficial…</p> : detalle && (
         <>
           {/* Encabezado: círculo con el porcentaje + datos (sin superposición). */}
@@ -74,7 +74,7 @@ export default function DetalleResultadoPage() {
                 </div>
                 <div className="min-w-0">
                   <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Calificación oficial</dt>
-                  <dd className="mt-1 font-bold text-emerald-600">{formato(detalle.nota_final)}/{detalle.puntaje_total === null ? '—' : formato(detalle.puntaje_total)}</dd>
+                  <dd className="mt-1 font-bold text-emerald-600 dark:text-emerald-400">{formato(detalle.nota_final)}/{detalle.puntaje_total === null ? '—' : formato(detalle.puntaje_total)}</dd>
                 </div>
               </dl>
               <p className="break-words text-xs text-muted-foreground">{detalle.docente ? `Docente: ${detalle.docente} · ` : ''}Publicado el {new Date(detalle.fecha_publicacion).toLocaleString('es-BO')}</p>
@@ -93,12 +93,12 @@ export default function DetalleResultadoPage() {
             </ul>
           </section>
           <section className="rounded-xl border border-border bg-card p-5">
-            <div className="mb-4 flex items-center gap-2"><MessageSquareText className="text-blue-600" size={18}/><h2 className="font-bold">Retroalimentación del docente</h2></div>
+            <div className="mb-4 flex items-center gap-2"><MessageSquareText className="text-blue-600 dark:text-blue-400" size={18}/><h2 className="font-bold">Retroalimentación del docente</h2></div>
             {comentarios.length ? (
               <div className="space-y-2">
                 {comentarios.map((c) => (
                   <article key={c.clave} className="flex gap-3 rounded-lg border border-border bg-muted px-4 py-3 text-sm">
-                    <span className="shrink-0 font-bold text-blue-700">{c.titulo}</span>
+                    <span className="shrink-0 font-bold text-blue-700 dark:text-blue-300">{c.titulo}</span>
                     <p className="text-foreground">{c.comentario}</p>
                   </article>
                 ))}
@@ -106,7 +106,7 @@ export default function DetalleResultadoPage() {
             ) : <p className="rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">El docente no dejó comentarios en esta evaluación.</p>}
           </section>
           <section className="flex items-center gap-3 rounded-xl border border-border bg-muted p-5">
-            {detalle.respuestas_correctas_disponibles ? <CheckCircle2 size={22} className="text-emerald-600"/> : <LockKeyhole size={22} className="text-muted-foreground"/>}
+            {detalle.respuestas_correctas_disponibles ? <CheckCircle2 size={22} className="text-emerald-600 dark:text-emerald-400"/> : <LockKeyhole size={22} className="text-muted-foreground"/>}
             <div>
               <h2 className="font-semibold">Soluciones de referencia {detalle.respuestas_correctas_disponibles ? 'autorizadas' : '— contenido restringido'}</h2>
               <p className="text-xs text-muted-foreground">{detalle.respuestas_correctas_disponibles
@@ -115,15 +115,15 @@ export default function DetalleResultadoPage() {
             </div>
           </section>
           {detalle.respuestas_correctas_disponibles && (
-            <section className="rounded-xl border border-emerald-200 bg-card p-5">
-              <h2 className="text-lg font-bold text-emerald-800">Respuestas correctas y soluciones</h2>
+            <section className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-card p-5">
+              <h2 className="text-lg font-bold text-emerald-800 dark:text-emerald-100">Respuestas correctas y soluciones</h2>
               <p className="mt-1 text-xs text-muted-foreground">Soluciones autorizadas por el docente para esta evaluación.</p>
               <div className="mt-4 space-y-4">
                 {detalle.preguntas.map((pregunta) => (
                   <article key={pregunta.pregunta_id} className="rounded-lg border border-border p-4">
                     <h3 className="font-semibold">Pregunta {pregunta.orden}: {pregunta.enunciado}</h3>
                     {pregunta.explicacion && (
-                      <p className="mt-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
+                      <p className="mt-2 rounded-lg bg-blue-50 dark:bg-blue-950/40 p-3 text-sm text-blue-900 dark:text-blue-100">
                         <strong>Explicación:</strong> {pregunta.explicacion}
                       </p>
                     )}
@@ -144,19 +144,19 @@ export default function DetalleResultadoPage() {
                               </p>
                             )}
                             {solucion?.opciones_correctas.length ? (
-                              <p className="mt-2 text-emerald-800">
+                              <p className="mt-2 text-emerald-800 dark:text-emerald-100">
                                 <strong>{solucion.opciones_correctas.length > 1 ? 'Opciones correctas' : 'Opción correcta'}:</strong>{' '}
                                 {solucion.opciones_correctas.map((op) => `${op.nro_opcion}. ${op.texto_opcion}`).join(' · ')}
                               </p>
                             ) : null}
                             {solucion?.valor_correcto !== null && solucion?.valor_correcto !== undefined && (
-                              <p className="mt-2 text-emerald-800">
+                              <p className="mt-2 text-emerald-800 dark:text-emerald-100">
                                 <strong>Valor correcto:</strong> {solucion.valor_correcto}
                                 {solucion.tolerancia !== null ? ` (tolerancia: ${solucion.tolerancia})` : ''}
                               </p>
                             )}
                             {solucion?.solucion_referencia && (
-                              <p className="mt-2 whitespace-pre-wrap text-emerald-800">
+                              <p className="mt-2 whitespace-pre-wrap text-emerald-800 dark:text-emerald-100">
                                 <strong>Solución de referencia / rúbrica:</strong> {solucion.solucion_referencia}
                               </p>
                             )}
@@ -183,7 +183,7 @@ export default function DetalleResultadoPage() {
                 return (
                   <div key={pregunta.pregunta_id} className="space-y-2 py-4 first:pt-0">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="w-12 text-xs font-bold text-blue-700">P{pregunta.orden}</span>
+                      <span className="w-12 text-xs font-bold text-blue-700 dark:text-blue-300">P{pregunta.orden}</span>
                       <span className="min-w-0 flex-1 break-words text-sm font-medium">{pregunta.enunciado}</span>
                       <span className="text-sm font-bold">{formato(obtenido)} <span className="font-normal text-muted-foreground">/ {formato(maximo)}</span></span>
                     </div>

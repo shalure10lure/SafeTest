@@ -81,12 +81,28 @@ describe('MisEvaluaciones', () => {
     it('filtra por pestaña y avisa cuando no hay evaluaciones', () => {
         render(<MisEvaluaciones />);
 
-        fireEvent.click(screen.getByRole('tab', { name: 'Entregadas' }));
+        fireEvent.click(screen.getByRole('tab', { name: /Entregadas/ }));
 
         expect(
             screen.getByText('No hay evaluaciones en esta categoría'),
         ).toBeTruthy();
     });
+
+    it('busca por título sin importar mayúsculas ni tildes', () => {
+        render(<MisEvaluaciones />);
+
+        const buscador = screen.getByRole('searchbox', {
+            name: 'Buscar evaluaciones',
+        });
+
+        fireEvent.change(buscador, { target: { value: 'ZZZ inexistente' } });
+        expect(
+            screen.getByText('No encontramos evaluaciones con esa búsqueda'),
+        ).toBeTruthy();
+
+        fireEvent.change(buscador, { target: { value: 'parcial' } });
+        expect(
+            screen.getByRole('link', { name: 'Iniciar evaluación' }),
+        ).toBeTruthy();
+    });
 });
-
-

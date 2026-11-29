@@ -15,9 +15,9 @@ export default function SeccionConfiguracion({
     children: ReactNode;
 }) {
     return (
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                     <h3 className="text-sm font-semibold text-slate-900">
                         {numero} · {titulo}
                     </h3>
@@ -34,3 +34,5 @@ export default function SeccionConfiguracion({
         </section>
     );
 }
+
+

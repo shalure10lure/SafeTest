@@ -19,7 +19,7 @@ export default function RecursosRendicion({
 
     if (error) {
         return (
-            <p role="alert" className="mt-3 text-xs text-amber-700">
+            <p role="alert" className="mt-3 text-xs text-amber-700 dark:text-amber-300">
                 No se pudo cargar el contenido adicional de esta pregunta.
             </p>
         );
@@ -33,3 +33,5 @@ export default function RecursosRendicion({
         />
     );
 }
+
+

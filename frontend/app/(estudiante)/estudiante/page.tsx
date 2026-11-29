@@ -113,7 +113,7 @@ export default function EstudiantePage() {
   const valor = (numero: number) => (cargandoDatos ? "—" : numero);
 
   return (
-    <main className="@container mx-auto w-full min-w-0 max-w-7xl min-h-full space-y-5 p-3 sm:p-6">
+    <main className="@container mx-auto w-full min-w-0 max-w-[1600px] min-h-full space-y-5 p-3 sm:p-6">
       {/* BIENVENIDA */}
       <section>
         <h1 className="text-2xl font-semibold text-foreground">
@@ -188,7 +188,7 @@ export default function EstudiantePage() {
             <button
               type="button"
               onClick={() => void recargar()}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-red-900 underline underline-offset-2"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-red-900 dark:text-red-100 underline underline-offset-2"
             >
               <RefreshCw className="size-4" aria-hidden="true" />
               Intentar de nuevo
@@ -203,22 +203,22 @@ export default function EstudiantePage() {
       {!cargandoDatos && destacada && (
         <section
           aria-label="Evaluación disponible ahora"
-          className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 @min-[600px]:flex-row @min-[600px]:items-center @min-[600px]:justify-between"
+          className="flex flex-col gap-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-4 @min-[600px]:flex-row @min-[600px]:items-center @min-[600px]:justify-between"
         >
           <div className="flex min-w-0 items-start gap-3">
             <span
               aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300"
             >
               <CheckCircle2 className="size-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-emerald-900">
+              <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">
                 {destacada.calculado.estado === "en_curso"
                   ? "Tienes una evaluación en curso"
                   : "Evaluación disponible ahora"}
               </p>
-              <p className="mt-0.5 break-words text-xs text-emerald-800">
+              <p className="mt-0.5 break-words text-xs text-emerald-800 dark:text-emerald-100">
                 {destacada.evaluacion.titulo ?? "Evaluación sin título"}
                 {destacada.evaluacion.disponible_hasta && (
                   <>
@@ -390,19 +390,19 @@ export default function EstudiantePage() {
           <Card className="grid grid-cols-3 gap-2 p-3">
             <div className="rounded-lg bg-muted p-3">
               <p className="text-[11px] text-muted-foreground">Completadas</p>
-              <p className="mt-1 text-xl font-semibold text-emerald-600">
+              <p className="mt-1 text-xl font-semibold text-emerald-600 dark:text-emerald-400">
                 {valor(completadas)}
               </p>
             </div>
             <div className="rounded-lg bg-muted p-3">
               <p className="text-[11px] text-muted-foreground">Pendientes</p>
-              <p className="mt-1 text-xl font-semibold text-amber-600">
+              <p className="mt-1 text-xl font-semibold text-amber-600 dark:text-amber-400">
                 {valor(pendientes.length)}
               </p>
             </div>
             <div className="rounded-lg bg-muted p-3">
               <p className="text-[11px] text-muted-foreground">Promedio</p>
-              <p className="mt-1 text-xl font-semibold text-blue-600">
+              <p className="mt-1 text-xl font-semibold text-blue-600 dark:text-blue-400">
                 {cargandoDatos || promedio === null ? "—" : promedio}
               </p>
             </div>
@@ -477,11 +477,11 @@ export default function EstudiantePage() {
       </section>
 
       {/* ACCESO A LA INVITACIÓN POR CORREO */}
-      <section className="rounded-xl border border-blue-100 bg-blue-50 p-5">
+      <section className="rounded-xl border border-blue-100 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-5">
         <div className="flex items-start gap-3">
           <Mail
             size={21}
-            className="shrink-0 text-blue-600"
+            className="shrink-0 text-blue-600 dark:text-blue-400"
           />
 
           <div>
@@ -496,7 +496,7 @@ export default function EstudiantePage() {
 
             <Link
               href="/estudiante/invitaciones"
-              className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-blue-700"
+              className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-blue-700 dark:text-blue-300"
             >
               Ir a mis invitaciones
               <ArrowRight size={15} />

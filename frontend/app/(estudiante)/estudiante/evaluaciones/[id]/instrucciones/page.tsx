@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import GuardaInstrucciones from '@/features/evaluaciones/components/GuardaInstrucciones';
 import InstruccionesEvaluacion from '@/features/evaluaciones/components/InstruccionesEvaluacion';
 
 export default async function InstruccionesEvaluacionPage({
@@ -14,5 +15,9 @@ export default async function InstruccionesEvaluacionPage({
         notFound();
     }
 
-    return <InstruccionesEvaluacion examenId={examenId} />;
+    return (
+        <GuardaInstrucciones examenId={examenId}>
+            <InstruccionesEvaluacion examenId={examenId} />
+        </GuardaInstrucciones>
+    );
 }
