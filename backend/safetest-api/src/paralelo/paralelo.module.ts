@@ -1,4 +1,3 @@
-
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -13,6 +12,8 @@ import { Inscripcion } from '../inscripcion/entity/inscripcion.entity';
 
 import { ParaleloEstudiantesController } from './paralelo-estudiantes.controller';
 import { ParaleloEstudiantesService } from './paralelo-estudiantes.service';
+import { ParaleloEstudianteController } from './paralelo-estudiante.controller';
+import { ParaleloEstudianteService } from './paralelo-estudiante.service';
 
 @Module({
   imports: [
@@ -24,7 +25,17 @@ import { ParaleloEstudiantesService } from './paralelo-estudiantes.service';
       Estudiante,
     ]),
   ],
-  controllers: [ParaleloController, ParaleloEstudiantesController],
-  providers: [ParaleloService, ParaleloEstudiantesService],
+  controllers: [
+    ParaleloController,
+    ParaleloEstudiantesController,
+    ParaleloEstudianteController,
+  ],
+  providers: [
+    ParaleloService,
+    ParaleloEstudiantesService,
+    ParaleloEstudianteService,
+  ],
 })
 export class ParaleloModule {}
+
+

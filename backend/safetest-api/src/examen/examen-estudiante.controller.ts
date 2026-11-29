@@ -21,6 +21,7 @@ import { RendicionService } from '../rendicion/rendicion.service';
 import { ExamenAccesoService } from './examen-acceso.service';
 import type { EvaluacionAsignadaDto } from './dto/evaluacion-asignada.dto';
 import type { InstruccionesEvaluacionEstudianteDto } from './dto/instrucciones-evaluacion-estudiante.dto';
+import type { RendicionEstadoEstudianteDto } from './dto/rendicion-estado-estudiante.dto';
 
 /**
  * Vista de la evaluación para el estudiante autenticado.
@@ -44,6 +45,14 @@ export class ExamenEstudianteController {
     return this.examenAccesoService.listarEvaluacionesAsignadas(
       request.user.id,
     );
+  }
+
+  // Estado de las rendiciones del estudiante (en curso / entregada / bloqueada).
+  @Get('estudiante/rendiciones')
+  listarEstadoRendiciones(
+    @Req() request: { user: { id: number } },
+  ): Promise<RendicionEstadoEstudianteDto[]> {
+    return this.examenAccesoService.listarEstadoRendiciones(request.user.id);
   }
 
   @Get(':id/estudiante/instrucciones')
@@ -118,3 +127,5 @@ export class ExamenEstudianteController {
     );
   }
 }
+
+

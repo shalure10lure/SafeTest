@@ -22,6 +22,7 @@ import type {
   EvaluacionAsignadaDto,
 } from './dto/evaluacion-asignada.dto';
 import type { InstruccionesEvaluacionEstudianteDto } from './dto/instrucciones-evaluacion-estudiante.dto';
+import type { RendicionEstadoEstudianteDto } from './dto/rendicion-estado-estudiante.dto';
 import {
   IncisoDocenteDto,
   OpcionDocenteDto,
@@ -229,6 +230,35 @@ export class ExamenAccesoService {
         ),
       };
     });
+  }
+
+  /**
+   * Estado de las rendiciones del estudiante (una fila por evaluación que ya
+   * inició). Sirve para que "Mis evaluaciones" distinga entre disponible,
+   * en curso, entregada o bloqueada por seguridad sin pedir cada examen por
+   * separado. Solo lee las rendiciones del propio estudiante autenticado.
+   */
+  async listarEstadoRendiciones(
+    estudianteId: number,
+  ): Promise<RendicionEstadoEstudianteDto[]> {
+    // Se leen únicamente las columnas necesarias para la tarjeta.
+    const rendiciones = await this.rendicionRepository.find({
+      where: { estudiante_id: estudianteId },
+      select: {
+        examen_id: true,
+        estado: true,
+        fecha_envio: true,
+        bloqueada_seguridad_en: true,
+      },
+    });
+
+    // Se transforma al DTO público (el bloqueo se expone como booleano).
+    return rendiciones.map((rendicion) => ({
+      examen_id: Number(rendicion.examen_id),
+      estado: rendicion.estado,
+      bloqueada_seguridad: rendicion.bloqueada_seguridad_en !== null,
+      fecha_envio: rendicion.fecha_envio ?? null,
+    }));
   }
 
   /**
@@ -877,3 +907,5 @@ export class ExamenAccesoService {
     );
   }
 }
+
+
