@@ -23,6 +23,7 @@ import type {
     PreguntasRendicionEstudiante,
     RendicionEstudiante,
     RendicionFinalizadaEstudiante,
+    RendicionResumenEstudiante,
     RespuestaGuardadaEstudiante,
     RespuestaRendicion,
     ResumenEvaluacion,
@@ -41,6 +42,13 @@ class EvaluacionesService extends BaseService {
 
     getAsignadasEstudiante() {
         return this.get<EvaluacionAsignada[]>('/estudiante/evaluaciones');
+    }
+
+    /** Estado de las rendiciones del estudiante (en curso, entregada, bloqueada). */
+    getRendicionesEstudiante() {
+        return this.get<RendicionResumenEstudiante[]>(
+            '/estudiante/rendiciones',
+        );
     }
 
     getInstruccionesEstudiante(id: number) {
@@ -191,3 +199,5 @@ class EvaluacionesService extends BaseService {
 }
 
 export const evaluacionesService = new EvaluacionesService();
+
+

@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { evaluacionesService } from '../services/evaluaciones.service';
 import { AlertTriangle, CheckCircle2, Clock3, RefreshCw } from 'lucide-react';
 
+import { useToast } from '@/components/ui/ToastProvider';
 import { ROUTES } from '@/constants/routes';
 import { useTiempoRendicion } from '../hooks/useTiempoRendicion';
 
@@ -51,6 +52,10 @@ export default function ControlTiempoRendicion({
   }) | null;
   const estricto = seguridad?.bloquear_primer_cambio_pestana === true;
   const bloqueadaEnServidor = seguridad?.bloqueada_seguridad === true && seguridad?.estado === 'en_curso';
+  // Avisos flotantes sobre el tiempo (se muestran una sola vez cada uno).
+  const toast = useToast();
+  const avisoCincoMinutos = useRef(false);
+  const avisoTiempoTerminado = useRef(false);
   const [bloqueoLocal, setBloqueoLocal] = useState<
     'ninguno' | 'registrando' | 'confirmado' | 'error'
   >('ninguno');
@@ -89,6 +94,58 @@ export default function ControlTiempoRendicion({
     return () => document.removeEventListener('visibilitychange', alCambiarVisibilidad);
   }, [seguridad?.estado, bloqueada, bloqueadaEnServidor, bloqueoLocal, registrarEvento]);
 
+  // Duración total del intento (en segundos), si el servidor la informa.
+  const totalSegundos =
+    estado?.fecha_inicio && estado?.fecha_limite
+      ? Math.round(
+          (new Date(estado.fecha_limite).getTime() -
+            new Date(estado.fecha_inicio).getTime()) /
+            1000,
+        )
+      : null;
+
+  // Cuándo avisar: 5 min en exámenes largos, 1 min en los cortos,
+  // y nunca en los muy cortos (para no avisar nada más empezar).
+  const umbralAviso =
+    totalSegundos === null || totalSegundos >= 900
+      ? 300
+      : totalSegundos >= 180
+        ? 60
+        : 0;
+
+  // Aviso previo al cierre, una sola vez.
+  useEffect(() => {
+    if (
+      umbralAviso > 0 &&
+      segundosRestantes !== null &&
+      segundosRestantes > 0 &&
+      segundosRestantes <= umbralAviso &&
+      !avisoCincoMinutos.current
+    ) {
+      avisoCincoMinutos.current = true;
+      toast.aviso(
+        umbralAviso === 300 ? 'Quedan 5 minutos' : 'Queda 1 minuto',
+        'Revisa tus respuestas y entrega antes de que termine el tiempo.',
+      );
+    }
+  }, [segundosRestantes, umbralAviso, toast]);
+
+  // ¿El tiempo ya se agotó? (reloj en pantalla o dato del servidor)
+  const tiempoAgotado =
+    (segundosRestantes !== null && segundosRestantes === 0) ||
+    estado?.vencida === true;
+
+  // Aviso único cuando el tiempo se agota.
+  useEffect(() => {
+    if (tiempoAgotado && !avisoTiempoTerminado.current) {
+      avisoTiempoTerminado.current = true;
+      toast.aviso(
+        'El tiempo terminó',
+        'Tu evaluación se cierra y se entrega con las respuestas que quedaron guardadas.',
+      );
+    }
+  }, [tiempoAgotado, toast]);
+
   if (cargando && estado === null) {
     return (
       <main className="mx-auto w-full min-w-0 max-w-4xl p-3 sm:p-6">
@@ -102,21 +159,21 @@ export default function ControlTiempoRendicion({
   if (estado === null) {
     return (
       <main className="mx-auto w-full min-w-0 max-w-4xl space-y-4 p-3 sm:p-6">
-        <section role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-6">
-          <h1 className="text-lg font-semibold text-amber-950">
+        <section role="alert" className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-6">
+          <h1 className="text-lg font-semibold text-amber-950 dark:text-amber-100">
             No se pudo consultar la rendición
           </h1>
-          <p className="mt-2 text-sm text-amber-900">
+          <p className="mt-2 text-sm text-amber-900 dark:text-amber-100">
             {error || 'No fue posible consultar el estado de la evaluación.'}
           </p>
-          <p className="mt-2 text-sm text-amber-900">
+          <p className="mt-2 text-sm text-amber-900 dark:text-amber-100">
             Comprueba que hayas iniciado la evaluación desde las instrucciones.
           </p>
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <button type="button" onClick={reintentar} className="inline-flex items-center gap-2 rounded-lg bg-amber-900 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-950">
               <RefreshCw aria-hidden="true" className="size-4" /> Reintentar
             </button>
-            <Link href={ROUTES.estudiante.instruccionesEvaluacion(examenId)} className="rounded-lg border border-amber-400 px-4 py-2 text-sm font-medium text-amber-950 hover:bg-amber-100">
+            <Link href={ROUTES.estudiante.instruccionesEvaluacion(examenId)} className="rounded-lg border border-amber-400 px-4 py-2 text-sm font-medium text-amber-950 dark:text-amber-100 hover:bg-amber-100">
               Ir a las instrucciones
             </Link>
           </div>
@@ -129,9 +186,9 @@ export default function ControlTiempoRendicion({
     const confirmada = bloqueadaEnServidor || bloqueoLocal === 'confirmado';
     return (
       <main className="mx-auto w-full min-w-0 max-w-4xl p-3 sm:p-6">
-        <section role="alert" className="rounded-xl border border-amber-300 bg-card p-6 shadow-sm sm:p-8">
+        <section role="alert" className="rounded-xl border border-amber-300 dark:border-amber-800 bg-card p-6 shadow-sm sm:p-8">
           <div className="flex items-center gap-3">
-            <AlertTriangle aria-hidden="true" className="size-8 text-amber-600" />
+            <AlertTriangle aria-hidden="true" className="size-8 text-amber-600 dark:text-amber-400" />
             <h1 className="text-xl font-semibold text-foreground">
               {confirmada ? 'Rendición restringida por seguridad' : 'Comprobando evento de seguridad'}
             </h1>
@@ -142,7 +199,7 @@ export default function ControlTiempoRendicion({
               : 'Se detectó que la pestaña quedó oculta. No podrás continuar hasta que se registre o se confirme el evento con el servidor.'}
           </p>
           {bloqueoLocal === 'error' && (
-            <p className="mt-3 text-sm text-amber-900">
+            <p className="mt-3 text-sm text-amber-900 dark:text-amber-100">
               No se pudo confirmar el registro (posible fallo de conexión). Reintenta antes de seguir.
             </p>
           )}
@@ -167,32 +224,36 @@ export default function ControlTiempoRendicion({
   }
 
   if (bloqueada) {
-    const enviada = estado.estado === 'enviada';
+    // 'corregida' también significa que ya se entregó (se corrigió sola).
+    const entregada = estado.estado === 'enviada' || estado.estado === 'corregida';
+    const titulo = entregada
+      ? tiempoAgotado ? 'El tiempo terminó' : 'Evaluación entregada'
+      : 'El tiempo terminó';
+    const mensaje = entregada
+      ? tiempoAgotado
+        ? 'Tu evaluación se entregó automáticamente con las respuestas que estaban guardadas. Verás tu nota cuando el docente publique los resultados.'
+        : 'Tu evaluación ya fue entregada y no puedes modificar tus respuestas. Verás tu nota cuando el docente publique los resultados.'
+      : 'Ya no puedes responder. Estamos cerrando tu evaluación con las respuestas guardadas; esta pantalla se actualiza sola en unos segundos.';
+
     return (
       <main className="mx-auto w-full min-w-0 max-w-4xl p-3 sm:p-6">
         <section role="status" aria-live="polite" className="rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <div className="flex items-center gap-3">
-            {enviada ? (
-              <CheckCircle2 aria-hidden="true" className="size-8 text-emerald-600" />
+            {entregada ? (
+              <CheckCircle2 aria-hidden="true" className="size-8 text-emerald-600 dark:text-emerald-400" />
             ) : (
-              <Clock3 aria-hidden="true" className="size-8 text-amber-600" />
+              <Clock3 aria-hidden="true" className="size-8 text-amber-600 dark:text-amber-400" />
             )}
-            <h1 className="text-xl font-semibold text-foreground">
-              {enviada ? 'Evaluación enviada' : 'El tiempo terminó'}
-            </h1>
+            <h1 className="text-xl font-semibold text-foreground">{titulo}</h1>
           </div>
-          <p className="mt-4 text-foreground">
-            {enviada
-              ? 'La rendición está cerrada. Las respuestas que el servidor ya había guardado se conservaron.'
-              : 'Ya no puedes responder ni modificar respuestas. Si la evaluación tiene envío automático, el backend se encarga de finalizarla.'}
-          </p>
+          <p className="mt-4 text-foreground">{mensaje}</p>
           {error && (
-            <p role="alert" className="mt-3 text-sm text-amber-800">
+            <p role="alert" className="mt-3 text-sm text-amber-800 dark:text-amber-100">
               No fue posible confirmar el estado más reciente: {error}
             </p>
           )}
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {!enviada && (
+            {!entregada && (
               <button type="button" onClick={reintentar} className="inline-flex items-center gap-2 rounded-lg border border-input px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted">
                 <RefreshCw aria-hidden="true" className="size-4" /> Consultar estado
               </button>
@@ -222,7 +283,7 @@ export default function ControlTiempoRendicion({
             aria-live="off"
             className={`shrink-0 rounded-lg px-3 py-1.5 font-mono text-lg font-bold tabular-nums sm:text-xl ${
               advertencia
-                ? 'bg-red-100 text-red-800'
+                ? 'bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-100'
                 : 'bg-secondary text-brand'
             }`}
           >
@@ -230,19 +291,19 @@ export default function ControlTiempoRendicion({
           </output>
         </div>
         {advertencia && (
-          <p role="status" className="mx-auto mt-2 max-w-5xl text-sm font-medium text-red-700">
+          <p role="status" className="mx-auto mt-2 max-w-5xl text-sm font-medium text-red-700 dark:text-red-300">
             Queda menos de un minuto. Solo se enviarán las respuestas guardadas en el servidor.
           </p>
         )}
         {error && (
-          <p role="alert" className="mx-auto mt-2 flex max-w-5xl items-center gap-2 text-sm text-amber-800">
+          <p role="alert" className="mx-auto mt-2 flex max-w-5xl items-center gap-2 text-sm text-amber-800 dark:text-amber-100">
             <AlertTriangle aria-hidden="true" className="size-4" />
             Sincronización interrumpida. El backend sigue controlando la hora límite.
           </p>
         )}
       </div>
       {estricto && (
-        <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-medium text-amber-900">
+        <p className="border-b border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-2 text-center text-xs font-medium text-amber-900 dark:text-amber-100">
           Modo estricto activado: si abandonas esta pestaña durante la rendición,
           tu evaluación será bloqueada hasta revisión del docente.
         </p>
@@ -251,3 +312,5 @@ export default function ControlTiempoRendicion({
     </>
   );
 }
+
+

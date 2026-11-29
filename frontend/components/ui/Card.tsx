@@ -16,16 +16,16 @@ const TONOS: Record<
         tile: 'bg-secondary text-brand',
     },
     blue: {
-        valor: 'text-blue-600',
-        icono: 'bg-blue-100 text-blue-600',
-        badge: 'border-blue-200 bg-blue-50 text-blue-700',
-        tile: 'bg-blue-100 text-blue-700',
+        valor: 'text-blue-600 dark:text-blue-400',
+        icono: 'bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-300',
+        badge: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-300',
+        tile: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
     },
     indigo: {
-        valor: 'text-sky-700',
-        icono: 'bg-sky-100 text-sky-700',
-        badge: 'border-sky-200 bg-sky-50 text-sky-700',
-        tile: 'bg-sky-100 text-sky-700',
+        valor: 'text-sky-700 dark:text-sky-300',
+        icono: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
+        badge: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-300',
+        tile: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300',
     },
     amber: {
         valor: 'text-warning',
@@ -40,10 +40,10 @@ const TONOS: Record<
         tile: 'bg-success-background text-success',
     },
     slate: {
-        valor: 'text-slate-600',
-        icono: 'bg-slate-100 text-slate-600',
-        badge: 'border-slate-200 bg-slate-50 text-slate-600',
-        tile: 'bg-slate-100 text-slate-700',
+        valor: 'text-slate-600 dark:text-slate-300',
+        icono: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+        badge: 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300',
+        tile: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
     },
 };
 
@@ -129,3 +129,5 @@ export function Badge({ tono, children, className }: BadgeProps) {
 export function clasesTile(tono: Tono): string {
     return TONOS[tono].tile;
 }
+
+

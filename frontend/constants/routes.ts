@@ -68,13 +68,18 @@ export const ROUTES = {
         inicio: '/estudiante',
         invitaciones: '/estudiante/invitaciones',
         paralelos: '/estudiante/paralelos',
+        paraleloDetalle: (id: number | string) =>
+            `/estudiante/paralelos/${id}`,
         evaluaciones: '/estudiante/evaluaciones',
         instruccionesEvaluacion: (id: number) =>
             `/estudiante/evaluaciones/${id}/instrucciones`,
         rendicionEvaluacion: (id: number) =>
             `/estudiante/evaluaciones/${id}/rendicion`,
         resultados: '/estudiante/resultados',
+        resultadoDetalle: (id: number | string) =>
+            `/estudiante/resultados/${id}`,
         historial: '/estudiante/historial',
+        perfil: '/estudiante/perfil',
     },
 } as const;
 
@@ -98,6 +103,8 @@ export interface TopbarItem {
     subtitulo?: string;
     /** Texto intermedio del breadcrumb: SafeTest > Docente > {seccion} > {label} */
     seccion?: string;
+    /** Si se indica, `seccion` es un enlace (ej. volver a «Mis paralelos»). */
+    seccionHref?: string;
     /** Reemplaza el último texto del breadcrumb (por defecto, el label del ítem). */
     migaFinal?: string;
     acciones?: AccionTopbar[];
@@ -393,7 +400,6 @@ export const NAV_DOCENTE: NavSection[] = [
                 disponible: true,
                 badgeKey: 'evaluaciones',
                 topbar: {
-                    seccion: 'Evaluaciones',
                     titulo: 'Mis evaluaciones',
                     subtitulo: 'Gestión de todas tus evaluaciones',
                     acciones: [
@@ -541,21 +547,43 @@ export const NAV_ESTUDIANTE: NavSection[] = [
                 icono: Mail,
                 disponible: true,
                 topbar: {
-                    seccion: 'Invitaciones',
                     titulo: 'Mis invitaciones',
                     subtitulo: 'Consulta tus invitaciones a paralelos',
                 },
+                rutasExtra: [
+                    {
+                        patron: /^\/estudiante\/invitaciones\/\d+$/,
+                        topbar: {
+                            seccion: 'Invitaciones',
+                            seccionHref: ROUTES.estudiante.invitaciones,
+                            titulo: 'Detalle de invitación',
+                            subtitulo: 'Revisa los datos del paralelo',
+                            migaFinal: 'Detalle',
+                        },
+                    },
+                ],
             },
             {
                 label: 'Mis paralelos',
                 href: ROUTES.estudiante.paralelos,
                 icono: BookOpen,
-                disponible: false,
+                disponible: true,
                 topbar: {
-                    seccion: 'Paralelos',
                     titulo: 'Mis paralelos',
-                    subtitulo: 'Grupos académicos en los que participas',
+                    subtitulo: 'Materias y grupos académicos en los que estás inscrito',
                 },
+                rutasExtra: [
+                    {
+                        patron: /^\/estudiante\/paralelos\/\d+$/,
+                        topbar: {
+                            seccion: 'Mis paralelos',
+                            seccionHref: ROUTES.estudiante.paralelos,
+                            titulo: 'Detalle del paralelo',
+                            subtitulo: 'Datos del grupo y sus evaluaciones',
+                            migaFinal: 'Detalle',
+                        },
+                    },
+                ],
             },
             {
                 label: 'Mis evaluaciones',
@@ -572,6 +600,7 @@ export const NAV_ESTUDIANTE: NavSection[] = [
                         patron: /^\/estudiante\/evaluaciones\/\d+\/instrucciones$/,
                         topbar: {
                             seccion: 'Mis evaluaciones',
+                            seccionHref: ROUTES.estudiante.evaluaciones,
                             titulo: 'Instrucciones de la evaluación',
                             subtitulo: 'Lee con atención antes de comenzar',
                             migaFinal: 'Instrucciones',
@@ -581,6 +610,7 @@ export const NAV_ESTUDIANTE: NavSection[] = [
                         patron: /^\/estudiante\/evaluaciones\/\d+\/rendicion$/,
                         topbar: {
                             seccion: 'Mis evaluaciones',
+                            seccionHref: ROUTES.estudiante.evaluaciones,
                             titulo: 'Evaluación en curso',
                             subtitulo: 'Rendición activa',
                             migaFinal: 'Rendición',
@@ -593,12 +623,42 @@ export const NAV_ESTUDIANTE: NavSection[] = [
                 href: ROUTES.estudiante.resultados,
                 icono: TrendingUp,
                 disponible: true,
+                topbar: {
+                    titulo: 'Mis resultados',
+                    subtitulo: 'Solo se muestran resultados publicados por tus docentes',
+                },
+                rutasExtra: [
+                    {
+                        patron: /^\/estudiante\/resultados\/\d+$/,
+                        topbar: {
+                            seccion: 'Resultados',
+                            seccionHref: ROUTES.estudiante.resultados,
+                            titulo: 'Detalle del resultado',
+                            subtitulo: 'Calificación y retroalimentación publicadas',
+                            migaFinal: 'Detalle',
+                        },
+                    },
+                ],
             },
             {
                 label: 'Historial',
                 href: ROUTES.estudiante.historial,
                 icono: History,
-                disponible: false,
+                disponible: true,
+                topbar: {
+                    titulo: 'Historial de resultados',
+                    subtitulo: 'Todas tus evaluaciones registradas',
+                },
+            },
+            {
+                label: 'Mi perfil',
+                href: ROUTES.estudiante.perfil,
+                icono: User,
+                disponible: true,
+                topbar: {
+                    titulo: 'Mi perfil',
+                    subtitulo: 'Tus datos y tu resumen académico',
+                },
             },
         ],
     },
@@ -642,3 +702,5 @@ export function obtenerTopbar(
 
     return extra?.topbar ?? item?.topbar;
 }
+
+

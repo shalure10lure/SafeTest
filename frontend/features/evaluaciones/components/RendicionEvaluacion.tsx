@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import Alerta from '@/components/ui/Alerta';
 import { Badge, Card } from '@/components/ui/Card';
+import { useToast } from '@/components/ui/ToastProvider';
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/constants/routes';
 
@@ -100,17 +102,15 @@ function EstadoCarga() {
 function EstadoError({
     error,
     recargar,
-    examenId,
 }: {
     error: string;
     recargar: () => Promise<void>;
-    examenId: number;
 }) {
     return (
         <main className="p-4 sm:p-6">
             <Card className="mx-auto max-w-2xl p-6 text-center">
                 <div
-                    className="mx-auto flex size-11 items-center justify-center rounded-full bg-amber-100 text-amber-700"
+                    className="mx-auto flex size-11 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300"
                     aria-hidden="true"
                 >
                     <ShieldCheck className="size-5" />
@@ -130,12 +130,10 @@ function EstadoError({
                         Reintentar
                     </Button>
                     <Link
-                        href={ROUTES.estudiante.instruccionesEvaluacion(
-                            examenId,
-                        )}
+                        href={ROUTES.estudiante.evaluaciones}
                         className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted"
                     >
-                        Volver a instrucciones
+                        Volver a mis evaluaciones
                     </Link>
                 </div>
             </Card>
@@ -143,7 +141,7 @@ function EstadoError({
     );
 }
 
-function EstadoVacio({ examenId }: { examenId: number }) {
+function EstadoVacio() {
     return (
         <main className="p-4 sm:p-6">
             <Card className="mx-auto max-w-2xl p-6 text-center">
@@ -154,10 +152,10 @@ function EstadoVacio({ examenId }: { examenId: number }) {
                     No se encontraron preguntas asignadas a esta rendición.
                 </p>
                 <Link
-                    href={ROUTES.estudiante.instruccionesEvaluacion(examenId)}
+                    href={ROUTES.estudiante.evaluaciones}
                     className="mt-5 inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted"
                 >
-                    Volver a instrucciones
+                    Volver a mis evaluaciones
                 </Link>
             </Card>
         </main>
@@ -167,24 +165,64 @@ function EstadoVacio({ examenId }: { examenId: number }) {
 type EstadoGuardado = 'guardado' | 'guardando' | 'sin_guardar';
 
 function IndicadorGuardado({ estado }: { estado: EstadoGuardado }) {
+    // «Guardando…» solo se muestra si el guardado tarda más de ~1 s.
+    // Así, al escribir una respuesta larga el texto no cambia en cada letra.
+    const [mostrarGuardando, setMostrarGuardando] = useState(false);
+
+    useEffect(() => {
+        if (estado !== 'guardando') return;
+
+        const temporizador = setTimeout(() => setMostrarGuardando(true), 1000);
+
+        return () => {
+            clearTimeout(temporizador);
+            setMostrarGuardando(false);
+        };
+    }, [estado]);
+
+    // Mientras el guardado es rápido se sigue mostrando «guardadas».
+    const estadoVisible: EstadoGuardado =
+        estado === 'guardando' && !mostrarGuardando ? 'guardado' : estado;
+
     const texto =
-        estado === 'guardando'
+        estadoVisible === 'guardando'
             ? 'Guardando respuestas…'
-            : estado === 'sin_guardar'
+            : estadoVisible === 'sin_guardar'
               ? 'Hay respuestas sin guardar. Usa «Reintentar guardado».'
               : 'Todas tus respuestas están guardadas.';
     const color =
-        estado === 'sin_guardar'
-            ? 'text-red-700'
-            : estado === 'guardando'
+        estadoVisible === 'sin_guardar'
+            ? 'text-red-700 dark:text-red-400'
+            : estadoVisible === 'guardando'
               ? 'text-muted-foreground'
-              : 'text-emerald-700';
+              : 'text-emerald-700 dark:text-emerald-400';
 
     return (
-        <p role="status" aria-live="polite" className={`text-xs ${color}`}>
+        <p
+            role="status"
+            aria-live="polite"
+            className={`min-h-4 text-xs ${color}`}
+        >
             {texto}
         </p>
     );
+}
+
+// Normaliza un texto para compararlo (sin tildes, mayúsculas ni signos finales).
+function normalizarTexto(texto: string): string {
+    return texto
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .replace(/[\s.:;,?!¿¡]+$/g, '')
+        .trim();
+}
+
+// true si el inciso solo repite lo que ya dice el enunciado de la pregunta.
+function repiteEnunciado(enunciado: string, inciso: string | null): boolean {
+    if (!inciso) return false;
+    return normalizarTexto(enunciado) === normalizarTexto(inciso);
 }
 
 function CabeceraRendicion({
@@ -319,7 +357,7 @@ function ControlRespuestaInciso({
                                 <label
                                     key={opcion.nro_opcion}
                                     htmlFor={id}
-                                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card px-3 py-3 text-sm text-foreground transition-colors hover:border-blue-300 hover:bg-blue-50/40 has-[:checked]:border-blue-400 has-[:checked]:bg-blue-50"
+                                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-card px-3 py-3 text-sm text-foreground transition-colors hover:border-blue-300 hover:bg-blue-50/40 has-[:checked]:border-blue-400 has-[:checked]:bg-blue-50 dark:hover:border-blue-700 dark:hover:bg-blue-950/30 dark:has-[:checked]:border-blue-500 dark:has-[:checked]:bg-blue-950/60"
                                 >
                                     <span
                                         aria-hidden="true"
@@ -353,7 +391,7 @@ function ControlRespuestaInciso({
                         })}
                     </fieldset>
                 ) : (
-                    <p className="text-sm text-amber-700" role="status">
+                    <p className="text-sm text-amber-700 dark:text-amber-300" role="status">
                         Este inciso no tiene opciones disponibles.
                     </p>
                 )
@@ -394,7 +432,7 @@ function ControlRespuestaInciso({
                     />
                 </label>
             ) : (
-                <p className="text-sm text-amber-700" role="status">
+                <p className="text-sm text-amber-700 dark:text-amber-300" role="status">
                     Este tipo de respuesta no está disponible.
                 </p>
             )}
@@ -405,20 +443,20 @@ function ControlRespuestaInciso({
                 </p>
             ) : error ? (
                 <div className="flex flex-wrap items-center gap-3">
-                    <p role="alert" className="text-xs text-red-700">
+                    <p role="alert" className="text-xs text-red-700 dark:text-red-300">
                         No se pudo guardar la respuesta: {error}
                     </p>
                     <Button
                         type="button"
                         variant="outline"
                         onClick={reintentar}
-                        className="min-h-8 border-red-200 px-2.5 text-xs text-red-700 hover:bg-red-50"
+                        className="min-h-8 border-red-200 dark:border-red-800 px-2.5 text-xs text-red-700 dark:text-red-300 hover:bg-red-50"
                     >
                         Reintentar guardado
                     </Button>
                 </div>
             ) : guardada ? (
-                <p role="status" className="text-xs text-emerald-700">
+                <p role="status" className="text-xs text-emerald-700 dark:text-emerald-300">
                     Respuesta guardada.
                 </p>
             ) : null}
@@ -555,12 +593,9 @@ function ControlProcedimientoInciso({
         });
     };
 
+    // Sin modelos permitidos no hay nada que mostrar: se omite el aviso.
     if (modelos.length === 0 && !procedimiento) {
-        return (
-            <p className="text-sm text-muted-foreground" role="status">
-                No hay modelos permitidos para este inciso.
-            </p>
-        );
+        return null;
     }
 
     if (!modeloSeleccionado && procedimiento) {
@@ -779,7 +814,7 @@ function ControlProcedimientoInciso({
                                             className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                                         />
                                         {!numeroValido && (
-                                            <span className="block text-xs text-red-700">
+                                            <span className="block text-xs text-red-700 dark:text-red-300">
                                                 Introduce un valor numérico
                                                 válido para {nombreVariable}.
                                             </span>
@@ -832,7 +867,7 @@ function ControlProcedimientoInciso({
                     </p>
                 ) : error ? (
                     <div className="flex flex-wrap items-center gap-3">
-                        <p role="alert" className="text-xs text-red-700">
+                        <p role="alert" className="text-xs text-red-700 dark:text-red-300">
                             No se pudo guardar el procedimiento: {error}
                         </p>
                         <Button
@@ -840,7 +875,7 @@ function ControlProcedimientoInciso({
                             variant="outline"
                             onClick={guardarProcedimientoActual}
                             disabled={!puedeGuardar}
-                            className="min-h-8 border-red-200 px-2.5 text-xs text-red-700 hover:bg-red-50"
+                            className="min-h-8 border-red-200 dark:border-red-800 px-2.5 text-xs text-red-700 dark:text-red-300 hover:bg-red-50"
                         >
                             Reintentar procedimiento
                         </Button>
@@ -848,7 +883,7 @@ function ControlProcedimientoInciso({
                 ) : guardadoLocal ||
                   (procedimientoGuardado &&
                       procedimientoDelModelo !== undefined) ? (
-                    <p role="status" className="text-xs text-emerald-700">
+                    <p role="status" className="text-xs text-emerald-700 dark:text-emerald-300">
                         Procedimiento guardado.
                     </p>
                 ) : null}
@@ -945,7 +980,11 @@ function PreguntaActiva({
                                         Inciso {inciso.letra}
                                     </h2>
                                 )}
-                                {inciso.enunciado_inciso && (
+                                {inciso.enunciado_inciso &&
+                                    !repiteEnunciado(
+                                        pregunta.enunciado,
+                                        inciso.enunciado_inciso,
+                                    ) && (
                                     <p className="break-words whitespace-pre-wrap text-sm leading-6 text-foreground">
                                         {inciso.enunciado_inciso}
                                     </p>
@@ -1053,9 +1092,9 @@ function NavegadorPreguntas({
                                 className={[
                                     'flex min-h-11 min-w-0 items-center justify-center rounded-lg border text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                                     actual
-                                        ? 'border-blue-600 bg-primary text-white ring-2 ring-blue-200'
+                                        ? 'border-blue-600 bg-primary text-white ring-2 ring-blue-200 dark:text-primary-foreground dark:ring-blue-800'
                                         : respondida
-                                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                                          ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-100 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
                                           : 'border-border bg-background text-foreground hover:bg-muted',
                                 ].join(' ')}
                             >
@@ -1085,13 +1124,13 @@ function NavegadorPreguntas({
             >
                 <p className="flex justify-between text-muted-foreground">
                     Respondidas
-                    <span className="font-semibold text-emerald-700">
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-300">
                         {respondidas}/{preguntas.length}
                     </span>
                 </p>
                 <p className="flex justify-between text-muted-foreground">
                     Pendientes
-                    <span className="font-semibold text-amber-700">
+                    <span className="font-semibold text-amber-700 dark:text-amber-300">
                         {pendientes}
                     </span>
                 </p>
@@ -1103,11 +1142,17 @@ function NavegadorPreguntas({
 function DialogoFinalizacion({
     finalizando,
     error,
+    sinResponder,
+    irAPregunta,
     onCancelar,
     onConfirmar,
 }: {
     finalizando: boolean;
     error: string;
+    // Números (1, 2, 3…) de las preguntas que aún no tienen respuesta.
+    sinResponder: number[];
+    // Cierra el diálogo y lleva al estudiante a esa pregunta (número 1-based).
+    irAPregunta: (numero: number) => void;
     onCancelar: () => void;
     onConfirmar: () => void;
 }) {
@@ -1123,7 +1168,7 @@ function DialogoFinalizacion({
                 <div className="flex items-start gap-3">
                     <span
                         aria-hidden="true"
-                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300"
                     >
                         <CheckCircle2 className="size-5" />
                     </span>
@@ -1144,10 +1189,45 @@ function DialogoFinalizacion({
                     </div>
                 </div>
 
+                {/* Aviso: preguntas sin responder (o confirmación de que no falta ninguna). */}
+                {sinResponder.length > 0 ? (
+                    <Alerta
+                        tono="aviso"
+                        titulo={
+                            sinResponder.length === 1
+                                ? 'Te falta responder 1 pregunta'
+                                : `Te faltan ${sinResponder.length} preguntas por responder`
+                        }
+                        className="mt-4"
+                    >
+                        <p>
+                            Si entregas ahora, quedarán sin respuesta y no
+                            podrás completarlas después.
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                            {sinResponder.map((numero) => (
+                                <button
+                                    key={numero}
+                                    type="button"
+                                    onClick={() => irAPregunta(numero)}
+                                    disabled={finalizando}
+                                    className="rounded-md border border-amber-300 dark:border-amber-800 bg-card px-2 py-1 text-xs font-medium text-amber-900 dark:text-amber-100 hover:bg-amber-100 disabled:opacity-50"
+                                >
+                                    Ir a la pregunta {numero}
+                                </button>
+                            ))}
+                        </div>
+                    </Alerta>
+                ) : (
+                    <p className="mt-4 text-sm text-emerald-700 dark:text-emerald-300">
+                        Respondiste todas las preguntas.
+                    </p>
+                )}
+
                 {error && (
                     <p
                         role="alert"
-                        className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
+                        className="mt-4 rounded-lg bg-red-50 dark:bg-red-950/40 px-3 py-2 text-sm text-red-700 dark:text-red-300"
                     >
                         {error}
                     </p>
@@ -1197,6 +1277,8 @@ export default function RendicionEvaluacion({
         esperarGuardadosPendientes,
     } = usePreguntasRendicion(examenId);
     const router = useRouter();
+    // Avisos flotantes (los mismos que usa el docente).
+    const toast = useToast();
     const [indiceActual, setIndiceActual] = useState(0);
     const [respuestasBorrador, setRespuestasBorrador] = useState<
         Record<string, RespuestaRendicion>
@@ -1251,14 +1333,26 @@ export default function RendicionEvaluacion({
     if (cargando) return <EstadoCarga />;
     if (error) {
         return (
-            <EstadoError
-                error={error}
-                recargar={recargar}
-                examenId={examenId}
-            />
+            <EstadoError error={error} recargar={recargar} />
         );
     }
-    if (preguntas.length === 0) return <EstadoVacio examenId={examenId} />;
+    if (preguntas.length === 0) return <EstadoVacio />;
+
+    // Aviso flotante cuando una respuesta no llegó al servidor.
+    // El proveedor evita mostrar el mismo aviso repetido.
+    const avisarErrorGuardado = () =>
+        toast.error(
+            'No se pudo guardar tu respuesta',
+            'Revisa tu conexión y usa «Reintentar guardado» antes de entregar.',
+        );
+
+    // Números de las preguntas que todavía no están respondidas.
+    const preguntasSinResponder = preguntas
+        .map((pregunta, indice) => ({ pregunta, numero: indice + 1 }))
+        .filter(
+            ({ pregunta }) => pregunta.estado_respuesta !== 'respondida',
+        )
+        .map(({ numero }) => numero);
 
     const cambiarRespuesta = (
         preguntaId: number,
@@ -1284,6 +1378,7 @@ export default function RendicionEvaluacion({
         }));
         void guardarRespuesta(preguntaId, letra, respuesta)
             .then((resultado) => {
+                if (resultado === null) avisarErrorGuardado();
                 if (!montado.current) return;
                 setEstadosRespuestaLocal((actuales) => ({
                     ...actuales,
@@ -1301,6 +1396,7 @@ export default function RendicionEvaluacion({
                 }));
             })
             .catch(() => {
+                avisarErrorGuardado();
                 if (!montado.current) return;
                 setEstadosRespuestaLocal((actuales) => ({
                     ...actuales,
@@ -1351,6 +1447,7 @@ export default function RendicionEvaluacion({
                 letra,
                 procedimiento,
             );
+            if (resultado === null) avisarErrorGuardado();
             if (montado.current) {
                 setEstadosProcedimientoLocal((actuales) => ({
                     ...actuales,
@@ -1372,6 +1469,7 @@ export default function RendicionEvaluacion({
             }
             return resultado;
         } catch {
+            avisarErrorGuardado();
             if (montado.current) {
                 setEstadosProcedimientoLocal((actuales) => ({
                     ...actuales,
@@ -1418,17 +1516,37 @@ export default function RendicionEvaluacion({
                 return;
             }
 
-            await evaluacionesService.finalizarRendicion(examenId);
+            const entrega =
+                await evaluacionesService.finalizarRendicion(examenId);
+
+            // Aviso de entrega: confirma que se envió y qué pasa después.
+            toast.exito(
+                'Evaluación entregada',
+                [
+                    preguntasSinResponder.length > 0
+                        ? `La entregaste con ${preguntasSinResponder.length} pregunta${preguntasSinResponder.length === 1 ? '' : 's'} sin responder.`
+                        : 'Respondiste todas las preguntas.',
+                    entrega?.estado === 'corregida'
+                        ? 'Se corrigió automáticamente; verás tu nota cuando el docente publique los resultados.'
+                        : 'Tu docente la revisará y verás tu nota cuando publique los resultados.',
+                ].join(' '),
+            );
 
             // Solo se abandona la rendición cuando el backend confirmó.
             setConfirmandoFinalizacion(false);
             router.replace(ROUTES.estudiante.evaluaciones);
         } catch (errorFinalizar) {
+            const mensaje = mensajeDeError(
+                errorFinalizar,
+                'No se pudo finalizar la evaluación. Inténtalo nuevamente.',
+            );
+
+            // El backend marca el bloqueo de seguridad con un código técnico:
+            // se traduce a un mensaje que el estudiante entienda.
             setErrorFinalizacion(
-                mensajeDeError(
-                    errorFinalizar,
-                    'No se pudo finalizar la evaluación. Inténtalo nuevamente.',
-                ),
+                mensaje.includes('HU43_RENDICION_BLOQUEADA')
+                    ? 'Tu rendición está bloqueada por seguridad. Pide a tu docente que la desbloquee para poder entregar; tus respuestas guardadas se conservan.'
+                    : mensaje,
             );
         } finally {
             setFinalizando(false);
@@ -1492,19 +1610,30 @@ export default function RendicionEvaluacion({
                         >
                             {indiceSeguro + 1} de {preguntas.length}
                         </span>
-                        <Button
-                            type="button"
-                            disabled={indiceSeguro === preguntas.length - 1}
-                            onClick={() =>
-                                setIndiceActual((actual) =>
-                                    Math.min(preguntas.length - 1, actual + 1),
-                                )
-                            }
-                            className="min-h-11 bg-emerald-700 text-white hover:bg-emerald-800"
-                        >
-                            Siguiente
-                            <ArrowRight aria-hidden="true" />
-                        </Button>
+                        {indiceSeguro === preguntas.length - 1 ? (
+                            // En la última pregunta se ofrece terminar la evaluación.
+                            <Button
+                                type="button"
+                                onClick={abrirConfirmacion}
+                                className="min-h-11 bg-brand-dark text-white hover:bg-brand-dark/90"
+                            >
+                                Finalizar
+                                <CheckCircle2 aria-hidden="true" />
+                            </Button>
+                        ) : (
+                            <Button
+                                type="button"
+                                onClick={() =>
+                                    setIndiceActual((actual) =>
+                                        Math.min(preguntas.length - 1, actual + 1),
+                                    )
+                                }
+                                className="min-h-11 bg-emerald-700 text-white hover:bg-emerald-800"
+                            >
+                                Siguiente
+                                <ArrowRight aria-hidden="true" />
+                            </Button>
+                        )}
                     </div>
                 </section>
 
@@ -1522,6 +1651,15 @@ export default function RendicionEvaluacion({
                             Revisa tus respuestas antes de finalizar: después no
                             podrás modificarlas.
                         </p>
+                        {preguntasSinResponder.length > 0 && (
+                            <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+                                Aún tienes {preguntasSinResponder.length}{' '}
+                                {preguntasSinResponder.length === 1
+                                    ? 'pregunta sin responder'
+                                    : 'preguntas sin responder'}
+                                .
+                            </p>
+                        )}
                         <Button
                             type="button"
                             onClick={abrirConfirmacion}
@@ -1531,15 +1669,6 @@ export default function RendicionEvaluacion({
                             Finalizar evaluación
                         </Button>
                     </Card>
-                    <Link
-                        href={ROUTES.estudiante.instruccionesEvaluacion(
-                            examenId,
-                        )}
-                        className="inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                        <ArrowLeft className="size-4" aria-hidden="true" />
-                        Volver a instrucciones
-                    </Link>
                 </aside>
             </div>
 
@@ -1547,6 +1676,12 @@ export default function RendicionEvaluacion({
                 <DialogoFinalizacion
                     finalizando={finalizando}
                     error={errorFinalizacion}
+                    sinResponder={preguntasSinResponder}
+                    irAPregunta={(numero) => {
+                        // Cierra el diálogo y salta a la pregunta indicada.
+                        setConfirmandoFinalizacion(false);
+                        setIndiceActual(numero - 1);
+                    }}
                     onCancelar={cancelarFinalizacion}
                     onConfirmar={() => void confirmarFinalizacion()}
                 />
@@ -1554,3 +1689,5 @@ export default function RendicionEvaluacion({
         </main>
     );
 }
+
+

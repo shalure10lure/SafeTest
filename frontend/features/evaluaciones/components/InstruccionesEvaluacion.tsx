@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/Card';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/constants/routes';
 import { useInstruccionesEvaluacion } from '../hooks/useInstruccionesEvaluacion';
@@ -33,6 +34,14 @@ const FORMATO_FECHA_HORA = new Intl.DateTimeFormat('es-BO', {
     timeZone: 'America/La_Paz',
 });
 
+// Solo la hora (HH:mm) en la zona horaria de Bolivia.
+const HORA_CORTA = new Intl.DateTimeFormat('es-BO', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'America/La_Paz',
+});
+
 function fechaVisible(fecha: string | null): string {
     if (!fecha) return 'No disponible';
 
@@ -47,7 +56,7 @@ function PanelCarga() {
         <main
             aria-busy="true"
             aria-label="Cargando instrucciones"
-            className="@container mx-auto w-full min-w-0 max-w-3xl space-y-4 p-3 sm:p-6"
+            className="@container mx-auto w-full min-w-0 max-w-5xl space-y-4 p-3 sm:p-6"
         >
             <p role="status" className="text-sm text-muted-foreground">
                 Cargando las instrucciones de la evaluación...
@@ -68,17 +77,17 @@ function PanelError({
     recargar: () => Promise<void>;
 }) {
     return (
-        <main className="@container mx-auto w-full min-w-0 max-w-3xl space-y-4 p-3 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-5xl space-y-4 p-3 sm:p-6">
             <section
                 role="alert"
-                className="rounded-xl border border-amber-200 bg-amber-50 p-5"
+                className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-5"
             >
-                <h1 className="text-base font-semibold text-amber-950">
+                <h1 className="text-base font-semibold text-amber-950 dark:text-amber-100">
                     {noDisponible
                         ? 'Instrucciones no disponibles'
                         : 'No se pudieron cargar las instrucciones'}
                 </h1>
-                <p className="mt-2 text-sm text-amber-900">
+                <p className="mt-2 text-sm text-amber-900 dark:text-amber-100">
                     {noDisponible
                         ? 'No es posible acceder a estas instrucciones. La evaluación podría no estar asignada a tu cuenta o estar fuera de su periodo de disponibilidad.'
                         : error}
@@ -115,7 +124,7 @@ function ResumenEvaluacion({
             <section className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
                 <div className="flex items-start gap-3">
                     <span
-                        className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300"
                         aria-hidden="true"
                     >
                         <BookOpenText className="size-5" />
@@ -225,6 +234,8 @@ export default function InstruccionesEvaluacion({
     const [paraleloId, setParaleloId] = useState<number | null>(null);
     const [errorNavegacion, setErrorNavegacion] = useState('');
      const [comprendeRestricciones, setComprendeRestricciones] = useState(false);
+    // Modal que avisa que al iniciar empieza la cuenta regresiva.
+    const [confirmandoInicio, setConfirmandoInicio] = useState(false);
 
     if (cargando) return <PanelCarga />;
 
@@ -247,6 +258,8 @@ export default function InstruccionesEvaluacion({
           : null;
 
     const continuarEvaluacion = async () => {
+        // Se cierra el modal antes de iniciar (el botón queda en «Iniciando...»).
+        setConfirmandoInicio(false);
         if (paraleloSeleccionado === null || iniciando ||
              (instrucciones.bloquear_primer_cambio_pestana && !comprendeRestricciones)) return;
 
@@ -268,18 +281,18 @@ export default function InstruccionesEvaluacion({
     };
 
     return (
-        <main className="@container mx-auto w-full min-w-0 max-w-3xl space-y-4 p-3 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-5xl space-y-4 p-3 sm:p-6">
             <ResumenEvaluacion instrucciones={instrucciones} />
 
-             <section className="rounded-xl border border-amber-200 bg-amber-50 p-5" aria-label="Condiciones de seguridad">
-                 <h2 className="text-sm font-semibold text-amber-950">Condiciones de seguridad</h2>
-                 <p className="mt-2 text-sm leading-6 text-amber-900">
+             <section className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-5" aria-label="Condiciones de seguridad">
+                 <h2 className="text-sm font-semibold text-amber-950 dark:text-amber-100">Condiciones de seguridad</h2>
+                 <p className="mt-2 text-sm leading-6 text-amber-900 dark:text-amber-100">
                      SafeTest puede detectar y registrar cambios de visibilidad de la pestaña
                      durante la rendición. No controla otras aplicaciones ni puede garantizar
                      que se detecten todos los cambios. Un evento puede ser accidental.
                  </p>
                  {instrucciones.bloquear_primer_cambio_pestana ? (
-                     <label className="mt-3 flex items-start gap-2 text-sm text-amber-950">
+                     <label className="mt-3 flex items-start gap-2 text-sm text-amber-950 dark:text-amber-100">
                          <input type="checkbox" checked={comprendeRestricciones}
                              onChange={(e) => setComprendeRestricciones(e.target.checked)}
                              className="mt-1 size-4 shrink-0 accent-amber-800" />
@@ -287,25 +300,25 @@ export default function InstruccionesEvaluacion({
                              rendición hasta que el docente la revise y desbloquee.</span>
                      </label>
                  ) : (
-                     <p className="mt-2 text-xs text-amber-900">No hay bloqueo automático configurado para esta evaluación.</p>
+                     <p className="mt-2 text-xs text-amber-900 dark:text-amber-100">No hay bloqueo automático configurado para esta evaluación.</p>
                  )}
              </section>
 
-            <section className="flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 @min-[650px]:flex-row @min-[650px]:items-center @min-[650px]:justify-between sm:p-5">
+            <section className="flex flex-col gap-3 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-4 @min-[650px]:flex-row @min-[650px]:items-center @min-[650px]:justify-between sm:p-5">
                 <div>
-                    <h2 className="text-sm font-semibold text-blue-950">
+                    <h2 className="text-sm font-semibold text-blue-950 dark:text-blue-100">
                         {rendicion
                             ? 'Tu intento está activo'
                             : '¿Listo para comenzar?'}
                     </h2>
-                    <p className="mt-1 text-sm text-blue-800">
+                    <p className="mt-1 text-sm text-blue-800 dark:text-blue-100">
                         {rendicion
                             ? `Se fijaron ${rendicion.preguntas.length} preguntas para este intento.`
                             : 'Al iniciar, se guardará tu intento y se mantendrán las preguntas asignadas.'}
                     </p>
                 </div>
                 {instrucciones.paralelos_rendicion.length > 0 && (
-                    <label className="text-sm text-blue-950">
+                    <label className="text-sm text-blue-950 dark:text-blue-100">
                         Paralelo de la rendición
                         <select
                             value={paraleloSeleccionado ?? ''}
@@ -317,7 +330,7 @@ export default function InstruccionesEvaluacion({
                                 )
                             }
                             disabled={iniciando || Boolean(rendicion)}
-                            className="mt-1 block min-h-11 w-full rounded-md border border-blue-300 bg-card px-2 text-sm"
+                            className="mt-1 block min-h-11 w-full rounded-md border border-blue-300 dark:border-blue-800 bg-card px-2 text-sm"
                         >
                             <option value="" disabled>
                                 Selecciona un paralelo
@@ -343,7 +356,12 @@ export default function InstruccionesEvaluacion({
                         instrucciones.paralelos_rendicion.length === 0 ||
                          (instrucciones.bloquear_primer_cambio_pestana && !comprendeRestricciones)
                     }
-                    onClick={() => void continuarEvaluacion()}
+                    onClick={() =>
+                        // Un intento ya iniciado se retoma sin modal.
+                        rendicion
+                            ? void continuarEvaluacion()
+                            : setConfirmandoInicio(true)
+                    }
                     className="min-h-11 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                     {iniciando
@@ -354,18 +372,18 @@ export default function InstruccionesEvaluacion({
                 </Button>
             </section>
             {instrucciones.paralelos_rendicion.length === 0 && (
-                <p role="alert" className="text-sm text-amber-800">
+                <p role="alert" className="text-sm text-amber-800 dark:text-amber-100">
                     No hay un paralelo asociado disponible para registrar el
                     intento.
                 </p>
             )}
             {errorInicio && (
-                <p role="alert" className="text-sm text-amber-800">
+                <p role="alert" className="text-sm text-amber-800 dark:text-amber-100">
                     {errorInicio}
                 </p>
             )}
             {errorNavegacion && (
-                <p role="alert" className="text-sm text-amber-800">
+                <p role="alert" className="text-sm text-amber-800 dark:text-amber-100">
                     {errorNavegacion}
                 </p>
             )}
@@ -373,13 +391,13 @@ export default function InstruccionesEvaluacion({
                 <p
                     role="status"
                     aria-live="polite"
-                    className="text-sm text-blue-800"
+                    className="text-sm text-blue-800 dark:text-blue-100"
                 >
                     Iniciando o recuperando tu evaluación...
                 </p>
             )}
             {rendicion && (
-                <p role="status" className="text-sm text-emerald-800">
+                <p role="status" className="text-sm text-emerald-800 dark:text-emerald-100">
                     {rendicion.recuperada
                         ? 'Se recuperó tu intento activo.'
                         : 'La evaluación se inició correctamente.'}
@@ -393,6 +411,32 @@ export default function InstruccionesEvaluacion({
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 Volver a mis evaluaciones
             </Link>
+
+            <ConfirmDialog
+                abierto={confirmandoInicio}
+                titulo="¿Iniciar la evaluación ahora?"
+                textoConfirmar="Sí, iniciar"
+                textoCancelar="Todavía no"
+                procesando={iniciando}
+                onCancelar={() => setConfirmandoInicio(false)}
+                onConfirmar={() => void continuarEvaluacion()}
+            >
+                <p>
+                    Al iniciar comenzará la{' '}
+                    <strong className="text-foreground">
+                        cuenta regresiva de tu tiempo
+                    </strong>{' '}
+                    y no se detiene aunque salgas de la página.
+                </p>
+                <p>
+                    {instrucciones.duracion_min === null
+                        ? 'Tendrás el tiempo que indique el docente.'
+                        : `Tendrás ${instrucciones.duracion_min} minutos desde que inicies`}
+                    {instrucciones.disponible_hasta
+                        ? `, o hasta las ${HORA_CORTA.format(new Date(instrucciones.disponible_hasta))} si la ventana de la evaluación cierra antes.`
+                        : '.'}
+                </p>
+            </ConfirmDialog>
         </main>
     );
 }
@@ -408,3 +452,5 @@ function esRendicionValida(
         rendicion.preguntas.length > 0
     );
 }
+
+

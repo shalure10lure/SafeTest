@@ -190,11 +190,9 @@ describe('RendicionEvaluacion', () => {
                 name: 'Enunciado de la segunda pregunta',
             }),
         ).toBeTruthy();
-        expect(
-            screen
-                .getByRole('button', { name: 'Siguiente' })
-                .hasAttribute('disabled'),
-        ).toBe(true);
+        // En la última pregunta ya no hay «Siguiente»: se ofrece «Finalizar».
+        expect(screen.queryByRole('button', { name: 'Siguiente' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Finalizar' })).toBeTruthy();
 
         fireEvent.click(
             screen.getByRole('button', { name: 'Pregunta 1, pendiente' }),
@@ -861,7 +859,7 @@ describe('RendicionEvaluacion', () => {
         ).toBeNull();
     });
 
-    it('muestra cuando un inciso no tiene modelos permitidos', () => {
+    it('no muestra ningún mensaje cuando un inciso no tiene modelos permitidos', () => {
         mockUsePreguntasRendicion.mockReturnValue(
             crearEstado({ preguntas: [preguntaConModelos([])] }),
         );
@@ -869,8 +867,8 @@ describe('RendicionEvaluacion', () => {
         render(<RendicionEvaluacion examenId={12} />);
 
         expect(
-            screen.getByText('No hay modelos permitidos para este inciso.'),
-        ).toBeTruthy();
+            screen.queryByText('No hay modelos permitidos para este inciso.'),
+        ).toBeNull();
     });
 
     it('muestra el error HU-23 sin presentarlo como error de respuesta HU-22', async () => {
@@ -1072,7 +1070,7 @@ describe('RendicionEvaluacion', () => {
         agregar.mockRestore();
     });
 
-    it('avisa antes de cerrar la pestaña mientras hay un guardado en curso', () => {
+    it('avisa antes de cerrar la pestaña mientras hay un guardado en curso', async () => {
         const guardarRespuesta = vi.fn(() => new Promise<null>(() => {}));
         mockUsePreguntasRendicion.mockReturnValue(
             crearEstado({ guardarRespuesta }),
@@ -1083,7 +1081,14 @@ describe('RendicionEvaluacion', () => {
         const { unmount } = render(<RendicionEvaluacion examenId={12} />);
         fireEvent.click(screen.getByRole('radio', { name: 'Alternativa uno' }));
 
-        expect(screen.getByText('Guardando respuestas…')).toBeTruthy();
+        // «Guardando…» aparece solo si el guardado tarda (evita parpadeos).
+        expect(
+            await screen.findByText(
+                'Guardando respuestas…',
+                {},
+                { timeout: 2500 },
+            ),
+        ).toBeTruthy();
         expect(
             agregar.mock.calls.some(([tipo]) => tipo === 'beforeunload'),
         ).toBe(true);
@@ -1217,9 +1222,9 @@ describe('RendicionEvaluacion', () => {
         ).toBeTruthy();
         expect(
             screen
-                .getByRole('link', { name: 'Volver a instrucciones' })
+                .getByRole('link', { name: 'Volver a mis evaluaciones' })
                 .getAttribute('href'),
-        ).toBe('/estudiante/evaluaciones/12/instrucciones');
+        ).toBe('/estudiante/evaluaciones');
     });
 
     it('pide confirmación y cancelar mantiene al estudiante en la evaluación', () => {
@@ -1400,5 +1405,31 @@ describe('RendicionEvaluacion', () => {
                 '/estudiante/evaluaciones',
             ),
         );
+    });
+
+    it('no repite el enunciado del inciso cuando es igual al de la pregunta', () => {
+        const base = preguntaConModelos([]);
+        mockUsePreguntasRendicion.mockReturnValue(
+            crearEstado({
+                preguntas: [
+                    {
+                        ...base,
+                        enunciado: 'Defina qué es una magnitud escalar.',
+                        incisos: [
+                            {
+                                ...base.incisos[0],
+                                enunciado_inciso:
+                                    'defina que es una magnitud escalar',
+                            },
+                        ],
+                    },
+                ],
+            }),
+        );
+
+        render(<RendicionEvaluacion examenId={12} />);
+
+        // Solo aparece una vez (en el título grande).
+        expect(screen.getAllByText(/magnitud escalar/i)).toHaveLength(1);
     });
 });

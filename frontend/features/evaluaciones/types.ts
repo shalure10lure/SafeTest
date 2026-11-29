@@ -143,6 +143,24 @@ export interface RendicionFinalizadaEstudiante {
     fecha_envio: string | null;
 }
 
+/** Estado de la rendición tal como lo informa el backend. */
+export type EstadoRendicionEstudiante =
+    | 'en_curso'
+    | 'enviada'
+    | 'corregida'
+    | string;
+
+/**
+ * Resumen de la rendición del estudiante para una evaluación
+ * (GET /examenes/estudiante/rendiciones). Solo existe si ya la inició.
+ */
+export interface RendicionResumenEstudiante {
+    examen_id: number;
+    estado: EstadoRendicionEstudiante;
+    bloqueada_seguridad: boolean;
+    fecha_envio: string | null;
+}
+
 export interface Evaluacion {
     examen_id: number;
     titulo: string | null;
@@ -518,3 +536,5 @@ export interface ResumenSeguridadDocente {
     bloquear_primer_cambio_pestana?: boolean;
     rendiciones: RendicionSeguridadDocente[];
 }
+
+

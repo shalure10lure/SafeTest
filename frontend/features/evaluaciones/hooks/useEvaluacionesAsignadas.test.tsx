@@ -6,12 +6,20 @@ import type { EvaluacionAsignada } from '../types';
 
 const mocks = vi.hoisted(() => ({
     getAsignadasEstudiante: vi.fn(),
+    getRendicionesEstudiante: vi.fn(),
+    listarResultados: vi.fn(),
 }));
 
 vi.mock('../services/evaluaciones.service', () => ({
     evaluacionesService: {
         getAsignadasEstudiante: mocks.getAsignadasEstudiante,
+        getRendicionesEstudiante: mocks.getRendicionesEstudiante,
     },
+}));
+
+// Evita llamadas reales a la red: los estados extra se simulan.
+vi.mock('@/features/resultados-estudiante/resultados.service', () => ({
+    resultadosEstudianteService: { listar: mocks.listarResultados },
 }));
 
 function crearEvaluacion(
@@ -45,6 +53,10 @@ function crearSolicitudPendiente<T>() {
 beforeEach(() => {
     mocks.getAsignadasEstudiante.mockReset();
     mocks.getAsignadasEstudiante.mockResolvedValue([]);
+    mocks.getRendicionesEstudiante.mockReset();
+    mocks.getRendicionesEstudiante.mockResolvedValue([]);
+    mocks.listarResultados.mockReset();
+    mocks.listarResultados.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -170,5 +182,29 @@ describe('useEvaluacionesAsignadas', () => {
         });
 
         expect(mocks.getAsignadasEstudiante).toHaveBeenCalledTimes(1);
+    });
+
+    it('combina rendiciones y resultados por evaluación sin bloquear la lista', async () => {
+        mocks.getAsignadasEstudiante.mockResolvedValue([crearEvaluacion()]);
+        mocks.getRendicionesEstudiante.mockResolvedValue([
+            { examen_id: 12, estado: 'enviada', bloqueada_seguridad: false, fecha_envio: null },
+        ]);
+
+        const { result } = renderHook(() => useEvaluacionesAsignadas());
+
+        await waitFor(() => expect(result.current.cargandoEstados).toBe(false));
+        expect(result.current.rendiciones[12].estado).toBe('enviada');
+        expect(result.current.datosIncompletos).toBe(false);
+    });
+
+    it('marca datos incompletos si fallan los estados extra pero conserva la lista', async () => {
+        mocks.getAsignadasEstudiante.mockResolvedValue([crearEvaluacion()]);
+        mocks.getRendicionesEstudiante.mockRejectedValue(new Error('fallo'));
+
+        const { result } = renderHook(() => useEvaluacionesAsignadas());
+
+        await waitFor(() => expect(result.current.datosIncompletos).toBe(true));
+        expect(result.current.evaluaciones).toHaveLength(1);
+        expect(result.current.error).toBe('');
     });
 });

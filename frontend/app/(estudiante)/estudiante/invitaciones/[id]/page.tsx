@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -8,7 +7,6 @@ import axios from "axios";
 import {
   ArrowLeft,
   CheckCircle2,
-  Mail,
   X,
 } from "lucide-react";
 
@@ -18,6 +16,20 @@ import {
   estudianteInvitacionesService,
   type InvitacionEstudiante,
 } from "@/features/invitacion/services/estudiante-invitaciones.service";
+
+// Fecha corta (ej. 02 sep 2026) en la zona horaria de Bolivia.
+const FORMATO_FECHA = new Intl.DateTimeFormat("es-BO", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "America/La_Paz",
+});
+
+// Botones: el principal es verde (como en el resto del panel) y el secundario lleva borde.
+const BOTON_PRINCIPAL =
+  "inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-700 px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const BOTON_SECUNDARIO =
+  "inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 function obtenerError(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -122,12 +134,12 @@ export default function DetalleInvitacionPage() {
   if (error && !invitacion) {
     return (
       <main className="space-y-4 p-6">
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="text-red-600 dark:text-red-400">
           {error}
         </p>
         <Link
           href="/estudiante/invitaciones"
-          className="font-medium text-blue-600"
+          className="font-medium text-blue-600 dark:text-blue-400"
         >
           Volver a invitaciones
         </Link>
@@ -141,10 +153,10 @@ export default function DetalleInvitacionPage() {
     return (
       <main className="flex min-h-[70vh] items-center justify-center p-6">
         <div className="max-w-md text-center">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/40">
             <CheckCircle2
               size={40}
-              className="text-emerald-600"
+              className="text-emerald-600 dark:text-emerald-400"
             />
           </div>
 
@@ -163,10 +175,10 @@ export default function DetalleInvitacionPage() {
 
           <div className="mt-7 flex flex-col gap-3">
             <Link
-              href="/estudiante"
-              className="rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary/90"
+              href="/estudiante/paralelos"
+              className={`${BOTON_PRINCIPAL} w-full`}
             >
-              Ir a mi panel
+              Ir a mis paralelos
             </Link>
 
             <Link
@@ -182,111 +194,124 @@ export default function DetalleInvitacionPage() {
   }
 
   const pendiente = invitacion.estado === "pendiente";
+  const aceptadaYa = invitacion.estado === "aceptada";
+  // Letra del avatar: inicial de la materia.
+  const inicial = (invitacion.paralelo.materia ?? "I").trim().charAt(0).toUpperCase();
 
   return (
-    <main className="@container mx-auto w-full min-w-0 max-w-7xl min-h-full space-y-5 p-3 sm:p-6">
+    <main className="@container mx-auto w-full min-w-0 max-w-[1600px] min-h-full space-y-5 p-3 sm:p-6">
       <Link
         href="/estudiante/invitaciones"
-        className="inline-flex items-center gap-2 text-sm font-medium text-blue-700"
+        className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <ArrowLeft size={16} />
+        <ArrowLeft size={16} aria-hidden="true" />
         Volver a invitaciones
       </Link>
 
-      <section className="w-full min-w-0 max-w-2xl rounded-xl border border-border bg-card p-4 sm:p-6 shadow-sm">
+      <section className="w-full min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6">
+        {/* Encabezado: avatar, materia, estado y fecha de recepción. */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="rounded-lg bg-emerald-50 p-3 text-emerald-700">
-            <Mail size={23} />
-          </div>
-
-          <h1 className="text-xl font-semibold text-foreground">
-            {invitacion.paralelo.materia ?? "Invitación"}
-          </h1>
-
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            pendiente
-              ? "bg-amber-50 text-amber-700"
-              : invitacion.estado === "aceptada"
-                ? "bg-emerald-50 text-emerald-700"
-                : "bg-muted text-muted-foreground"
-          }`}>
-            {pendiente
-              ? "Pendiente"
-              : invitacion.estado === "aceptada"
-                ? "Aceptada"
-                : "Vencida"}
+          <span
+            aria-hidden="true"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-lg font-bold text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
+          >
+            {inicial}
           </span>
-        </div>
 
-        <div className="mt-5 grid gap-4 @min-[480px]:grid-cols-2">
-          <div>
-            <p className="text-xs uppercase text-muted-foreground">
-              Materia
-            </p>
-            <p className="mt-1 font-medium text-foreground">
-              {invitacion.paralelo.materia ?? "—"}
-            </p>
-          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="break-words text-xl font-semibold text-foreground">
+                {invitacion.paralelo.materia ?? "Invitación"}
+              </h1>
 
-          <div>
-            <p className="text-xs uppercase text-muted-foreground">
-              Paralelo
-            </p>
-            <p className="mt-1 font-medium text-foreground">
-              {invitacion.paralelo.nombre}
-            </p>
-          </div>
+              <span className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${
+                pendiente
+                  ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                  : aceptadaYa
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                    : "border-border bg-muted text-muted-foreground"
+              }`}>
+                {pendiente ? "Pendiente" : aceptadaYa ? "Aceptada" : "Vencida"}
+              </span>
+            </div>
 
-          <div>
-            <p className="text-xs uppercase text-muted-foreground">
-              Docente
-            </p>
-            <p className="mt-1 font-medium text-foreground">
-              {invitacion.paralelo.docente ?? "—"}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs uppercase text-muted-foreground">
-              Periodo
-            </p>
-            <p className="mt-1 font-medium text-foreground">
-              {invitacion.paralelo.periodo ?? "—"}
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Recibida el {FORMATO_FECHA.format(new Date(invitacion.fecha_creacion))}
             </p>
           </div>
         </div>
 
+        {/* Datos del paralelo, con la barra lateral del diseño. */}
+        <dl className="mt-6 grid gap-4 @min-[480px]:grid-cols-2 @min-[900px]:grid-cols-4">
+          {[
+            ["Materia", invitacion.paralelo.materia],
+            ["Paralelo", invitacion.paralelo.nombre],
+            ["Docente", invitacion.paralelo.docente],
+            ["Periodo", invitacion.paralelo.periodo],
+          ].map(([etiqueta, valor]) => (
+            <div
+              key={etiqueta}
+              className="min-w-0 border-l-2 border-emerald-200 pl-3 dark:border-emerald-800"
+            >
+              <dt className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                {etiqueta}
+              </dt>
+              <dd className="mt-1 break-words text-sm font-semibold text-foreground">
+                {valor ?? "—"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        {/* Mensaje según el estado de la invitación. */}
         {pendiente && (
-          <p className="mt-7 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800">
+          <p className="mt-6 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
             Has sido invitado a formar parte de este paralelo.
+          </p>
+        )}
+        {aceptadaYa && (
+          <p className="mt-6 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
+            Ya formas parte del {invitacion.paralelo.nombre}.
+          </p>
+        )}
+        {!pendiente && !aceptadaYa && (
+          <p className="mt-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+            Esta invitación venció el {FORMATO_FECHA.format(new Date(invitacion.fecha_expiracion))}. Pide una nueva a tu docente.
           </p>
         )}
 
         {error && (
           <p
             role="alert"
-            className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+            className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"
           >
             {error}
           </p>
         )}
 
-        <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end border-t border-border pt-5">
-          <Link
-            href="/estudiante/invitaciones"
-            className="rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-foreground"
-          >
-            Ahora no
-          </Link>
-
-          {pendiente && (
-            <button
-              type="button"
-              onClick={() => setConfirmar(true)}
-              className="rounded-lg bg-primary min-h-11 px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-            >
-              Aceptar invitación
-            </button>
+        {/* Acciones: cambian según el estado. */}
+        <div className="mt-6 flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
+          {pendiente ? (
+            <>
+              <Link href="/estudiante/invitaciones" className={BOTON_SECUNDARIO}>
+                Ahora no
+              </Link>
+              <button
+                type="button"
+                onClick={() => setConfirmar(true)}
+                className={BOTON_PRINCIPAL}
+              >
+                Aceptar invitación
+              </button>
+            </>
+          ) : aceptadaYa ? (
+            <Link href="/estudiante/paralelos" className={BOTON_PRINCIPAL}>
+              Ir a mis paralelos
+            </Link>
+          ) : (
+            <Link href="/estudiante/invitaciones" className={BOTON_SECUNDARIO}>
+              Volver a invitaciones
+            </Link>
           )}
         </div>
       </section>
@@ -347,7 +372,7 @@ export default function DetalleInvitacionPage() {
                 type="button"
                 onClick={aceptar}
                 disabled={aceptando}
-                className="rounded-lg bg-primary min-h-11 px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
               >
                 {aceptando ? "Aceptando..." : "Aceptar"}
               </button>
@@ -358,3 +383,5 @@ export default function DetalleInvitacionPage() {
     </main>
   );
 }
+
+

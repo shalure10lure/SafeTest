@@ -100,6 +100,8 @@ describe('InstruccionesEvaluacion', () => {
         fireEvent.click(
             screen.getByRole('button', { name: 'Iniciar evaluación' }),
         );
+        // El modal avisa que empieza la cuenta regresiva: se confirma.
+        fireEvent.click(screen.getByRole('button', { name: 'Sí, iniciar' }));
 
         await waitFor(() =>
             expect(mocks.iniciarORecuperar).toHaveBeenCalledWith(12, 7),
@@ -125,6 +127,8 @@ describe('InstruccionesEvaluacion', () => {
         fireEvent.click(
             screen.getByRole('button', { name: 'Iniciar evaluación' }),
         );
+        // El modal avisa que empieza la cuenta regresiva: se confirma.
+        fireEvent.click(screen.getByRole('button', { name: 'Sí, iniciar' }));
 
         expect((await screen.findByRole('alert')).textContent).toContain(
             'El servidor no confirmó una rendición activa válida.',
@@ -188,5 +192,21 @@ describe('InstruccionesEvaluacion', () => {
         expect(
             screen.getByText(/podría no estar asignada a tu cuenta/),
         ).toBeTruthy();
+    });
+
+    it('pide confirmación antes de iniciar y avisa que empieza el tiempo', () => {
+        render(<InstruccionesEvaluacion examenId={12} />);
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Iniciar evaluación' }),
+        );
+
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        expect(screen.getByText(/cuenta regresiva de tu tiempo/)).toBeTruthy();
+        // Mientras no se confirme, no se crea el intento.
+        expect(mocks.iniciarORecuperar).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Todavía no' }));
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 });

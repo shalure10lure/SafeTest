@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -73,7 +72,7 @@ export default function MisInvitacionesPage() {
   }
 
   return (
-    <main className="@container mx-auto w-full min-w-0 max-w-7xl min-h-full space-y-5 p-3 sm:p-6">
+    <main className="@container mx-auto w-full min-w-0 max-w-[1600px] min-h-full space-y-5 p-3 sm:p-6">
       <div>
         <h1 className="text-2xl font-semibold text-foreground">
           Invitaciones
@@ -89,7 +88,7 @@ export default function MisInvitacionesPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800"
+          className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-5 text-sm text-amber-800 dark:text-amber-100"
         >
           <p className="font-semibold">
             No se pudo mostrar tu bandeja
@@ -119,7 +118,7 @@ export default function MisInvitacionesPage() {
                     <p className="mt-1 break-words text-sm font-medium text-foreground">{valor}</p>
                   </div>
                 ))}
-                <div><span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${invitacion.estado === 'pendiente' ? 'bg-amber-50 text-amber-700' : invitacion.estado === 'aceptada' ? 'bg-emerald-50 text-emerald-700' : 'bg-muted text-muted-foreground'}`}>
+                <div><span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${invitacion.estado === 'pendiente' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300' : invitacion.estado === 'aceptada' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-muted text-muted-foreground'}`}>
                   {invitacion.estado === 'pendiente' ? 'Pendiente' : invitacion.estado === 'aceptada' ? 'Aceptada' : 'Vencida'}
                 </span></div>
                 <Link href={`/estudiante/invitaciones/${invitacion.invitacion_id}`} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-3 py-2 text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">Ver invitación</Link>
@@ -147,3 +146,5 @@ export default function MisInvitacionesPage() {
     </main>
   );
 }
+
+

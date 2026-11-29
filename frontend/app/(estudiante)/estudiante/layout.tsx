@@ -1,10 +1,11 @@
-
 "use client";
 
 import type { ReactNode } from "react";
 
 import AppShell from "@/components/layout/AppShell";
+import ToggleTema, { useTemaEstudiante } from "@/components/ui/ToggleTema";
 import RoleGuard from "@/features/auth/components/RoleGuard";
+import NotificacionesEstudiante from "@/features/estudiante-panel/NotificacionesEstudiante";
 
 import {
   NAV_ESTUDIANTE,
@@ -20,6 +21,9 @@ export default function EstudianteLayout({
 }: {
   children: ReactNode;
 }) {
+  // Modo claro/oscuro del panel del estudiante.
+  const { oscuro, alternar } = useTemaEstudiante();
+
   return (
     <RoleGuard rolPermitido="estudiante">
       <AppShell
@@ -28,6 +32,9 @@ export default function EstudianteLayout({
         nombreRol="Estudiante"
         inicioHref={ROUTES.estudiante.inicio}
         subtituloInicio="Panel académico · SafeTest"
+        herramientas={<ToggleTema oscuro={oscuro} onAlternar={alternar} />}
+        campana={<NotificacionesEstudiante />}
+        perfilHref={ROUTES.estudiante.perfil}
       >
         {children}
       </AppShell>
