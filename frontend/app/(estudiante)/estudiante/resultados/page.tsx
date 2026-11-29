@@ -1,181 +1,205 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, LockKeyhole, MessageSquareText } from 'lucide-react';
-import type { DetalleResultadoEstudiante } from '@/features/resultados-estudiante/resultados.types';
-import { mensajeErrorResultado, resultadosEstudianteService } from '@/features/resultados-estudiante/resultados.service';
+import { Lock, RefreshCw, TrendingUp } from 'lucide-react';
 
-const formato = (valor: string | number) => Number(valor).toLocaleString('es-BO', { maximumFractionDigits: 2 });
+import Alerta from '@/components/ui/Alerta';
+import { Card } from '@/components/ui/Card';
+import { ROUTES } from '@/constants/routes';
+import {
+    claseColorNota,
+    formatoNumero,
+    porcentajeResultado,
+    promedioPublicados,
+} from '@/features/resultados-estudiante/resumen';
+import { useResultadosEstudiante } from '@/features/resultados-estudiante/useResultadosEstudiante';
 
-export default function DetalleResultadoPage() {
-  const { id } = useParams<{ id: string }>();
-  const examenId = Number(id);
-  const [detalle, setDetalle] = useState<DetalleResultadoEstudiante | null>(null);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+// Fecha corta en zona horaria de Bolivia.
+const FORMATO_FECHA = new Intl.DateTimeFormat('es-BO', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'America/La_Paz',
+});
 
-  useEffect(() => {
-    if (!Number.isSafeInteger(examenId) || examenId <= 0) {
-      setError('El identificador de la evaluación es inválido.');
-      setCargando(false);
-      return;
-    }
-    let activo = true;
-    resultadosEstudianteService.detalle(examenId)
-      .then((r) => { if (activo) setDetalle(r); })
-      .catch((e: unknown) => { if (activo) setError(mensajeErrorResultado(e)); })
-      .finally(() => { if (activo) setCargando(false); });
-    return () => { activo = false; };
-  }, [examenId]);
+/** Lista de resultados del estudiante: solo muestra notas ya publicadas. */
+export default function ResultadosEstudiantePage() {
+    const { resultados, cargando, error, recargar } = useResultadosEstudiante();
 
-  const porcentaje = useMemo(() => {
-    const valor = Number(detalle?.nota_final ?? NaN);
-    const max = Number(detalle?.puntaje_total ?? NaN);
-    return Number.isFinite(valor) && Number.isFinite(max) && max > 0
-      ? Math.min(100, Math.max(0, Math.round((valor / max) * 100))) : null;
-  }, [detalle]);
-  const comentarios = detalle?.preguntas.flatMap((pregunta) =>
-    pregunta.incisos.filter((i) => i.retroalimentacion?.trim()).map((i) => ({
-      clave: `${pregunta.pregunta_id}-${i.letra}`,
-      titulo: `P${pregunta.orden}${pregunta.incisos.length > 1 ? i.letra : ''}`,
-      comentario: i.retroalimentacion!,
-    })),
-  ) ?? [];
+    // Separa lo publicado de lo que el docente todavía está revisando.
+    const publicados = resultados.filter((r) => r.estado === 'publicado');
+    const enCorreccion = resultados.filter((r) => r.estado !== 'publicado');
+    const promedio = promedioPublicados(resultados);
 
-  return (
-    <main className="@container mx-auto w-full min-w-0 max-w-5xl space-y-5 p-3 text-foreground sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="mt-1 text-2xl font-bold">Detalle del resultado</h1>
-          {detalle?.titulo && <p className="mt-1 text-sm text-muted-foreground">{detalle.titulo}{detalle.materia ? ` — ${detalle.materia}` : ''}</p>}
-        </div>
-        <Link href="/estudiante/resultados" className="rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted">← Volver a resultados</Link>
-      </div>
-      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-      {cargando ? <p role="status" className="text-sm text-muted-foreground">Cargando resultado oficial…</p> : detalle && (
-        <>
-          <section className="flex flex-col items-start gap-4 @min-[580px]:flex-row @min-[580px]:items-center rounded-xl border border-border bg-card p-6">
-            <div className="flex size-28 shrink-0 flex-col items-center justify-center rounded-full border-[9px] border-emerald-500 bg-card">
-              <span className="text-2xl font-bold">{porcentaje === null ? '—' : porcentaje}</span>
-              <span className="text-xs text-muted-foreground">{porcentaje === null ? '' : '%'}</span>
-            </div>
-            <div className="grid w-full min-w-0 gap-4 @min-[580px]:grid-cols-3 @min-[580px]:flex-1">
-              <div><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Evaluación</p><p className="mt-1 font-semibold">{detalle.titulo ?? `#${detalle.examen_id}`}</p></div>
-              <div><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Materia</p><p className="mt-1 font-semibold">{detalle.materia ?? '—'}</p></div>
-              <div><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Calificación oficial</p><p className="mt-1 font-bold text-emerald-600">{formato(detalle.nota_final)}/{detalle.puntaje_total === null ? '—' : formato(detalle.puntaje_total)}</p></div>
-            </div>
-            <p className="w-full text-xs text-muted-foreground">{detalle.docente ? `Docente: ${detalle.docente} · ` : ''}Publicado el {new Date(detalle.fecha_publicacion).toLocaleString('es-BO')}</p>
-          </section>
-          <section className="rounded-xl border border-border bg-card p-5">
-            <div className="mb-4 flex items-center gap-2"><MessageSquareText className="text-blue-600" size={18}/><h2 className="font-bold">Retroalimentación del docente</h2></div>
-            {comentarios.length ? (
-              <div className="space-y-2">
-                {comentarios.map((c) => (
-                  <article key={c.clave} className="flex gap-3 rounded-lg border border-border bg-muted px-4 py-3 text-sm">
-                    <span className="shrink-0 font-bold text-blue-700">{c.titulo}</span>
-                    <p className="text-foreground">{c.comentario}</p>
-                  </article>
-                ))}
-              </div>
-            ) : <p className="rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">El docente no dejó comentarios en esta evaluación.</p>}
-          </section>
-          <section className="flex items-center gap-3 rounded-xl border border-border bg-muted p-5">
-            {detalle.respuestas_correctas_disponibles ? <CheckCircle2 size={22} className="text-emerald-600"/> : <LockKeyhole size={22} className="text-muted-foreground"/>}
-            <div>
-              <h2 className="font-semibold">Soluciones de referencia {detalle.respuestas_correctas_disponibles ? 'autorizadas' : '— contenido restringido'}</h2>
-              <p className="text-xs text-muted-foreground">{detalle.respuestas_correctas_disponibles
-                ? 'El docente autorizó las respuestas correctas. Puedes consultarlas aquí debajo.'
-                : 'Las respuestas correctas y soluciones solo serán visibles cuando tu docente las autorice.'}</p>
-            </div>
-          </section>
-          {detalle.respuestas_correctas_disponibles && (
-            <section className="rounded-xl border border-emerald-200 bg-card p-5">
-              <h2 className="text-lg font-bold text-emerald-800">Respuestas correctas y soluciones</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Soluciones autorizadas por el docente para esta evaluación.</p>
-              <div className="mt-4 space-y-4">
-                {detalle.preguntas.map((pregunta) => (
-                  <article key={pregunta.pregunta_id} className="rounded-lg border border-border p-4">
-                    <h3 className="font-semibold">Pregunta {pregunta.orden}: {pregunta.enunciado}</h3>
-                    {pregunta.explicacion && (
-                      <p className="mt-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">
-                        <strong>Explicación:</strong> {pregunta.explicacion}
-                      </p>
+    return (
+        <main className="@container mx-auto w-full min-w-0 max-w-7xl min-h-full space-y-5 p-3 sm:p-6">
+            {cargando ? (
+                <p role="status" className="text-sm text-muted-foreground">
+                    Cargando tus resultados...
+                </p>
+            ) : error ? (
+                <Alerta
+                    tono="error"
+                    titulo="No se pudieron cargar tus resultados"
+                    accion={
+                        <button
+                            type="button"
+                            onClick={() => void recargar()}
+                            className="inline-flex items-center gap-2 text-sm font-semibold text-red-900 underline underline-offset-2"
+                        >
+                            <RefreshCw className="size-4" aria-hidden="true" />
+                            Intentar de nuevo
+                        </button>
+                    }
+                >
+                    {error}
+                </Alerta>
+            ) : resultados.length === 0 ? (
+                <section className="rounded-xl border border-dashed border-input bg-card px-6 py-12 text-center">
+                    <TrendingUp
+                        className="mx-auto size-9 text-muted-foreground"
+                        aria-hidden="true"
+                    />
+                    <h2 className="mt-3 text-sm font-semibold text-foreground">
+                        Todavía no tienes resultados
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Cuando entregues una evaluación y tu docente publique la
+                        nota, aparecerá aquí.
+                    </p>
+                </section>
+            ) : (
+                <>
+                    {/* Resumen superior. */}
+                    <section
+                        aria-label="Resumen de resultados"
+                        className="grid gap-3 @min-[440px]:grid-cols-2 @min-[800px]:grid-cols-3"
+                    >
+                        <Card className="p-5">
+                            <p className="text-xs font-medium text-muted-foreground">
+                                Resultados publicados
+                            </p>
+                            <p className="mt-1 text-3xl font-semibold text-emerald-600">
+                                {publicados.length}
+                            </p>
+                        </Card>
+                        <Card className="p-5">
+                            <p className="text-xs font-medium text-muted-foreground">
+                                Promedio general
+                            </p>
+                            <p className="mt-1 text-3xl font-semibold text-blue-600">
+                                {promedio === null ? '—' : `${promedio}/100`}
+                            </p>
+                        </Card>
+                        <Card className="p-5">
+                            <p className="text-xs font-medium text-muted-foreground">
+                                En corrección (no publicados)
+                            </p>
+                            <p className="mt-1 text-3xl font-semibold text-amber-600">
+                                {enCorreccion.length}
+                            </p>
+                        </Card>
+                    </section>
+
+                    {/* Aviso: resultados que aún no se publican. */}
+                    {enCorreccion.length > 0 && (
+                        <Alerta
+                            tono="aviso"
+                            titulo={
+                                enCorreccion.length === 1
+                                    ? `Resultado no publicado · ${enCorreccion[0].titulo ?? 'Evaluación'}`
+                                    : `${enCorreccion.length} resultados no publicados`
+                            }
+                        >
+                            {enCorreccion.length === 1
+                                ? 'Tu docente aún está revisando esta evaluación. La calificación y la retroalimentación aparecerán aquí cuando se publiquen.'
+                                : `Tu docente aún está revisando: ${enCorreccion
+                                      .map((r) => r.titulo ?? 'Evaluación')
+                                      .join(', ')}. Las calificaciones aparecerán aquí cuando se publiquen.`}
+                        </Alerta>
                     )}
-                    <div className="mt-3 space-y-3">
-                      {pregunta.incisos.map((inciso) => {
-                        const solucion = inciso.respuesta_correcta;
-                        const tieneSolucion = !!solucion && (
-                          solucion.opciones_correctas.length > 0 ||
-                          solucion.valor_correcto !== null ||
-                          !!solucion.solucion_referencia
-                        );
-                        return (
-                          <div key={inciso.letra} className="rounded-lg bg-muted p-3 text-sm">
-                            <p className="font-semibold">Inciso {inciso.letra}: {inciso.enunciado_inciso}</p>
-                            {inciso.respuesta_estudiante && (
-                              <p className="mt-2 whitespace-pre-wrap text-muted-foreground">
-                                <strong>Tu respuesta:</strong> {inciso.respuesta_estudiante}
-                              </p>
-                            )}
-                            {solucion?.opciones_correctas.length ? (
-                              <p className="mt-2 text-emerald-800">
-                                <strong>{solucion.opciones_correctas.length > 1 ? 'Opciones correctas' : 'Opción correcta'}:</strong>{' '}
-                                {solucion.opciones_correctas.map((op) => `${op.nro_opcion}. ${op.texto_opcion}`).join(' · ')}
-                              </p>
-                            ) : null}
-                            {solucion?.valor_correcto !== null && solucion?.valor_correcto !== undefined && (
-                              <p className="mt-2 text-emerald-800">
-                                <strong>Valor correcto:</strong> {solucion.valor_correcto}
-                                {solucion.tolerancia !== null ? ` (tolerancia: ${solucion.tolerancia})` : ''}
-                              </p>
-                            )}
-                            {solucion?.solucion_referencia && (
-                              <p className="mt-2 whitespace-pre-wrap text-emerald-800">
-                                <strong>Solución de referencia / rúbrica:</strong> {solucion.solucion_referencia}
-                              </p>
-                            )}
-                            {!tieneSolucion && (
-                              <p className="mt-2 text-muted-foreground">No hay una solución de referencia registrada para este inciso.</p>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
-          <section className="rounded-xl border border-border bg-card p-5">
-            <h2 className="font-bold">Puntaje por pregunta</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Tus puntos oficiales y los comentarios disponibles.</p>
-            <div className="mt-5 divide-y divide-border">
-              {detalle.preguntas.map((pregunta) => {
-                const maximo = Number(pregunta.puntaje_max);
-                const obtenido = Number(pregunta.puntaje_obtenido);
-                const progreso = maximo > 0 ? Math.max(0, Math.min(100, obtenido / maximo * 100)) : 0;
-                return (
-                  <div key={pregunta.pregunta_id} className="space-y-2 py-4 first:pt-0">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="w-12 text-xs font-bold text-blue-700">P{pregunta.orden}</span>
-                      <span className="min-w-0 flex-1 break-words text-sm font-medium">{pregunta.enunciado}</span>
-                      <span className="text-sm font-bold">{formato(obtenido)} <span className="font-normal text-muted-foreground">/ {formato(maximo)}</span></span>
-                    </div>
-                    <div className="ml-0 h-2 overflow-hidden rounded-full bg-muted sm:ml-12"><div className={`h-full rounded-full ${progreso >= 60 ? 'bg-emerald-500' : 'bg-amber-500'}`} style={{ width: `${progreso}%` }}/></div>
-                    {pregunta.incisos.length > 1 && (
-                      <div className="mt-2 space-y-1 pl-0 sm:pl-12 text-xs text-muted-foreground">
-                        {pregunta.incisos.map((i) => <div key={i.letra}>Inciso {i.letra}: {formato(i.puntaje_obtenido)} / {formato(i.puntaje_max)} puntos (escala del banco)</div>)}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        </>
-      )}
-    </main>
-  );
+
+                    {/* Tabla de resultados. */}
+                    <Card className="overflow-x-auto">
+                        <table className="w-full min-w-[640px] text-left text-sm">
+                            <thead>
+                                <tr className="border-b border-border bg-muted text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                                    <th className="px-4 py-3">Evaluación</th>
+                                    <th className="px-4 py-3">Materia</th>
+                                    <th className="px-4 py-3">Fecha</th>
+                                    <th className="px-4 py-3">Calificación</th>
+                                    <th className="px-4 py-3">Estado</th>
+                                    <th className="px-4 py-3">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {resultados.map((resultado) => {
+                                    const publicado =
+                                        resultado.estado === 'publicado';
+
+                                    return (
+                                        <tr
+                                            key={resultado.examen_id}
+                                            className="border-b border-border last:border-0"
+                                        >
+                                            <td className="px-4 py-3 font-medium text-foreground">
+                                                {resultado.titulo ?? 'Evaluación'}
+                                            </td>
+                                            <td className="px-4 py-3 text-muted-foreground">
+                                                {resultado.materia ?? '—'}
+                                            </td>
+                                            <td className="px-4 py-3 text-muted-foreground">
+                                                {resultado.fecha_envio
+                                                    ? FORMATO_FECHA.format(
+                                                          new Date(resultado.fecha_envio),
+                                                      )
+                                                    : '—'}
+                                            </td>
+                                            <td
+                                                className={`px-4 py-3 font-semibold ${claseColorNota(
+                                                    porcentajeResultado(resultado),
+                                                )}`}
+                                            >
+                                                {publicado
+                                                    ? `${formatoNumero(resultado.nota_final)}/${formatoNumero(resultado.puntaje_total)}`
+                                                    : '—'}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {publicado ? (
+                                                    <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700">
+                                                        Publicada
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                                                        <Lock className="size-3" aria-hidden="true" />
+                                                        En corrección
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {publicado ? (
+                                                    <Link
+                                                        href={ROUTES.estudiante.resultadoDetalle(
+                                                            resultado.examen_id,
+                                                        )}
+                                                        className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-medium text-foreground hover:bg-muted"
+                                                    >
+                                                        Ver detalle
+                                                    </Link>
+                                                ) : (
+                                                    <span className="text-xs text-muted-foreground">
+                                                        Pendiente
+                                                    </span>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </Card>
+                </>
+            )}
+        </main>
+    );
 }

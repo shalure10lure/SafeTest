@@ -56,17 +56,41 @@ export default function DetalleResultadoPage() {
       {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
       {cargando ? <p role="status" className="text-sm text-muted-foreground">Cargando resultado oficial…</p> : detalle && (
         <>
-          <section className="flex flex-col items-start gap-4 @min-[580px]:flex-row @min-[580px]:items-center rounded-xl border border-border bg-card p-6">
+          {/* Encabezado: círculo con el porcentaje + datos (sin superposición). */}
+          <section className="grid gap-5 rounded-xl border border-border bg-card p-5 @min-[640px]:grid-cols-[7rem_minmax(0,1fr)] @min-[640px]:items-center sm:p-6">
             <div className="flex size-28 shrink-0 flex-col items-center justify-center rounded-full border-[9px] border-emerald-500 bg-card">
               <span className="text-2xl font-bold">{porcentaje === null ? '—' : porcentaje}</span>
               <span className="text-xs text-muted-foreground">{porcentaje === null ? '' : '%'}</span>
             </div>
-            <div className="grid w-full min-w-0 gap-4 @min-[580px]:grid-cols-3 @min-[580px]:flex-1">
-              <div><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Evaluación</p><p className="mt-1 font-semibold">{detalle.titulo ?? `#${detalle.examen_id}`}</p></div>
-              <div><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Materia</p><p className="mt-1 font-semibold">{detalle.materia ?? '—'}</p></div>
-              <div><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Calificación oficial</p><p className="mt-1 font-bold text-emerald-600">{formato(detalle.nota_final)}/{detalle.puntaje_total === null ? '—' : formato(detalle.puntaje_total)}</p></div>
+            <div className="min-w-0 space-y-4">
+              <dl className="grid gap-4 @min-[760px]:grid-cols-3">
+                <div className="min-w-0">
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Evaluación</dt>
+                  <dd className="mt-1 break-words font-semibold">{detalle.titulo ?? `#${detalle.examen_id}`}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Materia</dt>
+                  <dd className="mt-1 break-words font-semibold">{detalle.materia ?? '—'}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Calificación oficial</dt>
+                  <dd className="mt-1 font-bold text-emerald-600">{formato(detalle.nota_final)}/{detalle.puntaje_total === null ? '—' : formato(detalle.puntaje_total)}</dd>
+                </div>
+              </dl>
+              <p className="break-words text-xs text-muted-foreground">{detalle.docente ? `Docente: ${detalle.docente} · ` : ''}Publicado el {new Date(detalle.fecha_publicacion).toLocaleString('es-BO')}</p>
             </div>
-            <p className="w-full text-xs text-muted-foreground">{detalle.docente ? `Docente: ${detalle.docente} · ` : ''}Publicado el {new Date(detalle.fecha_publicacion).toLocaleString('es-BO')}</p>
+          </section>
+          {/* Puntaje por pregunta: siempre visible (no revela soluciones). */}
+          <section className="rounded-xl border border-border bg-card p-5">
+            <h2 className="font-bold">Puntaje por pregunta</h2>
+            <ul className="mt-3 divide-y divide-border">
+              {detalle.preguntas.map((pregunta) => (
+                <li key={pregunta.pregunta_id} className="flex items-start justify-between gap-4 py-2.5 text-sm">
+                  <span className="min-w-0 break-words text-muted-foreground"><strong className="text-foreground">P{pregunta.orden}.</strong> <span className="line-clamp-2">{pregunta.enunciado}</span></span>
+                  <span className="shrink-0 font-semibold">{formato(pregunta.puntaje_obtenido)}<span className="font-normal text-muted-foreground">/{formato(pregunta.puntaje_max)}</span></span>
+                </li>
+              ))}
+            </ul>
           </section>
           <section className="rounded-xl border border-border bg-card p-5">
             <div className="mb-4 flex items-center gap-2"><MessageSquareText className="text-blue-600" size={18}/><h2 className="font-bold">Retroalimentación del docente</h2></div>
@@ -179,3 +203,5 @@ export default function DetalleResultadoPage() {
     </main>
   );
 }
+
+

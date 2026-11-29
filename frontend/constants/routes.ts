@@ -68,12 +68,16 @@ export const ROUTES = {
         inicio: '/estudiante',
         invitaciones: '/estudiante/invitaciones',
         paralelos: '/estudiante/paralelos',
+        paraleloDetalle: (id: number | string) =>
+            `/estudiante/paralelos/${id}`,
         evaluaciones: '/estudiante/evaluaciones',
         instruccionesEvaluacion: (id: number) =>
             `/estudiante/evaluaciones/${id}/instrucciones`,
         rendicionEvaluacion: (id: number) =>
             `/estudiante/evaluaciones/${id}/rendicion`,
         resultados: '/estudiante/resultados',
+        resultadoDetalle: (id: number | string) =>
+            `/estudiante/resultados/${id}`,
         historial: '/estudiante/historial',
     },
 } as const;
@@ -550,12 +554,23 @@ export const NAV_ESTUDIANTE: NavSection[] = [
                 label: 'Mis paralelos',
                 href: ROUTES.estudiante.paralelos,
                 icono: BookOpen,
-                disponible: false,
+                disponible: true,
                 topbar: {
                     seccion: 'Paralelos',
                     titulo: 'Mis paralelos',
-                    subtitulo: 'Grupos académicos en los que participas',
+                    subtitulo: 'Materias y grupos académicos en los que estás inscrito',
                 },
+                rutasExtra: [
+                    {
+                        patron: /^\/estudiante\/paralelos\/\d+$/,
+                        topbar: {
+                            seccion: 'Mis paralelos',
+                            titulo: 'Detalle del paralelo',
+                            subtitulo: 'Datos del grupo y sus evaluaciones',
+                            migaFinal: 'Detalle',
+                        },
+                    },
+                ],
             },
             {
                 label: 'Mis evaluaciones',
@@ -593,12 +608,33 @@ export const NAV_ESTUDIANTE: NavSection[] = [
                 href: ROUTES.estudiante.resultados,
                 icono: TrendingUp,
                 disponible: true,
+                topbar: {
+                    seccion: 'Resultados',
+                    titulo: 'Mis resultados',
+                    subtitulo: 'Solo se muestran resultados publicados por tus docentes',
+                },
+                rutasExtra: [
+                    {
+                        patron: /^\/estudiante\/resultados\/\d+$/,
+                        topbar: {
+                            seccion: 'Resultados',
+                            titulo: 'Detalle del resultado',
+                            subtitulo: 'Calificación y retroalimentación publicadas',
+                            migaFinal: 'Detalle',
+                        },
+                    },
+                ],
             },
             {
                 label: 'Historial',
                 href: ROUTES.estudiante.historial,
                 icono: History,
-                disponible: false,
+                disponible: true,
+                topbar: {
+                    seccion: 'Historial',
+                    titulo: 'Historial de resultados',
+                    subtitulo: 'Todas tus evaluaciones registradas',
+                },
             },
         ],
     },
@@ -642,3 +678,5 @@ export function obtenerTopbar(
 
     return extra?.topbar ?? item?.topbar;
 }
+
+

@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import Alerta from '@/components/ui/Alerta';
 import { Badge, Card } from '@/components/ui/Card';
+import { useToast } from '@/components/ui/ToastProvider';
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/constants/routes';
 
@@ -1103,11 +1105,17 @@ function NavegadorPreguntas({
 function DialogoFinalizacion({
     finalizando,
     error,
+    sinResponder,
+    irAPregunta,
     onCancelar,
     onConfirmar,
 }: {
     finalizando: boolean;
     error: string;
+    // Números (1, 2, 3…) de las preguntas que aún no tienen respuesta.
+    sinResponder: number[];
+    // Cierra el diálogo y lleva al estudiante a esa pregunta (número 1-based).
+    irAPregunta: (numero: number) => void;
     onCancelar: () => void;
     onConfirmar: () => void;
 }) {
@@ -1143,6 +1151,41 @@ function DialogoFinalizacion({
                         </p>
                     </div>
                 </div>
+
+                {/* Aviso: preguntas sin responder (o confirmación de que no falta ninguna). */}
+                {sinResponder.length > 0 ? (
+                    <Alerta
+                        tono="aviso"
+                        titulo={
+                            sinResponder.length === 1
+                                ? 'Te falta responder 1 pregunta'
+                                : `Te faltan ${sinResponder.length} preguntas por responder`
+                        }
+                        className="mt-4"
+                    >
+                        <p>
+                            Si entregas ahora, quedarán sin respuesta y no
+                            podrás completarlas después.
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                            {sinResponder.map((numero) => (
+                                <button
+                                    key={numero}
+                                    type="button"
+                                    onClick={() => irAPregunta(numero)}
+                                    disabled={finalizando}
+                                    className="rounded-md border border-amber-300 bg-card px-2 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                                >
+                                    Ir a la pregunta {numero}
+                                </button>
+                            ))}
+                        </div>
+                    </Alerta>
+                ) : (
+                    <p className="mt-4 text-sm text-emerald-700">
+                        Respondiste todas las preguntas.
+                    </p>
+                )}
 
                 {error && (
                     <p
@@ -1197,6 +1240,8 @@ export default function RendicionEvaluacion({
         esperarGuardadosPendientes,
     } = usePreguntasRendicion(examenId);
     const router = useRouter();
+    // Avisos flotantes (los mismos que usa el docente).
+    const toast = useToast();
     const [indiceActual, setIndiceActual] = useState(0);
     const [respuestasBorrador, setRespuestasBorrador] = useState<
         Record<string, RespuestaRendicion>
@@ -1260,6 +1305,22 @@ export default function RendicionEvaluacion({
     }
     if (preguntas.length === 0) return <EstadoVacio examenId={examenId} />;
 
+    // Aviso flotante cuando una respuesta no llegó al servidor.
+    // El proveedor evita mostrar el mismo aviso repetido.
+    const avisarErrorGuardado = () =>
+        toast.error(
+            'No se pudo guardar tu respuesta',
+            'Revisa tu conexión y usa «Reintentar guardado» antes de entregar.',
+        );
+
+    // Números de las preguntas que todavía no están respondidas.
+    const preguntasSinResponder = preguntas
+        .map((pregunta, indice) => ({ pregunta, numero: indice + 1 }))
+        .filter(
+            ({ pregunta }) => pregunta.estado_respuesta !== 'respondida',
+        )
+        .map(({ numero }) => numero);
+
     const cambiarRespuesta = (
         preguntaId: number,
         letra: string,
@@ -1284,6 +1345,7 @@ export default function RendicionEvaluacion({
         }));
         void guardarRespuesta(preguntaId, letra, respuesta)
             .then((resultado) => {
+                if (resultado === null) avisarErrorGuardado();
                 if (!montado.current) return;
                 setEstadosRespuestaLocal((actuales) => ({
                     ...actuales,
@@ -1301,6 +1363,7 @@ export default function RendicionEvaluacion({
                 }));
             })
             .catch(() => {
+                avisarErrorGuardado();
                 if (!montado.current) return;
                 setEstadosRespuestaLocal((actuales) => ({
                     ...actuales,
@@ -1351,6 +1414,7 @@ export default function RendicionEvaluacion({
                 letra,
                 procedimiento,
             );
+            if (resultado === null) avisarErrorGuardado();
             if (montado.current) {
                 setEstadosProcedimientoLocal((actuales) => ({
                     ...actuales,
@@ -1372,6 +1436,7 @@ export default function RendicionEvaluacion({
             }
             return resultado;
         } catch {
+            avisarErrorGuardado();
             if (montado.current) {
                 setEstadosProcedimientoLocal((actuales) => ({
                     ...actuales,
@@ -1418,17 +1483,37 @@ export default function RendicionEvaluacion({
                 return;
             }
 
-            await evaluacionesService.finalizarRendicion(examenId);
+            const entrega =
+                await evaluacionesService.finalizarRendicion(examenId);
+
+            // Aviso de entrega: confirma que se envió y qué pasa después.
+            toast.exito(
+                'Evaluación entregada',
+                [
+                    preguntasSinResponder.length > 0
+                        ? `La entregaste con ${preguntasSinResponder.length} pregunta${preguntasSinResponder.length === 1 ? '' : 's'} sin responder.`
+                        : 'Respondiste todas las preguntas.',
+                    entrega?.estado === 'corregida'
+                        ? 'Se corrigió automáticamente; verás tu nota cuando el docente publique los resultados.'
+                        : 'Tu docente la revisará y verás tu nota cuando publique los resultados.',
+                ].join(' '),
+            );
 
             // Solo se abandona la rendición cuando el backend confirmó.
             setConfirmandoFinalizacion(false);
             router.replace(ROUTES.estudiante.evaluaciones);
         } catch (errorFinalizar) {
+            const mensaje = mensajeDeError(
+                errorFinalizar,
+                'No se pudo finalizar la evaluación. Inténtalo nuevamente.',
+            );
+
+            // El backend marca el bloqueo de seguridad con un código técnico:
+            // se traduce a un mensaje que el estudiante entienda.
             setErrorFinalizacion(
-                mensajeDeError(
-                    errorFinalizar,
-                    'No se pudo finalizar la evaluación. Inténtalo nuevamente.',
-                ),
+                mensaje.includes('HU43_RENDICION_BLOQUEADA')
+                    ? 'Tu rendición está bloqueada por seguridad. Pide a tu docente que la desbloquee para poder entregar; tus respuestas guardadas se conservan.'
+                    : mensaje,
             );
         } finally {
             setFinalizando(false);
@@ -1522,6 +1607,15 @@ export default function RendicionEvaluacion({
                             Revisa tus respuestas antes de finalizar: después no
                             podrás modificarlas.
                         </p>
+                        {preguntasSinResponder.length > 0 && (
+                            <p className="mt-2 text-xs font-medium text-amber-700">
+                                Aún tienes {preguntasSinResponder.length}{' '}
+                                {preguntasSinResponder.length === 1
+                                    ? 'pregunta sin responder'
+                                    : 'preguntas sin responder'}
+                                .
+                            </p>
+                        )}
                         <Button
                             type="button"
                             onClick={abrirConfirmacion}
@@ -1547,6 +1641,12 @@ export default function RendicionEvaluacion({
                 <DialogoFinalizacion
                     finalizando={finalizando}
                     error={errorFinalizacion}
+                    sinResponder={preguntasSinResponder}
+                    irAPregunta={(numero) => {
+                        // Cierra el diálogo y salta a la pregunta indicada.
+                        setConfirmandoFinalizacion(false);
+                        setIndiceActual(numero - 1);
+                    }}
                     onCancelar={cancelarFinalizacion}
                     onConfirmar={() => void confirmarFinalizacion()}
                 />
@@ -1554,3 +1654,5 @@ export default function RendicionEvaluacion({
         </main>
     );
 }
+
+
