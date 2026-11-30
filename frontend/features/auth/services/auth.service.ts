@@ -35,7 +35,18 @@ class AuthService extends BaseService {
       },
     );
   }
-
+  estadoGoogle(
+    accessToken: string,
+  ): Promise<{ vinculado: boolean }> {
+    return this.get<{ vinculado: boolean }>(
+      '/google/estado',
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    );
+  }
 
   login(datos: LoginDto): Promise<LoginResponse> {
     return this.post<LoginResponse, LoginDto>(

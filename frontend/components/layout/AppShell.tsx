@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 
 import Sidebar from '@/components/layout/Sidebar';
 import Topbar, { type Migaja } from '@/components/layout/Topbar';
+import LinkButton from '@/components/ui/LinkButton';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import {
     ROUTES,
@@ -67,6 +68,14 @@ export default function AppShell({
     const itemActivo = buscarItemActivo(pathname, navegacion, inicioHref);
     const esInicio = pathname === inicioHref;
     const topbar = obtenerTopbar(itemActivo, pathname);
+
+    // Solo estos módulos muestran el encabezado debajo de la barra superior.
+    const encabezadoEnContenido = Boolean(
+        esInicio ||
+        topbar?.titulo ||
+        topbar?.subtitulo ||
+        topbar?.acciones?.length
+    );
 
     const migas: Migaja[] = [
         { label: 'SafeTest' },
@@ -133,11 +142,17 @@ export default function AppShell({
             <div className="flex min-w-0 flex-1 flex-col">
                 <Topbar
                     migas={migas}
-                    titulo={esInicio ? `Bienvenido, ${primerNombre}` : topbar?.titulo}
-                    subtitulo={
-                        esInicio ? subtituloInicio : topbar?.subtitulo
+                    titulo={
+                        encabezadoEnContenido
+                            ? undefined
+                            : esInicio ? `Bienvenido, ${primerNombre}` : topbar?.titulo
                     }
-                    acciones={topbar?.acciones}
+                    subtitulo={
+                        encabezadoEnContenido
+                            ? undefined
+                            : esInicio ? subtituloInicio : topbar?.subtitulo
+                    }
+                    acciones={encabezadoEnContenido ? undefined : topbar?.acciones}
                     notificaciones={notificaciones}
                     herramientas={herramientas}
                     campana={campana}
@@ -145,7 +160,41 @@ export default function AppShell({
                 />
 
                 {/* Las páginas aportan su propio <main>. */}
-                <div className="flex-1 overflow-y-auto">{children}</div>
+                <div className="flex-1 overflow-y-auto">
+                    {encabezadoEnContenido && topbar?.titulo && (
+                        <div className="mx-auto w-full min-w-0 max-w-7xl px-3 pt-3 sm:px-6 sm:pt-6">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                <div className="min-w-0">
+                                    <h1 className="text-xl font-semibold text-foreground">
+                                        {topbar.titulo}
+                                    </h1>
+                                    {topbar.subtitulo && (
+                                        <p className="text-sm text-muted-foreground">
+                                            {topbar.subtitulo}
+                                        </p>
+                                    )}
+                                </div>
+                                {(topbar.acciones?.length ?? 0) > 0 && (
+                                    <div className="flex flex-wrap gap-2">
+                                        {topbar.acciones?.map((accion) => (
+                                            <LinkButton
+                                                key={accion.label}
+                                                href={accion.href}
+                                                variante={accion.variante}
+                                                icono={accion.icono}
+                                                disponible={accion.disponible}
+                                                className="min-h-11 w-full sm:w-auto"
+                                            >
+                                                {accion.label}
+                                            </LinkButton>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                    {children}
+                </div>
             </div>
         </div>
     );

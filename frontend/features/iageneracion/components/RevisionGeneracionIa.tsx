@@ -106,11 +106,11 @@ interface PropuestaCardProps {
     generacionId: number;
     propuesta: PropuestaGeneracionIa;
     guardando: boolean;
+    bloqueado: boolean;
     editando: boolean;
     onEditar: () => void;
     onCancelarEdicion: () => void;
     onGuardar: (dto: ActualizarPropuestaIaDto) => void;
-    onAceptar: () => void;
     onDescartar: () => void;
     onInsertar: () => void;
 }
@@ -119,14 +119,15 @@ function PropuestaCard({
     generacionId,
     propuesta,
     guardando,
+    bloqueado,
     editando,
     onEditar,
     onCancelarEdicion,
     onGuardar,
-    onAceptar,
     onDescartar,
     onInsertar,
 }: PropuestaCardProps) {
+    const yaInsertada = propuesta.pregunta_id !== null;
     const IconoEstado = ICONOS_ESTADO[propuesta.estado];
     const contenido = propuesta.contenido;
     const tipo: TipoRespuestaPregunta = propuesta.tipo_respuesta;
@@ -163,7 +164,7 @@ function PropuestaCard({
                 <Badge tono={TONOS_ESTADO[propuesta.estado]}>
                     <span className="inline-flex items-center gap-1">
                         <IconoEstado className="size-3.5" aria-hidden="true" />
-                        {ETIQUETAS_ESTADO[propuesta.estado]}
+                        {yaInsertada ? 'En el banco' : ETIQUETAS_ESTADO[propuesta.estado]}
                     </span>
                 </Badge>
             </div>
@@ -207,7 +208,7 @@ function PropuestaCard({
                         <button
                             type="button"
                             onClick={onInsertar}
-                            disabled={guardando}
+                            disabled={bloqueado}
                             className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {guardando ? (
@@ -238,7 +239,7 @@ function PropuestaCard({
                     <button
                         type="button"
                         onClick={onEditar}
-                        disabled={guardando}
+                        disabled={bloqueado}
                         className="min-h-11 rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
                     >
                         Editar
@@ -246,18 +247,18 @@ function PropuestaCard({
                     <button
                         type="button"
                         onClick={onDescartar}
-                        disabled={guardando}
+                        disabled={bloqueado}
                         className="min-h-11 rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
                     >
                         {guardando ? 'Procesando...' : 'Descartar'}
                     </button>
                     <button
                         type="button"
-                        onClick={onAceptar}
-                        disabled={guardando}
+                        onClick={onInsertar}
+                        disabled={bloqueado}
                         className="min-h-11 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                     >
-                        {guardando ? 'Procesando...' : 'Aceptar propuesta'}
+                        {guardando ? 'Insertando...' : 'Aceptar e insertar'}
                     </button>
                 </div>
             )}
@@ -281,17 +282,31 @@ export default function RevisionGeneracionIa({
     const [error, setError] = useState('');
     const [aviso, setAviso] = useState('');
     const [accion, setAccion] = useState<{
-        propuestaId: number;
-        tipo: 'editar' | 'aceptar' | 'descartar' | 'insertar';
+        propuestaId: number | null;
+        tipo: 'editar' | 'descartar' | 'insertar' | 'lote';
     } | null>(null);
     const [propuestaEditando, setPropuestaEditando] = useState<number | null>(
         null,
     );
     const [confirmacionPendiente, setConfirmacionPendiente] = useState<{
         propuesta: PropuestaGeneracionIa;
-        tipo: 'aceptar' | 'descartar' | 'insertar';
     } | null>(null);
-    const propuestaInsertandoRef = useRef<number | null>(null);
+    // Ref: impide dobles clics incluso antes del siguiente render de React.
+    const operacionEnCurso = useRef(false);
+    const [progreso, setProgreso] = useState({ procesadas: 0, total: 0 });
+    const [requiereActualizar, setRequiereActualizar] = useState(false);
+
+    const bloqueado = accion !== null || actualizando || requiereActualizar;
+    const propuestasDisponibles = (generacion?.propuestas ?? []).filter(
+        (p) => p.pregunta_id === null &&
+            (p.estado === 'pendiente' || p.estado === 'aceptada'),
+    );
+    const descartadas = generacion?.propuestas.filter(
+        (p) => p.estado === 'descartada',
+    ).length ?? 0;
+    const insertadas = generacion?.propuestas.filter(
+        (p) => p.pregunta_id !== null,
+    ).length ?? 0;
 
     const cargar = useCallback(
         async (inicial = false) => {
@@ -303,6 +318,8 @@ export default function RevisionGeneracionIa({
                 const detalle =
                     await iageneracionService.obtener(generacionId);
                 setGeneracion(detalle);
+                setRequiereActualizar(false);
+                return true;
             } catch (errorCarga) {
                 setError(
                     mensajeErrorGeneracionIa(
@@ -310,6 +327,8 @@ export default function RevisionGeneracionIa({
                         'No se pudo cargar la generación.',
                     ),
                 );
+                setRequiereActualizar(true);
+                return false;
             } finally {
                 setCargando(false);
                 setActualizando(false);
@@ -326,6 +345,7 @@ export default function RevisionGeneracionIa({
             .then((detalle) => {
                 if (!vigente) return;
                 setGeneracion(detalle);
+                setRequiereActualizar(false);
                 setError('');
             })
             .catch((errorCarga: unknown) => {
@@ -350,6 +370,8 @@ export default function RevisionGeneracionIa({
         propuestaId: number,
         dto: ActualizarPropuestaIaDto,
     ) {
+        if (operacionEnCurso.current || actualizando || requiereActualizar) return;
+        operacionEnCurso.current = true;
         setAccion({ propuestaId, tipo: 'editar' });
         setError('');
         setAviso('');
@@ -371,98 +393,128 @@ export default function RevisionGeneracionIa({
                 ),
             );
         } finally {
-            propuestaInsertandoRef.current = null;
+            operacionEnCurso.current = false;
             setAccion(null);
         }
     }
 
-    async function cambiarEstado(
-        propuesta: PropuestaGeneracionIa,
-        nuevoEstado: 'aceptar' | 'descartar',
-    ) {
-        const esAceptacion = nuevoEstado === 'aceptar';
+    async function descartar(propuesta: PropuestaGeneracionIa) {
+        if (operacionEnCurso.current || actualizando || requiereActualizar ||
+            propuesta.estado !== 'pendiente') return;
 
-        setAccion({ propuestaId: propuesta.propuesta_id, tipo: nuevoEstado });
+        operacionEnCurso.current = true;
+        setAccion({ propuestaId: propuesta.propuesta_id, tipo: 'descartar' });
         setError('');
         setAviso('');
 
         try {
-            if (esAceptacion) {
-                await iageneracionService.aceptarPropuesta(
-                    generacionId,
-                    propuesta.propuesta_id,
-                );
-                setAviso(
-                    'Propuesta aceptada. Aún no está en el banco: usa «Insertar en el banco» para guardarla definitivamente.',
-                );
-            } else {
-                await iageneracionService.descartarPropuesta(
-                    generacionId,
-                    propuesta.propuesta_id,
-                );
-                setAviso('Propuesta descartada sin modificar el banco.');
+            await iageneracionService.descartarPropuesta(
+                generacionId, propuesta.propuesta_id,
+            );
+            actualizarEstadoLocal(propuesta.propuesta_id, 'descartada', null);
+            setAviso('Propuesta descartada sin modificar el banco.');
+            await cargar();
+        } catch (errorAccion) {
+            const sincronizada = await cargar();
+            setError(mensajeErrorGeneracionIa(
+                errorAccion, 'No se pudo descartar la propuesta.',
+            ) + (sincronizada ? '' : ' Actualiza la generación antes de continuar.'));
+        } finally {
+            operacionEnCurso.current = false;
+            setAccion(null);
+        }
+    }
+
+    function actualizarEstadoLocal(
+        propuestaId: number,
+        estado: EstadoPropuestaIa,
+        preguntaId: number | null,
+    ) {
+        setGeneracion((actual) => actual ? {
+            ...actual,
+            propuestas: actual.propuestas.map((item) =>
+                item.propuesta_id === propuestaId
+                    ? { ...item, estado, pregunta_id: preguntaId }
+                    : item,
+            ),
+        } : actual);
+    }
+
+    // El mismo flujo sirve para una tarjeta y para el botón masivo.
+    async function aceptarEInsertar(
+        propuestas: PropuestaGeneracionIa[],
+        masiva: boolean,
+    ) {
+        if (operacionEnCurso.current || actualizando || requiereActualizar ||
+            propuestaEditando !== null) return;
+
+        const disponibles = propuestas.filter((p) => p.pregunta_id === null &&
+            (p.estado === 'pendiente' || p.estado === 'aceptada'));
+        if (disponibles.length === 0) return;
+
+        operacionEnCurso.current = true;
+        setAccion({
+            propuestaId: masiva ? null : disponibles[0].propuesta_id,
+            tipo: masiva ? 'lote' : 'insertar',
+        });
+        setProgreso({ procesadas: 0, total: disponibles.length });
+        setError('');
+        setAviso('');
+        let guardadas = 0;
+        let ultimoId: number | null = null;
+        const fallidas: number[] = [];
+        let errorIndividual = '';
+
+        try {
+            // Secuencial: una propuesta debe aceptarse antes de insertarse.
+            for (const [indice, propuesta] of disponibles.entries()) {
+                let etapa: 'aceptar' | 'insertar' = 'aceptar';
+                try {
+                    if (propuesta.estado === 'pendiente') {
+                        await iageneracionService.aceptarPropuesta(
+                            generacionId, propuesta.propuesta_id,
+                        );
+                        actualizarEstadoLocal(propuesta.propuesta_id, 'aceptada', null);
+                    }
+                    etapa = 'insertar';
+                    const resultado = await iageneracionService.insertarPropuesta(
+                        generacionId, propuesta.propuesta_id,
+                    );
+                    actualizarEstadoLocal(
+                        propuesta.propuesta_id, 'aceptada', resultado.pregunta_id,
+                    );
+                    guardadas++;
+                    ultimoId = resultado.pregunta_id;
+                } catch (errorAccion) {
+                    fallidas.push(propuesta.propuesta_id);
+                    errorIndividual = mensajeErrorGeneracionIa(
+                        errorAccion,
+                        etapa === 'aceptar'
+                            ? 'No se pudo aceptar la propuesta.'
+                            : 'No se pudo insertar la propuesta en el banco.',
+                    );
+                } finally {
+                    setProgreso({ procesadas: indice + 1, total: disponibles.length });
+                }
             }
 
-            await cargar();
-        } catch (errorAccion) {
-            setError(
-                mensajeErrorGeneracionIa(
-                    errorAccion,
-                    `No se pudo ${esAceptacion ? 'aceptar' : 'descartar'} la propuesta.`,
-                ),
-            );
+            // Una única recarga al finalizar, incluso si alguna petición falla.
+            const sincronizada = await cargar();
+            if (guardadas > 0) {
+                setAviso(masiva
+                    ? `${guardadas} de ${disponibles.length} preguntas confirmadas en el banco.`
+                    : `Pregunta insertada en el banco con ID ${ultimoId}.`);
+            }
+            if (fallidas.length > 0) {
+                const mensaje = masiva
+                    ? `No se pudo confirmar ${fallidas.length} de ${disponibles.length} preguntas (propuestas: ${fallidas.map((id) => `#${id}`).join(', ')}). ${errorIndividual}`
+                    : errorIndividual;
+                setError(mensaje + (sincronizada
+                    ? ' Puedes reintentar las que sigan disponibles.'
+                    : ' Actualiza la generación antes de continuar.'));
+            }
         } finally {
-            setAccion(null);
-        }
-    }
-
-    async function insertar(propuesta: PropuestaGeneracionIa) {
-        if (
-            propuesta.estado !== 'aceptada' ||
-            propuesta.pregunta_id !== null ||
-            propuestaInsertandoRef.current === propuesta.propuesta_id
-        ) {
-            return;
-        }
-
-
-        propuestaInsertandoRef.current = propuesta.propuesta_id;
-        setAccion({ propuestaId: propuesta.propuesta_id, tipo: 'insertar' });
-        setError('');
-        setAviso('');
-
-        try {
-            const resultado = await iageneracionService.insertarPropuesta(
-                generacionId,
-                propuesta.propuesta_id,
-            );
-            setAviso(
-                `Pregunta insertada en el banco con ID ${resultado.pregunta_id}.`,
-            );
-            setGeneracion((actual) =>
-                actual
-                    ? {
-                          ...actual,
-                          propuestas: actual.propuestas.map((item) =>
-                              item.propuesta_id === resultado.propuesta_id
-                                  ? {
-                                        ...item,
-                                        pregunta_id: resultado.pregunta_id,
-                                    }
-                                  : item,
-                          ),
-                      }
-                    : actual,
-            );
-            await cargar();
-        } catch (errorAccion) {
-            setError(
-                mensajeErrorGeneracionIa(
-                    errorAccion,
-                    'No se pudo insertar la propuesta en el banco.',
-                ),
-            );
-        } finally {
+            operacionEnCurso.current = false;
             setAccion(null);
         }
     }
@@ -526,7 +578,7 @@ export default function RevisionGeneracionIa({
                     <button
                         type="button"
                         onClick={() => void cargar()}
-                        disabled={actualizando}
+                        disabled={actualizando || accion !== null || propuestaEditando !== null}
                         className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
                     >
                         <RefreshCw
@@ -590,29 +642,36 @@ export default function RevisionGeneracionIa({
                 </section>
             </Card>
 
-            <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-                Aceptar no inserta automáticamente la propuesta. Las propuestas
-                aceptadas se agregan al banco únicamente cuando eliges
-                «Insertar en el banco».
+            <div className="sticky top-0 z-10 space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0">
+                        <h2 className="text-sm font-semibold text-foreground">Guardar propuestas</h2>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            Revisa y descarta las que no quieras guardar. Las demás se pueden añadir al banco en un solo paso.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => void aceptarEInsertar(propuestasDisponibles, true)}
+                        disabled={bloqueado || propuestaEditando !== null || propuestasDisponibles.length === 0}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                        {accion?.tipo === 'lote' ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="size-4" aria-hidden="true" />}
+                        {accion?.tipo === 'lote'
+                            ? `Procesando ${progreso.procesadas} de ${progreso.total}...`
+                            : `Aceptar e insertar ${propuestasDisponibles.length} ${propuestasDisponibles.length === 1 ? 'pregunta' : 'preguntas'}`}
+                    </button>
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-live="polite">
+                    <span><strong className="text-foreground">{propuestasDisponibles.length}</strong> por insertar</span>
+                    <span><strong className="text-emerald-700">{insertadas}</strong> en el banco</span>
+                    <span><strong className="text-foreground">{descartadas}</strong> descartadas</span>
+                </div>
+                {propuestaEditando !== null && <p className="text-xs text-muted-foreground">Guarda o cancela la edición antes de insertar preguntas.</p>}
+                {requiereActualizar && <button type="button" disabled={actualizando || accion !== null} onClick={() => void cargar()} className="text-sm font-medium text-primary underline disabled:opacity-60">Actualizar propuestas antes de continuar</button>}
+                {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+                {aviso && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{aviso}</p>}
             </div>
-
-            {error && (
-                <p
-                    role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-                >
-                    {error}
-                </p>
-            )}
-
-            {aviso && (
-                <p
-                    role="status"
-                    className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"
-                >
-                    {aviso}
-                </p>
-            )}
 
             <section aria-labelledby="propuestas-titulo" className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
@@ -641,6 +700,7 @@ export default function RevisionGeneracionIa({
                             guardando={
                                 accion?.propuestaId === propuesta.propuesta_id
                             }
+                            bloqueado={bloqueado || propuestaEditando !== null}
                             editando={
                                 propuestaEditando === propuesta.propuesta_id
                             }
@@ -653,13 +713,8 @@ export default function RevisionGeneracionIa({
                             onGuardar={(dto) =>
                                 void guardar(propuesta.propuesta_id, dto)
                             }
-                            onAceptar={() =>
-                                setConfirmacionPendiente({ propuesta, tipo: 'aceptar' })
-                            }
-                            onDescartar={() =>
-                                setConfirmacionPendiente({ propuesta, tipo: 'descartar' })
-                            }
-                            onInsertar={() => setConfirmacionPendiente({ propuesta, tipo: 'insertar' })}
+                            onDescartar={() => setConfirmacionPendiente({ propuesta })}
+                            onInsertar={() => void aceptarEInsertar([propuesta], false)}
                         />
                     ))
                 )}
@@ -672,61 +727,20 @@ export default function RevisionGeneracionIa({
             </div>
             <ConfirmDialog
                 abierto={confirmacionPendiente !== null}
-                titulo={
-                    confirmacionPendiente?.tipo === 'insertar'
-                        ? '¿Insertar en el banco?'
-                        : confirmacionPendiente?.tipo === 'aceptar'
-                          ? '¿Aceptar esta propuesta?'
-                          : '¿Descartar esta propuesta?'
-                }
-                textoConfirmar={
-                    confirmacionPendiente?.tipo === 'insertar'
-                        ? 'Insertar en el banco'
-                        : confirmacionPendiente?.tipo === 'aceptar'
-                          ? 'Aceptar propuesta'
-                          : 'Descartar propuesta'
-                }
+                titulo="¿Descartar esta propuesta?"
+                textoConfirmar="Descartar propuesta"
                 textoCancelar="Cancelar"
-                varianteConfirmar={
-                    confirmacionPendiente?.tipo === 'descartar'
-                        ? 'destructiva'
-                        : 'normal'
-                }
+                varianteConfirmar="destructiva"
                 procesando={accion !== null}
                 onCancelar={() => setConfirmacionPendiente(null)}
                 onConfirmar={async () => {
                     const pendiente = confirmacionPendiente;
                     if (!pendiente) return;
-
-                    if (pendiente.tipo === 'insertar') {
-                        await insertar(pendiente.propuesta);
-                    } else {
-                        await cambiarEstado(
-                            pendiente.propuesta,
-                            pendiente.tipo,
-                        );
-                    }
-
+                    await descartar(pendiente.propuesta);
                     setConfirmacionPendiente(null);
                 }}
             >
-                {confirmacionPendiente?.tipo === 'insertar' ? (
-                    <p>
-                        ¿Quieres insertar esta propuesta aceptada en el banco
-                        de preguntas?
-                    </p>
-                ) : confirmacionPendiente?.tipo === 'aceptar' ? (
-                    <p>
-                        La propuesta será aceptada, pero todavía no se
-                        guardará en el banco. Para hacerlo deberás usar
-                        «Insertar en el banco».
-                    </p>
-                ) : (
-                    <p>
-                        ¿Quieres descartar esta propuesta? No se creará ni
-                        modificará ninguna pregunta del banco.
-                    </p>
-                )}
+                <p>¿Quieres descartar esta propuesta? No se creará ni modificará ninguna pregunta del banco.</p>
             </ConfirmDialog>
         </main>
     );
