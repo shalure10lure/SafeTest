@@ -9,7 +9,7 @@ import type {
   RegisterDocenteDto,
   RegisterEstudianteDto,
   RegisterResponse,
-  
+
 } from '../types';
 
 class AuthService extends BaseService {
@@ -17,6 +17,7 @@ class AuthService extends BaseService {
   constructor() {
     super('/auth');
   }
+
   vincularGoogle(
     accessToken: string,
   ): Promise<{ url: string }> {
@@ -30,19 +31,7 @@ class AuthService extends BaseService {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
-      },
-    );
-  }
-
-  estadoGoogle(
-    accessToken: string,
-  ): Promise<{ vinculado: boolean }> {
-    return this.get<{ vinculado: boolean }>(
-      '/google/estado',
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+        withCredentials: true,
       },
     );
   }
@@ -52,6 +41,9 @@ class AuthService extends BaseService {
     return this.post<LoginResponse, LoginDto>(
       '/login',
       datos,
+      {
+        withCredentials: true,
+      },
     );
   }
 
@@ -85,7 +77,9 @@ class AuthService extends BaseService {
       this.post<
         RefreshResponse,
         Record<string, never>
-      >('/refresh', {}).finally(() => {
+      >('/refresh', {}, {
+        withCredentials: true,
+      }).finally(() => {
         // Cuando termina, permitimos futuras renovaciones.
         this.refreshEnCurso = null;
       });

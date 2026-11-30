@@ -27,7 +27,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly googleAuthService: GoogleAuthService,
-  ) {}
+  ) { }
 
   // REGISTRAR DOCENTE
 
@@ -94,7 +94,9 @@ export class AuthController {
       {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        sameSite: process.env.NODE_ENV === 'production'
+          ? 'none'
+          : 'lax',
         maxAge: 7 * 24 * 60 * 60 * 1000,
       },
     );
@@ -163,7 +165,9 @@ export class AuthController {
       {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        sameSite: process.env.NODE_ENV === 'production'
+          ? 'none'
+          : 'lax',
         maxAge: 7 * 24 * 60 * 60 * 1000,
       },
     );
@@ -261,13 +265,20 @@ export class AuthController {
     const { url, state, codeVerifier } =
       await this.googleAuthService.crearSolicitud();
 
+
+    const enProduccion =
+      process.env.NODE_ENV === 'production';
+
     const opciones = {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
+      secure: enProduccion,
+      sameSite: enProduccion
+        ? ('none' as const)
+        : ('lax' as const),
       path: '/auth/google/callback',
       maxAge: 5 * 60 * 1000,
     };
+
 
     // Guardar estado y PKCE del nuevo flujo
     response.cookie(
@@ -403,7 +414,9 @@ export class AuthController {
         {
           httpOnly: true,
           secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
+          sameSite: process.env.NODE_ENV === 'production'
+            ? 'none'
+            : 'lax',
           path: '/',
           maxAge: 7 * 24 * 60 * 60 * 1000,
         },
