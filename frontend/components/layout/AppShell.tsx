@@ -119,8 +119,8 @@ export default function AppShell({
     );
 
     return (
-        // h-dvh permite adaptar la altura a la pantalla visible del dispositivo.
-        <div className="flex h-dvh overflow-hidden bg-background text-foreground">
+        // Mantiene el layout dentro de la ventana; solo el contenido tiene scroll.
+        <div className="fixed inset-0 flex overflow-clip bg-background text-foreground">
             {/* Sidebar fijo en escritorio */}
             <div className="hidden w-60 shrink-0 lg:block">{sidebar}</div>
 
@@ -139,7 +139,7 @@ export default function AppShell({
                 </div>
             )}
 
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <Topbar
                     migas={migas}
                     titulo={
@@ -160,7 +160,7 @@ export default function AppShell({
                 />
 
                 {/* Las páginas aportan su propio <main>. */}
-                <div className="flex-1 overflow-y-auto">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
                     {encabezadoEnContenido && topbar?.titulo && (
                         <div className="mx-auto w-full min-w-0 max-w-7xl px-3 pt-3 sm:px-6 sm:pt-6">
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
