@@ -1,4 +1,4 @@
-﻿import {
+import {
     cleanup,
     fireEvent,
     render,
@@ -133,7 +133,7 @@ function detalle(
 
 describe('RevisionGeneracionIa', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
+        vi.resetAllMocks();
         vi.restoreAllMocks();
         vi.spyOn(window, 'confirm').mockReturnValue(true);
     });
@@ -310,60 +310,26 @@ describe('RevisionGeneracionIa', () => {
         expect(await screen.findByText('Enunciado editado')).toBeTruthy();
     });
 
-    it.each([
-        ['aceptar', 'aceptarPropuesta', 'aceptada'],
-        ['descartar', 'descartarPropuesta', 'descartada'],
-    ] as const)(
-        '%s actualiza el estado de la propuesta tras confirmaciÃƒÆ’Ã‚Â³n',
-        async (accion, metodo, nuevoEstado) => {
-            const pendiente = detalle([propuesta('opcion_unica')]);
-            const revisada = detalle([
-                { ...propuesta('opcion_unica'), estado: nuevoEstado },
-            ]);
-            vi.mocked(iageneracionService.obtener)
-                .mockResolvedValueOnce(pendiente)
-                .mockResolvedValueOnce(revisada);
-            vi.mocked(iageneracionService[metodo]).mockResolvedValue({
-                propuesta_id: 15,
-                contenido: propuesta('opcion_unica').contenido,
-                estado: nuevoEstado,
-                pregunta_id: null,
-            });
-
-            render(<RevisionGeneracionIa generacionId={12} />);
-            fireEvent.click(
-                await screen.findByRole('button', {
-                    name: accion === 'aceptar' ? 'Aceptar propuesta' : 'Descartar',
-                }),
-            );
-
-            fireEvent.click(
-                within(screen.getByRole('dialog')).getByRole('button', {
-                    name: accion === 'aceptar' ? 'Aceptar propuesta' : 'Descartar propuesta',
-                }),
-            );
-
-            await waitFor(() => {
-                expect(iageneracionService[metodo]).toHaveBeenCalledWith(
-                    12,
-                    15,
-                );
-            });
-            expect(
-                await screen.findByText(
-                    nuevoEstado === 'aceptada' ? 'Aceptada' : 'Descartada',
-                ),
-            ).toBeTruthy();
-
-            if (nuevoEstado === 'aceptada') {
-                expect(
-                    screen.getByRole('button', {
-                        name: 'Insertar en el banco',
-                    }),
-                ).toBeTruthy();
-            }
-        },
-    );
+    it('descarta una propuesta tras confirmar, sin insertarla', async () => {
+        const original = propuesta('opcion_unica');
+        const descartada = { ...original, estado: 'descartada' as const };
+        vi.mocked(iageneracionService.obtener)
+            .mockResolvedValueOnce(detalle([original]))
+            .mockResolvedValue(detalle([descartada]));
+        vi.mocked(iageneracionService.descartarPropuesta).mockResolvedValue({
+            propuesta_id: 15, contenido: original.contenido,
+            estado: 'descartada', pregunta_id: null,
+        });
+        render(<RevisionGeneracionIa generacionId={12} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Descartar' }));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {
+            name: 'Descartar propuesta',
+        }));
+        expect(await screen.findByText('Descartada')).toBeTruthy();
+        expect(iageneracionService.descartarPropuesta).toHaveBeenCalledWith(12, 15);
+        expect(iageneracionService.insertarPropuesta).not.toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: 'Aceptar e insertar 0 preguntas' }).hasAttribute('disabled')).toBe(true);
+    });
 
     it('muestra la dificultad de la generaciÃƒÆ’Ã‚Â³n y la de cada propuesta', async () => {
         const propuestaDificil = propuesta('desarrollo');
@@ -432,202 +398,136 @@ describe('RevisionGeneracionIa', () => {
         ).toBeTruthy();
     });
 
-    it('explica la diferencia entre aceptar e insertar en el banco', async () => {
-        const pendiente = detalle([propuesta('opcion_unica')]);
-        const aceptada = detalle([
-            { ...propuesta('opcion_unica'), estado: 'aceptada' },
-        ]);
-        const insertada = detalle([
-            {
-                ...propuesta('opcion_unica'),
-                estado: 'aceptada',
-                pregunta_id: 44,
-            },
-        ]);
+    it('acepta e inserta una propuesta pendiente con un solo clic', async () => {
+        const original = propuesta('opcion_unica');
+        const insertada = { ...original, estado: 'aceptada' as const, pregunta_id: 44 };
         vi.mocked(iageneracionService.obtener)
-            .mockResolvedValueOnce(pendiente)
-            .mockResolvedValueOnce(aceptada)
-            .mockResolvedValue(insertada);
+            .mockResolvedValueOnce(detalle([original]))
+            .mockResolvedValue(detalle([insertada]));
         vi.mocked(iageneracionService.aceptarPropuesta).mockResolvedValue({
-            propuesta_id: 15,
-            contenido: propuesta('opcion_unica').contenido,
-            estado: 'aceptada',
-            pregunta_id: null,
+            propuesta_id: 15, contenido: original.contenido,
+            estado: 'aceptada', pregunta_id: null,
         });
         vi.mocked(iageneracionService.insertarPropuesta).mockResolvedValue({
-            propuesta_id: 15,
-            pregunta_id: 44,
-            estado: 'aceptada',
-            insertada: true,
-            ya_estaba_insertada: false,
+            propuesta_id: 15, pregunta_id: 44, estado: 'aceptada',
+            insertada: true, ya_estaba_insertada: false,
         });
-
         render(<RevisionGeneracionIa generacionId={12} />);
-
-        expect(
-            await screen.findByText(
-                /Aceptar no inserta/,
-            ),
-        ).toBeTruthy();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Aceptar propuesta' }),
-        );
-        fireEvent.click(
-            within(screen.getByRole('dialog')).getByRole('button', {
-                name: 'Aceptar propuesta',
-            }),
-        );
-
-        expect(
-            await screen.findByText(
-                /Propuesta aceptada/,
-            ),
-        ).toBeTruthy();
-        fireEvent.click(
-            await screen.findByRole('button', {
-                name: 'Insertar en el banco',
-            }),
-        );
-        fireEvent.click(
-            within(screen.getByRole('dialog')).getByRole('button', {
-                name: 'Insertar en el banco',
-            }),
-        );
-
-        expect(
-            await screen.findByText(
-                'Pregunta insertada en el banco con ID 44.',
-            ),
-        ).toBeTruthy();
+        fireEvent.click(await screen.findByRole('button', { name: 'Aceptar e insertar' }));
+        expect(await screen.findByText('Pregunta insertada en el banco con ID 44.')).toBeTruthy();
+        expect(iageneracionService.aceptarPropuesta).toHaveBeenCalledWith(12, 15);
+        expect(iageneracionService.insertarPropuesta).toHaveBeenCalledWith(12, 15);
+        expect(vi.mocked(iageneracionService.aceptarPropuesta).mock.invocationCallOrder[0])
+            .toBeLessThan(vi.mocked(iageneracionService.insertarPropuesta).mock.invocationCallOrder[0]);
+        expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Aceptar e insertar' })).toBeNull();
     });
 
-    it('solo permite insertar propuestas aceptadas sin pregunta asociada', async () => {
-        const aceptada = propuesta('opcion_unica');
-        const yaInsertada = {
-            ...aceptada,
-            estado: 'aceptada' as const,
-            pregunta_id: 44,
-        };
+    it('inserta en lote pendientes y aceptadas, excluyendo descartadas e insertadas', async () => {
+        const base = propuesta('opcion_unica');
+        const inicial: PropuestaGeneracionIa[] = [
+            base,
+            { ...base, propuesta_id: 16, estado: 'aceptada' },
+            { ...base, propuesta_id: 17, estado: 'descartada' },
+            { ...base, propuesta_id: 18, estado: 'aceptada', pregunta_id: 48 },
+        ];
+        const final = inicial.map((p): PropuestaGeneracionIa =>
+            p.propuesta_id <= 16 ? { ...p, estado: 'aceptada', pregunta_id: p.propuesta_id + 30 } : p,
+        );
         vi.mocked(iageneracionService.obtener)
-            .mockResolvedValueOnce(detalle([{ ...aceptada, estado: 'aceptada' }]))
-            .mockResolvedValueOnce(detalle([yaInsertada]));
-
-        const { rerender } = render(
-            <RevisionGeneracionIa generacionId={12} />,
-        );
-        const botonInsertar = await screen.findByRole('button', {
-            name: 'Insertar en el banco',
+            .mockResolvedValueOnce(detalle(inicial))
+            .mockResolvedValue(detalle(final));
+        vi.mocked(iageneracionService.aceptarPropuesta).mockResolvedValue({
+            propuesta_id: 15, contenido: base.contenido, estado: 'aceptada', pregunta_id: null,
         });
-        expect(botonInsertar).toBeTruthy();
-
-        fireEvent.click(botonInsertar);
-
-        fireEvent.click(
-            within(screen.getByRole('dialog')).getByRole('button', {
-                name: 'Cancelar',
-            }),
-        );
-        expect(iageneracionService.insertarPropuesta).not.toHaveBeenCalled();
-
-        vi.mocked(iageneracionService.obtener).mockResolvedValue(
-            detalle([yaInsertada]),
-        );
-        rerender(<RevisionGeneracionIa generacionId={13} />);
-        expect(await screen.findByText('44', { selector: 'strong' })).toBeTruthy();
-        expect(
-            screen.queryByRole('button', { name: 'Insertar en el banco' }),
-        ).toBeNull();
+        vi.mocked(iageneracionService.insertarPropuesta).mockImplementation(async (_generacionId, propuestaId) => ({
+            propuesta_id: propuestaId, pregunta_id: propuestaId + 30,
+            estado: 'aceptada', insertada: true, ya_estaba_insertada: false,
+        }));
+        render(<RevisionGeneracionIa generacionId={12} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Aceptar e insertar 2 preguntas' }));
+        expect(await screen.findByText('2 de 2 preguntas confirmadas en el banco.')).toBeTruthy();
+        expect(iageneracionService.aceptarPropuesta).toHaveBeenCalledTimes(1);
+        expect(iageneracionService.aceptarPropuesta).toHaveBeenCalledWith(12, 15);
+        expect(vi.mocked(iageneracionService.insertarPropuesta).mock.calls).toEqual([[12, 15], [12, 16]]);
+        expect(iageneracionService.obtener).toHaveBeenCalledTimes(2);
+        expect(screen.getByRole('button', { name: 'Aceptar e insertar 0 preguntas' }).hasAttribute('disabled')).toBe(true);
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('inserta tras confirmaciÃƒÆ’Ã‚Â³n, bloquea solicitudes repetidas y actualiza al recibir ÃƒÆ’Ã‚Â©xito', async () => {
-        const aceptada = {
-            ...propuesta('opcion_unica'),
-            estado: 'aceptada' as const,
-        };
-        const yaInsertada = { ...aceptada, pregunta_id: 44 };
+    it('bloquea el lote y otras acciones mientras se está insertando', async () => {
+        const aceptada = { ...propuesta('opcion_unica'), estado: 'aceptada' as const };
+        const pendiente = { ...propuesta('opcion_unica'), propuesta_id: 16 };
+        vi.mocked(iageneracionService.obtener)
+            .mockResolvedValueOnce(detalle([aceptada, pendiente]))
+            .mockResolvedValue(detalle([{ ...aceptada, pregunta_id: 44 }, pendiente]));
+        let resolver!: (value: Awaited<ReturnType<typeof iageneracionService.insertarPropuesta>>) => void;
+        vi.mocked(iageneracionService.insertarPropuesta).mockReturnValue(new Promise((resolve) => { resolver = resolve; }));
+        render(<RevisionGeneracionIa generacionId={12} />);
+        const boton = await screen.findByRole('button', { name: 'Insertar en el banco' });
+        fireEvent.click(boton);
+        fireEvent.click(boton);
+        const lote = screen.getByRole('button', { name: 'Aceptar e insertar 2 preguntas' });
+        expect(lote.hasAttribute('disabled')).toBe(true);
+        expect(screen.getByRole('button', { name: 'Editar' }).hasAttribute('disabled')).toBe(true);
+        fireEvent.click(lote);
+        expect(iageneracionService.insertarPropuesta).toHaveBeenCalledTimes(1);
+        expect(iageneracionService.aceptarPropuesta).not.toHaveBeenCalled();
+        resolver({ propuesta_id: 15, pregunta_id: 44, estado: 'aceptada', insertada: true, ya_estaba_insertada: false });
+        expect(await screen.findByText('Pregunta insertada en el banco con ID 44.')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Aceptar e insertar 1 pregunta' }).hasAttribute('disabled')).toBe(false);
+    });
+
+    it('continúa el lote si falla una inserción y reintenta solo la pendiente de insertar', async () => {
+        const base = propuesta('opcion_unica');
+        const otra = { ...base, propuesta_id: 16, estado: 'aceptada' as const };
+        const aceptada = { ...base, estado: 'aceptada' as const };
+        const otraGuardada = { ...otra, pregunta_id: 46 };
+        vi.mocked(iageneracionService.obtener)
+            .mockResolvedValueOnce(detalle([base, otra]))
+            .mockResolvedValueOnce(detalle([aceptada, otraGuardada]))
+            .mockResolvedValue(detalle([{ ...aceptada, pregunta_id: 45 }, otraGuardada]));
+        vi.mocked(iageneracionService.aceptarPropuesta).mockResolvedValue({
+            propuesta_id: 15, contenido: base.contenido, estado: 'aceptada', pregunta_id: null,
+        });
+        vi.mocked(iageneracionService.insertarPropuesta)
+            .mockRejectedValueOnce(new Error('Error del servidor'))
+            .mockResolvedValueOnce({ propuesta_id: 16, pregunta_id: 46, estado: 'aceptada', insertada: true, ya_estaba_insertada: false })
+            .mockResolvedValueOnce({ propuesta_id: 15, pregunta_id: 45, estado: 'aceptada', insertada: true, ya_estaba_insertada: false });
+        render(<RevisionGeneracionIa generacionId={12} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Aceptar e insertar 2 preguntas' }));
+        expect(await screen.findByText(/No se pudo confirmar 1 de 2 preguntas/)).toBeTruthy();
+        expect(screen.getByText('1 de 2 preguntas confirmadas en el banco.')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Aceptar e insertar 1 pregunta' }));
+        expect(await screen.findByText('1 de 1 preguntas confirmadas en el banco.')).toBeTruthy();
+        expect(iageneracionService.aceptarPropuesta).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(iageneracionService.insertarPropuesta).mock.calls).toEqual([[12, 15], [12, 16], [12, 15]]);
+    });
+
+    it('impide insertar mientras existe una edición sin guardar', async () => {
+        vi.mocked(iageneracionService.obtener).mockResolvedValue(detalle([propuesta('opcion_unica')]));
+        render(<RevisionGeneracionIa generacionId={12} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+        expect(screen.getByRole('button', { name: 'Aceptar e insertar 1 pregunta' }).hasAttribute('disabled')).toBe(true);
+        expect(iageneracionService.aceptarPropuesta).not.toHaveBeenCalled();
+    });
+
+    it('bloquea un reintento si no se pudo sincronizar el estado con el servidor', async () => {
+        const aceptada = { ...propuesta('opcion_unica'), estado: 'aceptada' as const };
         vi.mocked(iageneracionService.obtener)
             .mockResolvedValueOnce(detalle([aceptada]))
-            .mockResolvedValue(detalle([yaInsertada]));
-        let resolver!: (value: {
-            propuesta_id: number;
-            pregunta_id: number;
-            estado: 'aceptada';
-            insertada: boolean;
-            ya_estaba_insertada: boolean;
-        }) => void;
-        vi.mocked(iageneracionService.insertarPropuesta).mockReturnValue(
-            new Promise((resolve) => {
-                resolver = resolve;
-            }),
-        );
-
+            .mockRejectedValueOnce(new Error('Sin conexión'))
+            .mockResolvedValue(detalle([aceptada]));
+        vi.mocked(iageneracionService.insertarPropuesta).mockRejectedValueOnce(new Error('Sin conexión'));
         render(<RevisionGeneracionIa generacionId={12} />);
-        const boton = await screen.findByRole('button', {
-            name: 'Insertar en el banco',
-        });
-        fireEvent.click(boton);
-        const botonConfirmar = within(screen.getByRole('dialog')).getByRole('button', {
-            name: 'Insertar en el banco',
-        });
-        fireEvent.click(botonConfirmar);
-        fireEvent.click(boton);
-
-        const botonInsertando = await screen.findByRole('button', {
-            name: 'Insertando...',
-        });
-        expect(botonInsertando.hasAttribute('disabled')).toBe(true);
-        expect(iageneracionService.insertarPropuesta).toHaveBeenCalledTimes(1);
-        expect(
-            screen.queryByText(/ID de pregunta: 44/),
-        ).toBeNull();
-
-        resolver({
-            propuesta_id: 15,
-            pregunta_id: 44,
-            estado: 'aceptada',
-            insertada: true,
-            ya_estaba_insertada: false,
-        });
-
-        expect(await screen.findByText('44', { selector: 'strong' })).toBeTruthy();
+        fireEvent.click(await screen.findByRole('button', { name: 'Insertar en el banco' }));
+        expect(await screen.findByText(/Actualiza la generación antes de continuar/)).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Insertar en el banco' }).hasAttribute('disabled')).toBe(true);
+        fireEvent.click(screen.getByRole('button', { name: 'Actualizar propuestas antes de continuar' }));
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Insertar en el banco' }).hasAttribute('disabled')).toBe(false));
     });
 
-    it('conserva la acciÃƒÆ’Ã‚Â³n de inserciÃƒÆ’Ã‚Â³n y muestra error si falla el endpoint', async () => {
-        const aceptada = {
-            ...propuesta('opcion_unica'),
-            estado: 'aceptada' as const,
-        };
-        vi.mocked(iageneracionService.obtener).mockResolvedValue(
-            detalle([aceptada]),
-        );
-        vi.mocked(iageneracionService.insertarPropuesta).mockRejectedValue(
-            new Error('Error del servidor'),
-        );
-
-        render(<RevisionGeneracionIa generacionId={12} />);
-        fireEvent.click(
-            await screen.findByRole('button', {
-                name: 'Insertar en el banco',
-            }),
-        );
-        fireEvent.click(
-            within(screen.getByRole('dialog')).getByRole('button', {
-                name: 'Insertar en el banco',
-            }),
-        );
-
-        expect(
-            await screen.findByText(
-                'No se pudo insertar la propuesta en el banco.',
-            ),
-        ).toBeTruthy();
-        expect(
-            screen.getByRole('button', { name: 'Insertar en el banco' }),
-        ).toBeTruthy();
-        expect(screen.queryByText(/ID de pregunta:/)).toBeNull();
-    });
-
-    it('muestra errores al cargar y al guardar una propuesta', async () => {
+    it('muestra errores al cargar y al aceptar una propuesta', async () => {
         vi.mocked(iageneracionService.obtener).mockRejectedValueOnce(
             new Error('FallÃƒÆ’Ã‚Â³ la carga'),
         );
@@ -647,16 +547,12 @@ describe('RevisionGeneracionIa', () => {
             new Error('FallÃƒÆ’Ã‚Â³ la aceptaciÃƒÆ’Ã‚Â³n'),
         );
         fireEvent.click(
-            await screen.findByRole('button', { name: 'Aceptar propuesta' }),
-        );
-        fireEvent.click(
-            within(screen.getByRole('dialog')).getByRole('button', {
-                name: 'Aceptar propuesta',
-            }),
+            await screen.findByRole('button', { name: 'Aceptar e insertar' }),
         );
 
         expect(
-            await screen.findByText('No se pudo aceptar la propuesta.'),
+            await screen.findByText(/No se pudo aceptar la propuesta\./),
         ).toBeTruthy();
+        expect(iageneracionService.insertarPropuesta).not.toHaveBeenCalled();
     });
 });
