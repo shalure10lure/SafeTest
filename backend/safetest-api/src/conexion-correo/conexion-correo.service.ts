@@ -137,23 +137,40 @@ export class ConexionCorreoService {
   }
 
   // INICIAR AUTORIZACIÓN DE GMAIL
+
   async iniciarConexion(docenteId: number) {
     const docente = await this.docenteRepository.findOne({
       where: { docente_id: docenteId },
     });
 
-    if (!docente) {
+    if (!docente || !docente.activo) {
       throw new NotFoundException(
-        'Docente no encontrado.',
+        'Docente no disponible.',
       );
     }
 
     const cliente = this.crearClienteGoogle();
 
+    // Protección PKCE
     const { codeVerifier, codeChallenge } =
       await cliente.generateCodeVerifierAsync();
 
-    const estado = randomBytes(32).toString('hex');
+    // Identificador aleatorio de la solicitud
+    const estadoAleatorio =
+      randomBytes(32).toString('hex');
+
+    const contexto: ContextoOAuth = {
+      docenteId,
+      estado: estadoAleatorio,
+      codeVerifier,
+      creadoEn: Date.now(),
+    };
+
+    // Encriptar el contexto para utilizarlo como state.
+    // Ya no dependemos de una cookie del navegador.
+    const stateProtegido = this.cifrar(
+      JSON.stringify(contexto),
+    );
 
     const url = cliente.generateAuthUrl({
       access_type: 'offline',
@@ -163,38 +180,26 @@ export class ConexionCorreoService {
         'email',
         GMAIL_SEND,
       ],
-      state: estado,
+      state: stateProtegido,
       login_hint: docente.correo,
       code_challenge: codeChallenge,
       code_challenge_method: CodeChallengeMethod.S256,
     });
 
-    const contexto: ContextoOAuth = {
-      docenteId,
-      estado,
-      codeVerifier,
-      creadoEn: Date.now(),
-    };
-
-    return {
-      url,
-      cookieCifrada: this.cifrar(
-        JSON.stringify(contexto),
-      ),
-    };
+    return { url };
   }
+
 
   // COMPLETAR AUTORIZACIÓN DE GMAIL
   async completarConexion(
     codigo: string,
     estadoRecibido: string,
-    cookieCifrada: string,
   ) {
     let contexto: ContextoOAuth;
 
     try {
       contexto = JSON.parse(
-        this.descifrar(cookieCifrada),
+        this.descifrar(estadoRecibido),
       ) as ContextoOAuth;
     } catch {
       throw new BadRequestException(
@@ -206,6 +211,7 @@ export class ConexionCorreoService {
       !Number.isInteger(contexto.docenteId) ||
       contexto.docenteId <= 0 ||
       typeof contexto.estado !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(contexto.estado) ||
       typeof contexto.codeVerifier !== 'string' ||
       !Number.isFinite(contexto.creadoEn) ||
       contexto.creadoEn > Date.now() ||
@@ -213,18 +219,6 @@ export class ConexionCorreoService {
     ) {
       throw new BadRequestException(
         'La autorización expiró o es inválida.',
-      );
-    }
-
-    const recibido = Buffer.from(estadoRecibido);
-    const esperado = Buffer.from(contexto.estado);
-
-    if (
-      recibido.length !== esperado.length ||
-      !timingSafeEqual(recibido, esperado)
-    ) {
-      throw new BadRequestException(
-        'Estado OAuth inválido.',
       );
     }
 
