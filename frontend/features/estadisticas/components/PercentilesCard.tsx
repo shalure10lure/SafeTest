@@ -71,7 +71,7 @@ export default function PercentilesCard({
                             />
                             {/* caja P25-P75 */}
                             <div
-                                className="absolute top-1/2 h-6 -translate-y-1/2 rounded border border-blue-300 bg-secondary"
+                                className="absolute top-1/2 h-6 -translate-y-1/2 rounded border border-blue-300 dark:border-blue-800 bg-secondary"
                                 style={{
                                     left: pos(percentiles.p25),
                                     width: `${Math.max(1, percentiles.p75 - percentiles.p25)}%`,
@@ -101,3 +101,5 @@ export default function PercentilesCard({
         </Card>
     );
 }
+
+

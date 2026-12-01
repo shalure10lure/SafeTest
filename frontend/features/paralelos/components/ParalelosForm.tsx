@@ -204,7 +204,7 @@ export default function ParaleloForm({ id }: Props) {
       {error && (
         <p
           role="alert"
-          className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+          className="rounded-lg bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300"
         >
           {error}
         </p>
@@ -238,3 +238,4 @@ export default function ParaleloForm({ id }: Props) {
     </form>
   );
 }
+

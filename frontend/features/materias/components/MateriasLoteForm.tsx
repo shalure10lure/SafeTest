@@ -191,7 +191,7 @@ export function MateriasLoteForm({ onGuardado, onCancelar }: Props) {
                                     aria-invalid={!!error?.nombre}
                                     className={`${INPUT} ${error?.nombre ? 'border-red-400' : 'border-input'}`}
                                 />
-                                {error?.nombre && <p className="mt-1 text-xs text-red-600">{error.nombre}</p>}
+                                {error?.nombre && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error.nombre}</p>}
                             </div>
 
                             <div className="col-start-1 row-start-2 @min-[520px]:col-start-auto @min-[520px]:row-start-auto">
@@ -203,7 +203,7 @@ export function MateriasLoteForm({ onGuardado, onCancelar }: Props) {
                                     aria-invalid={!!error?.codigo}
                                     className={`${INPUT} font-mono uppercase ${error?.codigo ? 'border-red-400' : 'border-input'}`}
                                 />
-                                {error?.codigo && <p className="mt-1 text-xs text-red-600">{error.codigo}</p>}
+                                {error?.codigo && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error.codigo}</p>}
                             </div>
 
                             <button
@@ -253,3 +253,5 @@ export function MateriasLoteForm({ onGuardado, onCancelar }: Props) {
         </form>
     );
 }
+
+

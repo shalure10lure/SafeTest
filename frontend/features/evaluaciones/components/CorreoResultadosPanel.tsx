@@ -112,14 +112,14 @@ export default function CorreoResultadosPanel({
         <div>
           {/* RESOLUCIÓN: se usa el título de main ("Correo institucional") */}
           <h2 className="font-semibold text-slate-900 dark:text-slate-100">Correo institucional</h2>
-          <p className="mt-1 text-xs text-slate-500">Enviar una notificación al publicar las notas oficiales. El resultado seguirá disponible en SafeTest.</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Enviar una notificación al publicar las notas oficiales. El resultado seguirá disponible en SafeTest.</p>
         </div>
         {datos?.resultados_publicados_en && (
-          <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800">Resultados publicados</span>
+          <span className="rounded-full bg-emerald-100 dark:bg-emerald-900/50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-100">Resultados publicados</span>
         )}
       </div>
 
-      {cargando ? <p className="mt-4 text-sm text-slate-500">Consultando configuración de correo…</p> : null}
+      {cargando ? <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Consultando configuración de correo…</p> : null}
       {error && (
         <Alerta tono="error" titulo="No se pudo actualizar el envío por correo" className="mt-3" onCerrar={() => setError(null)}>
           {error}
@@ -138,13 +138,13 @@ export default function CorreoResultadosPanel({
             />
             Enviar resultados por correo institucional cuando se publiquen
           </label>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
             Gmail docente: {datos.gmail_conectado ? `Conectado (${datos.correo_remitente ?? 'cuenta autorizada'})` : 'No conectado. Conéctalo desde el botón de Google en el menú lateral para poder enviar correos.'}
             {datos.resultados_publicados_en ? ' · La configuración ya no se puede cambiar.' : ''}
           </p>
           {datos.enviar_resultados_correo && !datos.resultados_publicados_en && (
             // RESOLUCIÓN: se usa el recuadro violeta de main
-            <p className="mt-3 rounded-lg bg-blue-50 p-3 text-xs text-blue-800">
+            <p className="mt-3 rounded-lg bg-blue-50 dark:bg-blue-950/40 p-3 text-xs text-blue-800 dark:text-blue-100">
               Los correos se enviarán cuando pulses <strong>Publicar resultados</strong>, después de completar y confirmar la revisión.
             </p>
           )}
@@ -152,9 +152,9 @@ export default function CorreoResultadosPanel({
           {datos.resultados_publicados_en && datos.enviar_resultados_correo && (
             <div className="mt-4 space-y-3">
               <div className="flex flex-wrap items-center gap-3 text-sm">
-                <span className="text-emerald-700"><strong>{datos.enviados}</strong> enviados</span>
-                <span className="text-red-700"><strong>{datos.errores}</strong> con error</span>
-                <span className="text-amber-700"><strong>{datos.pendientes + datos.enviando}</strong> pendientes o procesándose</span>
+                <span className="text-emerald-700 dark:text-emerald-300"><strong>{datos.enviados}</strong> enviados</span>
+                <span className="text-red-700 dark:text-red-300"><strong>{datos.errores}</strong> con error</span>
+                <span className="text-amber-700 dark:text-amber-300"><strong>{datos.pendientes + datos.enviando}</strong> pendientes o procesándose</span>
                 <button
                   type="button"
                   onClick={() => void correoResultadosService.estado(examenId).then(setDatos).catch((fallo: unknown) => setError(mensajeErrorCalificaciones(fallo)))}
@@ -174,19 +174,19 @@ export default function CorreoResultadosPanel({
                       <tr key={envio.envio_id}>
                         <td className="p-2">{envio.nombre_completo}</td>
                         <td className="p-2">{envio.correo_institucional ?? 'Sin correo'}</td>
-                        <td className={`p-2 font-medium ${envio.estado === 'enviado' ? 'text-emerald-700' : envio.estado === 'error' ? 'text-red-700' : 'text-amber-700'}`}>
+                        <td className={`p-2 font-medium ${envio.estado === 'enviado' ? 'text-emerald-700 dark:text-emerald-300' : envio.estado === 'error' ? 'text-red-700 dark:text-red-300' : 'text-amber-700 dark:text-amber-300'}`}>
                           {etiquetas[envio.estado] ?? envio.estado}
                         </td>
                       </tr>
                     ))}
-                    {datos.envios.length === 0 && <tr><td colSpan={3} className="p-3 text-center text-slate-500">No hay registros de envío.</td></tr>}
+                    {datos.envios.length === 0 && <tr><td colSpan={3} className="p-3 text-center text-slate-500 dark:text-slate-400">No hay registros de envío.</td></tr>}
                   </tbody>
                 </table>
               </div>
             </div>
           )}
           {datos.resultados_publicados_en && !datos.enviar_resultados_correo && (
-            <p className="mt-3 text-xs text-slate-500">Los resultados fueron publicados solo en la plataforma; el envío por correo estaba desactivado.</p>
+            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Los resultados fueron publicados solo en la plataforma; el envío por correo estaba desactivado.</p>
           )}
         </>
       )}
@@ -215,3 +215,5 @@ export default function CorreoResultadosPanel({
     </section>
   );
 }
+
+

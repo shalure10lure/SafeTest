@@ -156,7 +156,7 @@ export function PeriodoList({ periodos, onCambio }: Props) {
                                         >
                                             {p.activo ? 'Desactivar' : 'Activar'}
                                         </button>
-                                        <button type="button" onClick={() => eliminacion.pedir(p)} className={`${ACCION} text-red-600`}>
+                                        <button type="button" onClick={() => eliminacion.pedir(p)} className={`${ACCION} text-red-600 dark:text-red-400`}>
                                             Eliminar
                                         </button>
                                     </div>
@@ -196,7 +196,7 @@ export function PeriodoList({ periodos, onCambio }: Props) {
                             >
                                 {p.activo ? 'Desactivar' : 'Activar'}
                             </button>
-                            <button type="button" onClick={() => eliminacion.pedir(p)} className={`${ACCION} text-red-600`}>
+                            <button type="button" onClick={() => eliminacion.pedir(p)} className={`${ACCION} text-red-600 dark:text-red-400`}>
                                 Eliminar
                             </button>
                         </div>
@@ -223,3 +223,5 @@ export function PeriodoList({ periodos, onCambio }: Props) {
         </div>
     );
 }
+
+

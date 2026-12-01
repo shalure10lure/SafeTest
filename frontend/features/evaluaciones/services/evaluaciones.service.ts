@@ -2,6 +2,8 @@ import { BaseService } from '@/services/api/base.service';
 import type { RecursoPregunta } from '@/features/preguntas/types';
 
 import type {
+    AmpliacionTiempoResultado,
+    EvaluacionDuplicada,
     AsignacionDisponible,
     AsignacionGuardada,
     BancoEvaluacion,
@@ -121,6 +123,25 @@ class EvaluacionesService extends BaseService {
         return this.get<ResumenSeguridadDocente>(`/${id}/seguridad/rendiciones`);
     }
 
+    /** Amplía la duración y/o el cierre de una evaluación publicada (solo aumenta). */
+    ampliarTiempo(
+        id: number,
+        datos: { duracion_min?: number; disponible_hasta?: string },
+    ) {
+        return this.patch<
+            AmpliacionTiempoResultado,
+            { duracion_min?: number; disponible_hasta?: string }
+        >(`/${id}/tiempo`, datos);
+    }
+
+    /** Crea un borrador nuevo a partir de una evaluación existente. */
+    duplicar(id: number) {
+        return this.post<EvaluacionDuplicada, Record<string, never>>(
+            `/${id}/duplicar`,
+            {},
+        );
+    }
+
     desbloquearRendicion(id: number, estudianteId: number) {
         return this.patch<{ desbloqueada: boolean }, Record<string, never>>(
             `/${id}/seguridad/rendiciones/${estudianteId}/desbloquear`,
@@ -199,5 +220,7 @@ class EvaluacionesService extends BaseService {
 }
 
 export const evaluacionesService = new EvaluacionesService();
+
+
 
 

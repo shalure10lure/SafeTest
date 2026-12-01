@@ -102,7 +102,7 @@ export function PeriodoForm({
     }
 
     const input = FORM_INPUT;
-    const error = 'mt-1 text-xs text-red-600';
+    const error = 'mt-1 text-xs text-red-600 dark:text-red-400';
 
     return (
         <form
@@ -256,3 +256,5 @@ export function PeriodoForm({
         </form>
     );
 }
+
+

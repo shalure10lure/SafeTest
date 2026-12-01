@@ -27,7 +27,7 @@ export default function EditarPeriodoPage() {
             <main className="mx-auto w-full min-w-0 max-w-4xl p-3 sm:p-6">
                 <h1 className="mb-4 text-xl font-semibold">Editar periodo</h1>
 
-                {error && <p className="text-sm text-red-600">{error}</p>}
+                {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
                 {!periodo && !error && <p className="text-sm">Cargando...</p>}
 
                 {periodo && (
@@ -41,3 +41,4 @@ export default function EditarPeriodoPage() {
         </RoleGuard>
     );
 }
+

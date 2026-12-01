@@ -9,8 +9,10 @@ import AsistentePeriodo from '@/features/configuracion-academica/components/Asis
  */
 export default function ConfigurarPeriodoPage() {
     return (
-        <main className="mx-auto w-full min-w-0 max-w-7xl p-3 sm:p-6">
+        <main className="mx-auto w-full min-w-0 max-w-[1600px] p-3 sm:p-6">
             <AsistentePeriodo />
         </main>
     );
 }
+
+

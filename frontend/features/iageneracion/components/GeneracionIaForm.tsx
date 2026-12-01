@@ -253,7 +253,7 @@ export default function GeneracionIaForm() {
                         {(errorMaterias || errorTemas) && (
                             <div
                                 role="alert"
-                                className="mt-4 flex flex-col items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+                                className="mt-4 flex flex-col items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-800 dark:text-amber-100"
                             >
                                 <p>
                                     {[errorMaterias, errorTemas]
@@ -270,7 +270,7 @@ export default function GeneracionIaForm() {
                                             void recargarTemas();
                                         }
                                     }}
-                                    className="inline-flex min-h-10 items-center rounded-lg border border-amber-300 bg-card px-3 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+                                    className="inline-flex min-h-10 items-center rounded-lg border border-amber-300 dark:border-amber-800 bg-card px-3 text-xs font-medium text-amber-800 dark:text-amber-100 transition-colors hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
                                 >
                                     Reintentar carga
                                 </button>
@@ -280,7 +280,7 @@ export default function GeneracionIaForm() {
                         {Object.keys(tocados).length > 0 && hayErrores && (
                             <p
                                 role="alert"
-                                className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                                className="mt-4 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300"
                             >
                                 Revisa los campos marcados antes de generar.
                             </p>
@@ -313,7 +313,7 @@ export default function GeneracionIaForm() {
                                     className={cn(
                                         ENTRADA,
                                         errorMateria
-                                            ? 'border-red-300'
+                                            ? 'border-red-300 dark:border-red-800'
                                             : 'border-border',
                                     )}
                                 >
@@ -337,7 +337,7 @@ export default function GeneracionIaForm() {
 
                                 {!cargandoMaterias &&
                                     materiasActivas.length === 0 && (
-                                        <p className="mt-1.5 text-xs text-amber-700">
+                                        <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
                                             Primero crea una materia en{' '}
                                             <Link
                                                 href={ROUTES.docente.materias}
@@ -378,7 +378,7 @@ export default function GeneracionIaForm() {
                                     className={cn(
                                         ENTRADA,
                                         errorTema
-                                            ? 'border-red-300'
+                                            ? 'border-red-300 dark:border-red-800'
                                             : 'border-border',
                                     )}
                                 >
@@ -405,7 +405,7 @@ export default function GeneracionIaForm() {
                                 {materiaId &&
                                     !cargandoTemas &&
                                     temasDeMateria.length === 0 && (
-                                        <p className="mt-1.5 text-xs text-amber-700">
+                                        <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
                                             Esta materia no tiene temas.{' '}
                                             <Link
                                                 href={ROUTES.docente.temaNuevo}
@@ -442,7 +442,7 @@ export default function GeneracionIaForm() {
                                     className={cn(
                                         ENTRADA,
                                         errorTipo
-                                            ? 'border-red-300'
+                                            ? 'border-red-300 dark:border-red-800'
                                             : 'border-border',
                                     )}
                                 >
@@ -486,7 +486,7 @@ export default function GeneracionIaForm() {
                                     className={cn(
                                         ENTRADA,
                                         errorCantidad
-                                            ? 'border-red-300'
+                                            ? 'border-red-300 dark:border-red-800'
                                             : 'border-border',
                                     )}
                                 />
@@ -519,7 +519,7 @@ export default function GeneracionIaForm() {
                                     className={cn(
                                         ENTRADA,
                                         errorDificultad
-                                            ? 'border-red-300'
+                                            ? 'border-red-300 dark:border-red-800'
                                             : 'border-border',
                                     )}
                                 >
@@ -600,3 +600,5 @@ export default function GeneracionIaForm() {
         </form>
     );
 }
+
+

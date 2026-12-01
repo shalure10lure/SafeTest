@@ -29,6 +29,8 @@ import { ExamenEstudianteRecursosController } from './examen-estudiante-recursos
 import { PreguntaModule } from '../pregunta/pregunta.module';
 import { ReglaCorreccionModule } from '../reglacorreccion/reglacorreccion.module';
 import { ExamenService } from './examen.service';
+import { ExamenGestionController } from './examen-gestion.controller';
+import { ExamenGestionService } from './examen-gestion.service';
 import { ExamenAccesoService } from './examen-acceso.service';
 import { RendicionService } from '../rendicion/rendicion.service';
 import { RendicionVencimientoWorker } from '../rendicion/rendicion-vencimiento.worker';
@@ -78,6 +80,7 @@ import { SeguridadRendicionEstudianteController, SeguridadRendicionDocenteContro
     ],
     controllers: [
         ExamenController,
+        ExamenGestionController,
         ExamenEstudianteController,
         ExamenEstudianteRecursosController,
         RevisionCalificacionesController,
@@ -88,6 +91,7 @@ import { SeguridadRendicionEstudianteController, SeguridadRendicionDocenteContro
     ],
     providers: [
         ExamenService,
+        ExamenGestionService,
         ExamenAccesoService,
         RendicionService,
         RendicionVencimientoWorker,
@@ -99,3 +103,5 @@ import { SeguridadRendicionEstudianteController, SeguridadRendicionDocenteContro
     exports: [RevisionCalificacionesService],
 })
 export class ExamenModule { }
+
+

@@ -32,6 +32,18 @@ export interface ExamenBorrador {
     descripcionPaso: string;
 }
 
+/** Aviso de la campana del docente (algo que requiere su atención). */
+export interface AvisoDocente {
+    id: string;
+    tipo: 'correccion' | 'seguridad' | 'invitacion';
+    titulo: string;
+    detalle: string;
+    /** Fecha ISO del hecho más reciente. */
+    fecha: string;
+    /** Pantalla a la que lleva el aviso. */
+    href: string;
+}
+
 export interface ResumenDocente {
     preguntasEnBanco: number;
     examenesActivos: number;
@@ -41,6 +53,8 @@ export interface ResumenDocente {
     /** Evaluaciones que tienen entregas pendientes de corregir. */
     evaluacionesPorCorregir: number;
     notificaciones: number;
+    /** Lista de avisos para la campana. */
+    avisos: AvisoDocente[];
     evaluaciones: EvaluacionResumen[];
     preguntasPorTipo: Record<TipoPregunta, number>;
     /** `null` si no hay ningún examen en borrador. */
@@ -66,3 +80,5 @@ export interface ResumenAcademico {
     estudiantes: { total: number; invitacionesPendientes: number };
     paralelosActivos: ParaleloActivo[];
 }
+
+

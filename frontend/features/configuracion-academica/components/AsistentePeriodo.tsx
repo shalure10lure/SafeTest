@@ -157,9 +157,11 @@ export default function AsistentePeriodo() {
     const pasoAMostrar: Paso = paso;
 
     return (
-        <div className="@container mx-auto w-full min-w-0 max-w-4xl space-y-5">
+        // En pantallas anchas: pasos a la izquierda y contenido a la derecha,
+        // aprovechando todo el ancho (sin franjas en blanco a los lados).
+        <div className="@container w-full min-w-0 space-y-5 @min-[900px]:grid @min-[900px]:grid-cols-[17rem_minmax(0,1fr)] @min-[900px]:items-start @min-[900px]:gap-6 @min-[900px]:space-y-0">
             {/* ---------- Indicador de pasos ---------- */}
-            <ol className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card p-3 shadow-sm" aria-label="Pasos del asistente">
+            <ol className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card p-3 shadow-sm @min-[900px]:sticky @min-[900px]:top-4 @min-[900px]:grid-cols-1 @min-[900px]:gap-4 @min-[900px]:p-4" aria-label="Pasos del asistente">
                 {PASOS.map((item) => {
                     const completado = item.numero < paso;
                     const actual = item.numero === paso;
@@ -168,7 +170,7 @@ export default function AsistentePeriodo() {
                         <li
                             key={item.numero}
                             aria-current={actual ? 'step' : undefined}
-                            className="flex flex-col items-center gap-1 text-center @min-[480px]:flex-row @min-[480px]:gap-3 @min-[480px]:text-left"
+                            className="flex flex-col items-center gap-1 text-center @min-[480px]:flex-row @min-[480px]:gap-3 @min-[480px]:text-left @min-[900px]:items-start"
                         >
                             <span
                                 className={cn(
@@ -198,6 +200,7 @@ export default function AsistentePeriodo() {
                 })}
             </ol>
 
+            <div className="min-w-0 space-y-5">
             {/* ---------- Error del envío (qué pasó + qué hacer) ---------- */}
             {errorEnvio && (
                 <Alerta
@@ -209,7 +212,7 @@ export default function AsistentePeriodo() {
                             <button
                                 type="button"
                                 onClick={() => irAPaso(errorEnvio.pasoDelError)}
-                                className="rounded-lg border border-red-200 bg-card px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                                className="rounded-lg border border-red-200 dark:border-red-800 bg-card px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-50"
                             >
                                 Ir al paso {errorEnvio.pasoDelError} para corregir
                             </button>
@@ -316,6 +319,9 @@ export default function AsistentePeriodo() {
                     Empezar agregando mi primera materia
                 </button>
             )}
+            </div>
         </div>
     );
 }
+
+

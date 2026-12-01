@@ -97,7 +97,7 @@ export default function SelectorMaterialesIa({
             {errorValidacion && (
                 <p
                     role="alert"
-                    className="mt-3 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
+                    className="mt-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-2.5 text-xs text-red-700 dark:text-red-300"
                 >
                     {errorValidacion}
                 </p>
@@ -106,7 +106,7 @@ export default function SelectorMaterialesIa({
             {error && (
                 <div
                     role="alert"
-                    className="mt-4 flex flex-col items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                    className="mt-4 flex flex-col items-start gap-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300"
                 >
                     <p>{error}</p>
                     <p className="text-xs">
@@ -116,7 +116,7 @@ export default function SelectorMaterialesIa({
                     <button
                         type="button"
                         onClick={onReintentar}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-red-200 bg-card px-3 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-800 bg-card px-3 text-xs font-medium text-red-700 dark:text-red-300 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
                     >
                         <RefreshCw className="size-3.5" aria-hidden="true" />
                         Reintentar
@@ -236,7 +236,7 @@ export default function SelectorMaterialesIa({
                                         </span>
 
                                         {!seleccionable && (
-                                            <span className="mt-1 block text-xs text-amber-700">
+                                            <span className="mt-1 block text-xs text-amber-700 dark:text-amber-300">
                                                 <MotivoNoSeleccionable
                                                     material={material}
                                                 />
@@ -261,7 +261,7 @@ export default function SelectorMaterialesIa({
 
             {materiales.length > 0 &&
                 !materiales.some(esMaterialSeleccionableParaIa) && (
-                    <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
+                    <p className="mt-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-800 dark:text-amber-100">
                         Ningún material está disponible para IA todavía. Puedes
                         autorizar un material y esperar a que
                         termine su extracción de texto.
@@ -285,3 +285,5 @@ export default function SelectorMaterialesIa({
         </section>
     );
 }
+
+

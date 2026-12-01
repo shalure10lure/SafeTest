@@ -227,6 +227,10 @@ export const NAV_DOCENTE: NavSection[] = [
                 href: ROUTES.docente.paralelos,
                 icono: LayoutGrid,
                 disponible: true,
+                topbar: {
+                    titulo: 'Mis paralelos',
+                    subtitulo: 'Administra los grupos de tus materias y periodos',
+                },
             },
             {
                 label: 'Mis estudiantes',
@@ -702,5 +706,7 @@ export function obtenerTopbar(
 
     return extra?.topbar ?? item?.topbar;
 }
+
+
 
 

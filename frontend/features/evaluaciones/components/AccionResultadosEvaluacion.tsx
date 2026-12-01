@@ -36,7 +36,7 @@ export default function AccionResultadosEvaluacion({ examenId, estado }: Props) 
     return <span className="inline-block text-xs text-slate-400">Consultando entregas…</span>;
   }
   if (entregas === 0) {
-    return <span className="inline-flex rounded-md bg-slate-100 px-2.5 py-1.5 text-xs text-slate-500">Sin entregas aún</span>;
+    return <span className="inline-flex rounded-md bg-slate-100 dark:bg-slate-900/50 px-2.5 py-1.5 text-xs text-slate-500 dark:text-slate-400">Sin entregas aún</span>;
   }
   return (
     <Link
@@ -48,3 +48,5 @@ export default function AccionResultadosEvaluacion({ examenId, estado }: Props) 
     </Link>
   );
 }
+
+

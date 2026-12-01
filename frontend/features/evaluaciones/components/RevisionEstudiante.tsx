@@ -470,7 +470,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
                   <span className="text-sm font-bold text-blue-700 dark:text-blue-300">{puntos(parciales.automatico)} pts</span>
                 </div>
                 {automaticas.length === 0 ? (
-                  <p className="px-4 py-7 text-sm text-slate-500">No hay incisos calificados automáticamente en esta rendición.</p>
+                  <p className="px-4 py-7 text-sm text-slate-500 dark:text-slate-400">No hay incisos calificados automáticamente en esta rendición.</p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[680px] text-left text-xs">
@@ -603,3 +603,5 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
     </main>
   );
 }
+
+

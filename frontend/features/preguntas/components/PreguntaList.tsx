@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -43,7 +42,7 @@ export default function PreguntaList({
         return (
             <div
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700"
+                className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-red-700 dark:text-red-300"
             >
                 {error}
             </div>
@@ -197,7 +196,7 @@ export default function PreguntaList({
                                                     )
                                                 }
                                                 disabled={isDeleting}
-                                                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-red-200 bg-card px-2.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-800 bg-card px-2.5 text-xs font-medium text-red-600 dark:text-red-400 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                                             >
                                                 <Trash2
                                                     className="size-3.5"
@@ -216,3 +215,5 @@ export default function PreguntaList({
         </div>
     );
 }
+
+

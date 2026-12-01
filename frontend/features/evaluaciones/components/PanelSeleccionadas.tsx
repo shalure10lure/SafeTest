@@ -39,10 +39,10 @@ export default function PanelSeleccionadas({
     return (
         <aside
             aria-label="Preguntas seleccionadas"
-            className="rounded-xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-4 lg:self-start"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-card shadow-sm lg:sticky lg:top-4 lg:self-start"
         >
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-                <h3 className="text-sm font-semibold text-slate-900">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     Preguntas seleccionadas
                 </h3>
                 <span className="flex size-5 items-center justify-center rounded-full bg-blue-600 text-[11px] font-semibold text-white tabular-nums">
@@ -70,12 +70,12 @@ export default function PanelSeleccionadas({
 
                             return (
                                 <li key={item.id} className="flex items-start gap-2.5 px-4 py-3">
-                                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-semibold text-blue-700 tabular-nums">
+                                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/50 text-[10px] font-semibold text-blue-700 dark:text-blue-300 tabular-nums">
                                         {indice + 1}
                                     </span>
 
                                     <div className="min-w-0 flex-1">
-                                        <p className="line-clamp-2 text-xs text-slate-900">
+                                        <p className="line-clamp-2 text-xs text-slate-900 dark:text-slate-100">
                                             {item.pregunta?.enunciado ?? `Pregunta #${item.id}`}
                                         </p>
                                         <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[10px] text-slate-400">
@@ -87,7 +87,7 @@ export default function PanelSeleccionadas({
                                                 </span>
                                             )}
                                             {item.pregunta?.activo === false && (
-                                                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 font-medium text-amber-700">
+                                                <span className="rounded-full bg-amber-100 dark:bg-amber-900/50 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
                                                     Inactiva
                                                 </span>
                                             )}
@@ -96,7 +96,7 @@ export default function PanelSeleccionadas({
                                         <div className="mt-1.5 flex items-center gap-1.5">
                                             <label
                                                 htmlFor={`puntaje-pregunta-${item.id}`}
-                                                className="text-[10px] font-medium text-slate-500"
+                                                className="text-[10px] font-medium text-slate-500 dark:text-slate-400"
                                             >
                                                 Puntaje
                                             </label>
@@ -116,10 +116,10 @@ export default function PanelSeleccionadas({
                                                     puntajeInvalido ? idError : undefined
                                                 }
                                                 className={cn(
-                                                    'h-7 w-16 rounded-md border bg-white px-1.5 text-right text-xs text-slate-900 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600',
+                                                    'h-7 w-16 rounded-md border bg-card px-1.5 text-right text-xs text-slate-900 dark:text-slate-100 tabular-nums focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600',
                                                     puntajeInvalido
                                                         ? 'border-red-400'
-                                                        : 'border-slate-200',
+                                                        : 'border-slate-200 dark:border-slate-800',
                                                 )}
                                             />
                                             <span className="text-[10px] text-slate-400">
@@ -130,7 +130,7 @@ export default function PanelSeleccionadas({
                                         {puntajeInvalido && (
                                             <p
                                                 id={idError}
-                                                className="mt-1 text-[10px] text-red-600"
+                                                className="mt-1 text-[10px] text-red-600 dark:text-red-400"
                                             >
                                                 Puntaje inválido: debe ser mayor que cero y
                                                 tener como máximo 2 decimales.
@@ -151,14 +151,14 @@ export default function PanelSeleccionadas({
                         })}
                     </ol>
 
-                    <div className="space-y-1 border-t border-slate-200 px-4 py-3 text-[11px] text-slate-500">
+                    <div className="space-y-1 border-t border-slate-200 dark:border-slate-800 px-4 py-3 text-[11px] text-slate-500 dark:text-slate-400">
                         <p>
                             {items.length} {items.length === 1 ? 'pregunta' : 'preguntas'} ·{' '}
                             Puntaje total:{' '}
                             <span
                                 className={cn(
                                     'font-medium tabular-nums',
-                                    excedeTotal ? 'text-red-600' : 'text-slate-700',
+                                    excedeTotal ? 'text-red-600 dark:text-red-400' : 'text-slate-700 dark:text-slate-300',
                                 )}
                             >
                                 {suma === null
@@ -181,14 +181,14 @@ export default function PanelSeleccionadas({
                         ) : (
                             excedeTotal &&
                             suma !== null && (
-                                <p role="alert" className="font-medium text-red-600">
+                                <p role="alert" className="font-medium text-red-600 dark:text-red-400">
                                     {`La suma de los puntajes (${formatearPuntos(suma)}) supera el puntaje total configurado (${formatearPuntos(puntajeTotal)}).`}
                                 </p>
                             )
                         )}
 
                         {hayPuntajesInvalidos && (
-                            <p role="alert" className="font-medium text-red-600">
+                            <p role="alert" className="font-medium text-red-600 dark:text-red-400">
                                 Corrige los puntajes marcados en rojo antes de continuar.
                             </p>
                         )}
@@ -198,3 +198,5 @@ export default function PanelSeleccionadas({
         </aside>
     );
 }
+
+

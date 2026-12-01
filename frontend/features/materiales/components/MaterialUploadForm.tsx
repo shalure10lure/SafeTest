@@ -187,32 +187,37 @@ export default function MaterialUploadForm() {
     if (creado) {
         return (
             <section
-                className="rounded-xl border border-emerald-200 bg-emerald-50 p-6"
+                className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-6"
                 role="status"
             >
                 <div className="flex items-start gap-3">
                     <CheckCircle2
-                        className="mt-0.5 size-5 shrink-0 text-emerald-600"
+                        className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400"
                         aria-hidden="true"
                     />
 
                     <div className="min-w-0">
-                        <h2 className="font-semibold text-emerald-900">
+                        <h2 className="font-semibold text-emerald-900 dark:text-emerald-100">
                             Material cargado correctamente
                         </h2>
 
-                        <p className="mt-1 text-sm text-emerald-800">
+                        <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-100">
                             «{creado.titulo}» quedó registrado en{' '}
                             {creado.materia ?? 'tu materia'}.
                         </p>
 
-                        <p className="mt-1 text-sm text-emerald-800">
+                        <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-100">
                             Texto extraído:{' '}
                             {creado.estado_extraccion.caracteres.toLocaleString(
                                 'es-EC',
                             )}{' '}
                             caracteres. La autorización para IA permanece
                             desactivada hasta que la actives manualmente.
+                        </p>
+
+                        <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-100">
+                            Después de autorizarlo, podrás pedirle a la IA que
+                            sugiera los temas del material desde su detalle.
                         </p>
 
                         <div className="mt-4 flex flex-wrap gap-2">
@@ -228,7 +233,7 @@ export default function MaterialUploadForm() {
                             <button
                                 type="button"
                                 onClick={cargarOtro}
-                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-card px-4 text-sm font-medium text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-card px-4 text-sm font-medium text-emerald-800 dark:text-emerald-100 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
                             >
                                 <Upload className="size-4" aria-hidden="true" />
                                 Cargar otro material
@@ -236,7 +241,7 @@ export default function MaterialUploadForm() {
 
                             <Link
                                 href={ROUTES.docente.materiales}
-                                className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                                className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium text-emerald-800 dark:text-emerald-100 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
                             >
                                 Volver a materiales
                             </Link>
@@ -256,7 +261,7 @@ export default function MaterialUploadForm() {
             {errorDatos && (
                 <p
                     role="alert"
-                    className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+                    className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-800 dark:text-amber-100"
                 >
                     {errorDatos}
                 </p>
@@ -265,7 +270,7 @@ export default function MaterialUploadForm() {
             {errorGeneral && (
                 <div
                     role="alert"
-                    className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                    className="flex items-start gap-2 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300"
                 >
                     <AlertCircle
                         className="mt-0.5 size-4 shrink-0"
@@ -288,7 +293,7 @@ export default function MaterialUploadForm() {
                     htmlFor="material-archivo"
                     className={cn(
                         'flex min-w-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-input bg-muted px-4 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-ring hover:bg-secondary/60',
-                        errores.archivo && 'border-red-300 bg-red-50/40',
+                        errores.archivo && 'border-red-300 dark:border-red-800 bg-red-50/40',
                     )}
                 >
                     <FileUp
@@ -336,13 +341,13 @@ export default function MaterialUploadForm() {
                     <p
                         id="error-material-archivo"
                         role="alert"
-                        className="mt-1.5 text-sm text-red-600"
+                        className="mt-1.5 text-sm text-red-600 dark:text-red-400"
                     >
                         {errores.archivo}
                     </p>
                 ) : (
                     archivo && (
-                        <p className="mt-1.5 flex items-center gap-1.5 text-sm text-emerald-700">
+                        <p className="mt-1.5 flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
                             <CheckCircle2
                                 className="size-4 shrink-0"
                                 aria-hidden="true"
@@ -392,7 +397,7 @@ export default function MaterialUploadForm() {
                         <p
                             id="error-material-titulo"
                             role="alert"
-                            className="text-sm text-red-600"
+                            className="text-sm text-red-600 dark:text-red-400"
                         >
                             {errores.titulo}
                         </p>
@@ -453,14 +458,14 @@ export default function MaterialUploadForm() {
                         <p
                             id="error-material-materia"
                             role="alert"
-                            className="mt-1.5 text-sm text-red-600"
+                            className="mt-1.5 text-sm text-red-600 dark:text-red-400"
                         >
                             {errores.materia}
                         </p>
                     )}
 
                     {!cargandoMaterias && materiasActivas.length === 0 && (
-                        <p className="mt-1.5 text-xs text-amber-700">
+                        <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
                             No tienes materias activas. Crea una materia antes de
                             subir materiales.
                         </p>
@@ -546,3 +551,5 @@ export default function MaterialUploadForm() {
         </form>
     );
 }
+
+

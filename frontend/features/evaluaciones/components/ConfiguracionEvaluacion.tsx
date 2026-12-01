@@ -61,7 +61,7 @@ const OPCIONES_ENTREGA: readonly OpcionRadio<ModoEntregaNota>[] = [
 const DURACION_POR_DEFECTO = 90;
 
 const ENTRADA =
-    'h-10 rounded-lg border bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600';
+    'h-10 rounded-lg border bg-card px-3 text-sm text-slate-900 dark:text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600';
 
 function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle }) {
     const router = useRouter();
@@ -192,8 +192,8 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
     return (
         <section className="max-w-2xl space-y-4">
             <header>
-                <h2 className="text-base font-semibold text-slate-900">Configuración</h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Configuración</h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Ajusta el comportamiento, la disponibilidad y la publicación de
                     resultados.
                 </p>
@@ -218,7 +218,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                     <div>
                         <label
                             htmlFor="cfg-horas"
-                            className="mb-1 block text-xs font-medium text-slate-600"
+                            className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
                         >
                             Horas
                         </label>
@@ -233,7 +233,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                             className={cn(
                                 ENTRADA,
                                 'w-20 text-center',
-                                errorDuracion ? 'border-red-400' : 'border-slate-200',
+                                errorDuracion ? 'border-red-400' : 'border-slate-200 dark:border-slate-800',
                             )}
                         />
                     </div>
@@ -245,7 +245,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                     <div>
                         <label
                             htmlFor="cfg-minutos"
-                            className="mb-1 block text-xs font-medium text-slate-600"
+                            className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
                         >
                             Minutos
                         </label>
@@ -260,12 +260,12 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                             className={cn(
                                 ENTRADA,
                                 'w-20 text-center',
-                                errorDuracion ? 'border-red-400' : 'border-slate-200',
+                                errorDuracion ? 'border-red-400' : 'border-slate-200 dark:border-slate-800',
                             )}
                         />
                     </div>
 
-                    <p className="pb-2 text-sm font-medium text-slate-900">
+                    <p className="pb-2 text-sm font-medium text-slate-900 dark:text-slate-100">
                         = {formatearDuracion(duracionTotal)}
                     </p>
                 </div>
@@ -288,7 +288,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                                     'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-blue-600',
                                     activo
                                         ? 'bg-blue-600 text-white'
-                                        : 'bg-slate-100 text-slate-500 hover:text-slate-800',
+                                        : 'bg-slate-100 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 hover:text-slate-800',
                                 )}
                             >
                                 {formatearDuracion(minutosRapidos)}
@@ -298,7 +298,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                 </div>
 
                 {intento && errorDuracion && (
-                    <p className="mt-2 text-xs text-red-600" role="alert">
+                    <p className="mt-2 text-xs text-red-600 dark:text-red-400" role="alert">
                         {errorDuracion}
                     </p>
                 )}
@@ -312,7 +312,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                 <div className="max-w-xs">
                     <label
                         htmlFor="cfg-puntaje-total"
-                        className="mb-1 block text-sm font-medium text-slate-900"
+                        className="mb-1 block text-sm font-medium text-slate-900 dark:text-slate-100"
                     >
                         Puntaje total
                     </label>
@@ -330,15 +330,15 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                                 'w-full',
                                 intento && errorPuntajeTotal
                                     ? 'border-red-400'
-                                    : 'border-slate-200',
+                                    : 'border-slate-200 dark:border-slate-800',
                             )}
                         />
-                        <span aria-hidden="true" className="text-sm text-slate-500">
+                        <span aria-hidden="true" className="text-sm text-slate-500 dark:text-slate-400">
                             pts
                         </span>
                     </div>
                     {intento && errorPuntajeTotal && (
-                        <p className="mt-1 text-xs text-red-600" role="alert">
+                        <p className="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">
                             {errorPuntajeTotal}
                         </p>
                     )}
@@ -354,7 +354,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                     <div>
                         <label
                             htmlFor="cfg-desde"
-                            className="mb-1 block text-sm font-medium text-slate-900"
+                            className="mb-1 block text-sm font-medium text-slate-900 dark:text-slate-100"
                         >
                             Fecha y hora de inicio
                         </label>
@@ -367,11 +367,11 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                             className={cn(
                                 ENTRADA,
                                 'w-full',
-                                verErrorDesde ? 'border-red-400' : 'border-slate-200',
+                                verErrorDesde ? 'border-red-400' : 'border-slate-200 dark:border-slate-800',
                             )}
                         />
                         {verErrorDesde && (
-                            <p className="mt-1 text-xs text-red-600" role="alert">
+                            <p className="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">
                                 {errorDesde}
                             </p>
                         )}
@@ -380,7 +380,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                     <div>
                         <label
                             htmlFor="cfg-hasta"
-                            className="mb-1 block text-sm font-medium text-slate-900"
+                            className="mb-1 block text-sm font-medium text-slate-900 dark:text-slate-100"
                         >
                             Fecha y hora de finalización
                         </label>
@@ -394,11 +394,11 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                             className={cn(
                                 ENTRADA,
                                 'w-full',
-                                verErrorHasta ? 'border-red-400' : 'border-slate-200',
+                                verErrorHasta ? 'border-red-400' : 'border-slate-200 dark:border-slate-800',
                             )}
                         />
                         {verErrorHasta && (
-                            <p className="mt-1 text-xs text-red-600" role="alert">
+                            <p className="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">
                                 {errorHasta}
                             </p>
                         )}
@@ -406,9 +406,9 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                 </div>
 
                 {ventana !== null && ventana > 0 && (
-                    <p className="mt-3 text-xs text-slate-500">
+                    <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                         Abierta durante{' '}
-                        <strong className="text-slate-900">
+                        <strong className="text-slate-900 dark:text-slate-100">
                             {formatearDuracion(ventana)}
                         </strong>
                         .
@@ -431,7 +431,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                  titulo="Seguridad de la evaluación"
                  descripcion="Controles disponibles en navegadores compatibles. No bloquean otras aplicaciones."
              >
-                 <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-4">
+                 <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-card p-4">
                      <input
                          type="checkbox"
                          checked={bloqueoEstricto}
@@ -439,10 +439,10 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                          className="mt-1 size-4 accent-blue-600"
                      />
                      <span className="space-y-1">
-                         <span className="block text-sm font-semibold text-slate-900">
+                         <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">
                              Restringir la rendición al primer cambio de pestaña detectado
                          </span>
-                         <span className="block text-xs leading-5 text-slate-600">
+                         <span className="block text-xs leading-5 text-slate-600 dark:text-slate-400">
                              Si la pestaña del examen queda oculta, se registra el evento.
                              Con esta opción activa, el estudiante no podrá continuar
                              hasta que el docente desbloquee su rendición. La detección
@@ -453,7 +453,7 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
              </SeccionConfiguracion>
 
             {errorGuardar && (
-                <p className="text-sm text-red-600" role="alert">
+                <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                     {errorGuardar}
                 </p>
             )}
@@ -481,7 +481,7 @@ export default function ConfiguracionEvaluacion({ examenId }: { examenId: number
 
     if (cargando) {
         return (
-            <p className="text-sm text-slate-500" aria-live="polite">
+            <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
                 Cargando evaluación...
             </p>
         );
@@ -489,7 +489,7 @@ export default function ConfiguracionEvaluacion({ examenId }: { examenId: number
 
     if (error || !evaluacion) {
         return (
-            <p className="text-sm text-red-600" role="alert">
+            <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                 {error || 'No se pudo cargar la evaluación.'}
             </p>
         );
@@ -497,7 +497,7 @@ export default function ConfiguracionEvaluacion({ examenId }: { examenId: number
 
     if (evaluacion.estado !== 'borrador') {
         return (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
                 Solo puedes configurar una evaluación en borrador.
                 <span className="mt-3 block">
                     <LinkButton href={`/docente/evaluaciones/${examenId}/seguridad`}>
@@ -510,3 +510,4 @@ export default function ConfiguracionEvaluacion({ examenId }: { examenId: number
 
     return <FormularioConfiguracion evaluacion={evaluacion} />;
 }
+

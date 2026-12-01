@@ -285,10 +285,10 @@ export default function ReglasCorreccion() {
             {exito && (
                 <div
                     role="status"
-                    className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+                    className="flex items-start gap-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-100"
                 >
                     <CheckCircle2
-                        className="mt-0.5 size-4 shrink-0 text-emerald-600"
+                        className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
                         aria-hidden="true"
                     />
                     <p>{exito}</p>
@@ -298,10 +298,10 @@ export default function ReglasCorreccion() {
             {errorGeneral && (
                 <div
                     role="alert"
-                    className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                    className="flex items-start gap-3 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-800 dark:text-red-100"
                 >
                     <AlertCircle
-                        className="mt-0.5 size-4 shrink-0 text-red-600"
+                        className="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400"
                         aria-hidden="true"
                     />
                     <p>{errorGeneral}</p>
@@ -334,24 +334,24 @@ export default function ReglasCorreccion() {
             {!cargando && errorCarga && (
                 <div
                     role="alert"
-                    className="rounded-xl border border-red-200 bg-red-50 p-5"
+                    className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-5"
                 >
                     <div className="flex items-start gap-3">
                         <AlertCircle
-                            className="mt-0.5 size-5 shrink-0 text-red-600"
+                            className="mt-0.5 size-5 shrink-0 text-red-600 dark:text-red-400"
                             aria-hidden="true"
                         />
                         <div className="min-w-0">
-                            <p className="text-sm font-semibold text-red-800">
+                            <p className="text-sm font-semibold text-red-800 dark:text-red-100">
                                 No se pudieron cargar las reglas
                             </p>
-                            <p className="mt-1 text-sm text-red-700">
+                            <p className="mt-1 text-sm text-red-700 dark:text-red-300">
                                 {errorCarga}
                             </p>
                             <button
                                 type="button"
                                 onClick={cargar}
-                                className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-200 bg-card px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                                className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-800 bg-card px-3 text-xs font-semibold text-red-700 dark:text-red-300 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
                             >
                                 <RefreshCw
                                     className="size-3.5"
@@ -369,7 +369,7 @@ export default function ReglasCorreccion() {
                     {reglas.length === 0 && (
                         <div
                             role="status"
-                            className="rounded-xl border border-dashed border-blue-200 bg-secondary/50 px-4 py-3"
+                            className="rounded-xl border border-dashed border-blue-200 dark:border-blue-800 bg-secondary/50 px-4 py-3"
                         >
                             <p className="text-[13px] font-semibold text-foreground">
                                 Aún no tienes reglas de corrección
@@ -412,3 +412,5 @@ export default function ReglasCorreccion() {
         </div>
     );
 }
+
+

@@ -34,11 +34,11 @@ export default function OpcionesRadio<T extends string>({
                     <label
                         key={opcion.valor}
                         className={cn(
-                            'flex cursor-pointer gap-3 rounded-xl border bg-white p-4 transition-colors',
+                            'flex cursor-pointer gap-3 rounded-xl border bg-card p-4 transition-colors',
                             'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-600',
                             activo
-                                ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
-                                : 'border-slate-200 hover:border-slate-300',
+                                ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 ring-1 ring-blue-500'
+                                : 'border-slate-200 dark:border-slate-800 hover:border-slate-300',
                         )}
                     >
                         <input
@@ -56,7 +56,7 @@ export default function OpcionesRadio<T extends string>({
                                 'flex size-9 shrink-0 items-center justify-center rounded-lg',
                                 activo
                                     ? 'bg-blue-600 text-white'
-                                    : 'bg-slate-100 text-slate-400',
+                                    : 'bg-slate-100 dark:bg-slate-900/50 text-slate-400',
                             )}
                         >
                             <Icono className="size-4" />
@@ -66,12 +66,12 @@ export default function OpcionesRadio<T extends string>({
                             <span
                                 className={cn(
                                     'block text-sm font-semibold',
-                                    activo ? 'text-blue-700' : 'text-slate-900',
+                                    activo ? 'text-blue-700 dark:text-blue-300' : 'text-slate-900 dark:text-slate-100',
                                 )}
                             >
                                 {opcion.titulo}
                             </span>
-                            <span className="mt-0.5 block text-xs text-slate-500">
+                            <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
                                 {opcion.descripcion}
                             </span>
                         </span>
@@ -80,7 +80,7 @@ export default function OpcionesRadio<T extends string>({
                             aria-hidden="true"
                             className={cn(
                                 'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
-                                activo ? 'border-blue-600' : 'border-slate-300',
+                                activo ? 'border-blue-600' : 'border-slate-300 dark:border-slate-800',
                             )}
                         >
                             {activo && <span className="size-2 rounded-full bg-blue-600" />}
@@ -91,3 +91,4 @@ export default function OpcionesRadio<T extends string>({
         </div>
     );
 }
+

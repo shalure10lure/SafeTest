@@ -11,7 +11,7 @@ interface PasoPeriodoProps {
 
 const INPUT = FORM_INPUT;
 const ETIQUETA = 'mb-1 block text-sm font-medium text-foreground';
-const ERROR = 'mt-1 text-xs text-red-600';
+const ERROR = 'mt-1 text-xs text-red-600 dark:text-red-400';
 
 /** Paso 1: nombre, número de pruebas y fechas del periodo. */
 export default function PasoPeriodo({ datos, errores, onCambiar }: PasoPeriodoProps) {
@@ -91,3 +91,5 @@ export default function PasoPeriodo({ datos, errores, onCambiar }: PasoPeriodoPr
         </div>
     );
 }
+
+

@@ -7,10 +7,10 @@ export default function CrearEvaluacionPage() {
             <PasosEvaluacion pasoActual={1} />
 
             <section className="max-w-xl">
-                <h2 className="text-base font-semibold text-slate-900">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                     Información general
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Define los datos básicos de la evaluación. Solo se muestran tus
                     materias y paralelos.
                 </p>
@@ -22,3 +22,4 @@ export default function CrearEvaluacionPage() {
         </main>
     );
 }
+

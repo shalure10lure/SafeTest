@@ -83,7 +83,7 @@ export default function ImagenRecurso({
 
     if (fallo) {
         return (
-            <p role="alert" className="text-xs text-red-600">
+            <p role="alert" className="text-xs text-red-600 dark:text-red-400">
                 No se pudo cargar la imagen.
             </p>
         );
@@ -104,7 +104,9 @@ export default function ImagenRecurso({
         <img
             src={origen}
             alt={nombre}
-            className={`${claseImagen} rounded-lg border border-slate-200 object-contain`}
+            className={`${claseImagen} rounded-lg border border-slate-200 dark:border-slate-800 object-contain`}
         />
     );
 }
+
+

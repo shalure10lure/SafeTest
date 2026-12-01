@@ -18,7 +18,7 @@ export default function MisMateriasPage() {
     sm:flex-row sm:items-start sm:justify-between">
                     <div>
                         <h1 className="text-xl font-semibold">Mis materias</h1>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
                             Estas materias solo son visibles para ti.
                         </p>
                     </div>
@@ -42,7 +42,7 @@ export default function MisMateriasPage() {
                             <button
                                 type="button"
                                 onClick={() => void refetch()}
-                                className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                                className="rounded-lg border border-red-200 dark:border-red-800 bg-card px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-50"
                             >
                                 Reintentar
                             </button>
@@ -58,3 +58,5 @@ export default function MisMateriasPage() {
         </RoleGuard>
     );
 }
+
+

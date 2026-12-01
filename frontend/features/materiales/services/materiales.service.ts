@@ -5,6 +5,7 @@ import type {
     EstadoExtraccionDetalle,
     FiltrosMateriales,
     Material,
+    SugerenciaTemasRespuesta,
 } from '../types';
 
 class MaterialesService extends BaseService {
@@ -60,9 +61,21 @@ class MaterialesService extends BaseService {
         );
     }
 
+    /** Pide a la IA temas a partir del material (solo sugiere, no guarda). */
+    sugerirTemas(id: number) {
+        return this.post<SugerenciaTemasRespuesta, Record<string, never>>(
+            `/${id}/sugerir-temas`,
+            {},
+            // La IA puede tardar más que una consulta normal.
+            { timeout: 90_000 },
+        );
+    }
+
     eliminar(id: number) {
         return this.delete<void>(`/${id}`);
     }
 }
 
 export const materialesService = new MaterialesService();
+
+

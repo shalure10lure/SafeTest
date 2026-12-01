@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -127,7 +126,7 @@ export default function EditarTemaPage() {
             {tema && (
                 <form
                     onSubmit={handleSubmit}
-                    className="space-y-5 rounded-xl border border-gray-200 bg-white p-6"
+                    className="space-y-5 rounded-xl border border-gray-200 bg-card p-6"
                 >
                     <div>
                         <label
@@ -161,7 +160,7 @@ export default function EditarTemaPage() {
                             value={materiaId}
                             onChange={(event) => setMateriaId(event.target.value)}
                             required
-                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                            className="w-full rounded-lg border border-gray-300 bg-card px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                         >
                             <option value="">Selecciona una materia</option>
 
@@ -180,7 +179,7 @@ export default function EditarTemaPage() {
                     {error && (
                         <p
                             role="alert"
-                            className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                            className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300"
                         >
                             {error}
                         </p>
@@ -208,7 +207,7 @@ export default function EditarTemaPage() {
             {!tema && error && (
                 <p
                     role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                    className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300"
                 >
                     {error}
                 </p>
@@ -216,3 +215,5 @@ export default function EditarTemaPage() {
         </main>
     );
 }
+
+

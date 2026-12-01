@@ -127,7 +127,7 @@ export function MateriaList({ materias, onCambio }: Props) {
                                         <button
                                             type="button"
                                             onClick={() => eliminacion.pedir(m)}
-                                            className={`${ACCION} text-red-600`}
+                                            className={`${ACCION} text-red-600 dark:text-red-400`}
                                         >
                                             Eliminar
                                         </button>
@@ -162,7 +162,7 @@ export function MateriaList({ materias, onCambio }: Props) {
                             >
                                 {m.activo ? 'Desactivar' : 'Activar'}
                             </button>
-                            <button type="button" onClick={() => eliminacion.pedir(m)} className={`${ACCION} text-red-600`}>
+                            <button type="button" onClick={() => eliminacion.pedir(m)} className={`${ACCION} text-red-600 dark:text-red-400`}>
                                 Eliminar
                             </button>
                         </div>
@@ -189,3 +189,5 @@ export function MateriaList({ materias, onCambio }: Props) {
         </div>
     );
 }
+
+

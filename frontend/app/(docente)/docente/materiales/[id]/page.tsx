@@ -63,7 +63,7 @@ export default function DetalleMaterialPage() {
                 {!idValido ? (
                     <div
                         role="alert"
-                        className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700"
+                        className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-5 text-sm text-red-700 dark:text-red-300"
                     >
                         <p>El identificador del material no es válido.</p>
 
@@ -88,7 +88,7 @@ export default function DetalleMaterialPage() {
                 ) : error ? (
                     <div
                         role="alert"
-                        className="flex flex-col items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700"
+                        className="flex flex-col items-start gap-3 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-5 text-sm text-red-700 dark:text-red-300"
                     >
                         <p>{error}</p>
 
@@ -96,7 +96,7 @@ export default function DetalleMaterialPage() {
                             <button
                                 type="button"
                                 onClick={() => void cargar()}
-                                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-200 bg-card px-3.5 font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-800 bg-card px-3.5 font-medium text-red-700 dark:text-red-300 transition-colors hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
                             >
                                 <RotateCw
                                     className="size-4"
@@ -185,3 +185,5 @@ export default function DetalleMaterialPage() {
         </RoleGuard>
     );
 }
+
+

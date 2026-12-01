@@ -7,6 +7,7 @@ import {
   type MaterialesConfig,
 } from '../config/materiales.config';
 import { MaterialesConfigModule } from '../config/materiales-config.module';
+import { IaModule } from '../ia/ia.module';
 import { IaGeneracionMaterial } from '../iageneracionmaterial/entity/iageneracionmaterial.entity';
 import { Materia } from '../materia/entity/materia.entity';
 import { Tema } from '../tema/entity/tema.entity';
@@ -17,6 +18,8 @@ import { ExtractorTextoService } from './extraccion/extractor-texto.service';
 import { MaterialAcademicoController } from './materialacademico.controller';
 import { MaterialAcademicoService } from './materialacademico.service';
 import { MaterialesTamanoFilter } from './materiales-tamano.filter';
+import { SugerenciaTemasController } from './sugerencia-temas.controller';
+import { SugerenciaTemasService } from './sugerencia-temas.service';
 
 /**
  * Materiales académicos con extracción de texto.
@@ -33,6 +36,7 @@ import { MaterialesTamanoFilter } from './materiales-tamano.filter';
       IaGeneracionMaterial,
     ]),
     MaterialesConfigModule,
+    IaModule,
     MulterModule.registerAsync({
       imports: [MaterialesConfigModule],
       inject: [MATERIALES_CONFIG],
@@ -41,9 +45,10 @@ import { MaterialesTamanoFilter } from './materiales-tamano.filter';
       }),
     }),
   ],
-  controllers: [MaterialAcademicoController],
+  controllers: [MaterialAcademicoController, SugerenciaTemasController],
   providers: [
     MaterialAcademicoService,
+    SugerenciaTemasService,
     ExtractorTextoService,
     MaterialesTamanoFilter,
     {
@@ -54,3 +59,5 @@ import { MaterialesTamanoFilter } from './materiales-tamano.filter';
   exports: [MaterialAcademicoService],
 })
 export class MaterialAcademicoModule {}
+
+

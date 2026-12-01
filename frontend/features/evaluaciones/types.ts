@@ -537,4 +537,17 @@ export interface ResumenSeguridadDocente {
     rendiciones: RendicionSeguridadDocente[];
 }
 
+/** Resultado de ampliar el tiempo de una evaluación publicada. */
+export interface AmpliacionTiempoResultado {
+    examen_id: number;
+    duracion_min: number;
+    disponible_hasta: string;
+    /** Estudiantes que están rindiendo ahora y reciben el tiempo extra. */
+    rendiciones_en_curso: number;
+}
 
+/** Evaluación nueva creada a partir de otra (siempre en borrador). */
+export interface EvaluacionDuplicada {
+    examen_id: number;
+    titulo: string;
+}

@@ -79,7 +79,7 @@ export default function FormularioValoracion({
             ) : sinTexto && !inciso.procedimiento ? <span className="italic text-slate-400">El estudiante no registró una respuesta en este inciso.</span> : null}
             {inciso.procedimiento && (
               <div className="mt-2 space-y-1 border-t border-slate-200 pt-3 dark:border-slate-800">
-                <p className="text-xs font-semibold text-slate-500">Procedimiento / modelo</p>
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Procedimiento / modelo</p>
                 <p>Modelo: {inciso.procedimiento.modelo_id ?? 'Sin modelo'}</p>
                 {inciso.procedimiento.resultado_final && <p>Resultado: {inciso.procedimiento.resultado_final}</p>}
                 {inciso.procedimiento.formula_ids.length > 0 && <p>Fórmulas seleccionadas: {inciso.procedimiento.formula_ids.join(', ')}</p>}
@@ -140,9 +140,11 @@ export default function FormularioValoracion({
             </div>
           )}
           {errorValidacion && <p role="alert" className="text-xs text-red-700 dark:text-red-300 sm:col-span-2">{errorValidacion}</p>}
-          {bloqueado && <p className="text-xs text-slate-500 sm:col-span-2">La calificación no se puede editar: la rendición está en curso o la revisión ya fue confirmada/publicada.</p>}
+          {bloqueado && <p className="text-xs text-slate-500 dark:text-slate-400 sm:col-span-2">La calificación no se puede editar: la rendición está en curso o la revisión ya fue confirmada/publicada.</p>}
         </div>
       </div>
     </article>
   );
 }
+
+

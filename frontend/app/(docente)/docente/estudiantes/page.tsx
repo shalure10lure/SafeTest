@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,7 +5,6 @@ import axios from "axios";
 
 import {
   AlertCircle,
-  Info,
   RefreshCw,
   Users,
 } from "lucide-react";
@@ -187,17 +185,6 @@ export default function MisEstudiantesPage() {
     @min-[640px]:flex-row
     @min-[640px]:items-center
     @min-[640px]:justify-between">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Info
-            size={16}
-            className="shrink-0 text-primary"
-          />
-
-          <span>
-            Solo estudiantes asociados a tus paralelos.
-          </span>
-        </div>
-
         <div className="flex items-center gap-2">
           <label
             htmlFor="filtro-paralelo"
@@ -242,15 +229,15 @@ export default function MisEstudiantesPage() {
       {error && (
         <section
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-5"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-5"
         >
           <div className="flex items-start gap-3">
             <AlertCircle
               size={20}
-              className="shrink-0 text-red-600"
+              className="shrink-0 text-red-600 dark:text-red-400"
             />
 
-            <p className="text-sm text-red-700">
+            <p className="text-sm text-red-700 dark:text-red-300">
               {error}
             </p>
           </div>
@@ -260,7 +247,7 @@ export default function MisEstudiantesPage() {
             onClick={() =>
               setReintento((actual) => actual + 1)
             }
-            className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-card px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-red-200 dark:border-red-800 bg-card px-3 py-2 text-sm font-medium text-red-700 dark:text-red-300 hover:bg-red-50"
           >
             <RefreshCw size={15} />
             Reintentar
@@ -446,3 +433,5 @@ export default function MisEstudiantesPage() {
     </main>
   );
 }
+
+

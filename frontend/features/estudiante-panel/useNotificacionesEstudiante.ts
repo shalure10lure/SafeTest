@@ -6,6 +6,8 @@ import { evaluacionesService } from '@/features/evaluaciones/services/evaluacion
 import { estudianteInvitacionesService } from '@/features/invitacion/services/estudiante-invitaciones.service';
 import { resultadosEstudianteService } from '@/features/resultados-estudiante/resultados.service';
 
+import { useAvisosLeidos } from '@/lib/useAvisosLeidos';
+
 import {
     construirNotificaciones,
     type NotificacionEstudiante,
@@ -14,29 +16,13 @@ import {
 // Cada cuánto se vuelven a consultar los avisos (2 minutos).
 const INTERVALO_MS = 120_000;
 
-// Clave donde se recuerdan los avisos ya leídos (por estudiante).
-const claveLeidas = (usuarioId: number) => `safetest-notif-leidas:${usuarioId}`;
-
-// Lee del navegador los identificadores ya leídos.
-function leerLeidas(usuarioId: number): string[] {
-    try {
-        const crudo = window.localStorage.getItem(claveLeidas(usuarioId));
-        const lista: unknown = crudo ? JSON.parse(crudo) : [];
-        return Array.isArray(lista)
-            ? lista.filter((x): x is string => typeof x === 'string')
-            : [];
-    } catch {
-        return [];
-    }
-}
-
 /** Avisos del estudiante: se arman con sus evaluaciones, resultados e invitaciones. */
 export function useNotificacionesEstudiante(usuarioId: number | undefined) {
     const [avisos, setAvisos] = useState<NotificacionEstudiante[]>([]);
     const [cargando, setCargando] = useState(true);
-    // Identificadores ya leídos.
-    const [leidas, setLeidas] = useState<string[]>(() =>
-        usuarioId === undefined ? [] : leerLeidas(usuarioId),
+    // Avisos ya leídos (se recuerdan en el navegador, por estudiante).
+    const { leidas, marcarLeida, marcarTodas: marcarVarias } = useAvisosLeidos(
+        usuarioId === undefined ? null : `safetest-notif-leidas:${usuarioId}`,
     );
     const montado = useRef(false);
 
@@ -75,30 +61,10 @@ export function useNotificacionesEstudiante(usuarioId: number | undefined) {
         };
     }, [recargar]);
 
-    // Guarda en el navegador lo que ya se leyó.
-    const guardarLeidas = useCallback(
-        (ids: string[]) => {
-            setLeidas(ids);
-            if (usuarioId === undefined) return;
-            try {
-                window.localStorage.setItem(claveLeidas(usuarioId), JSON.stringify(ids));
-            } catch {
-                // Sin almacenamiento: queda leído solo hasta recargar la página.
-            }
-        },
-        [usuarioId],
+    const marcarTodas = useCallback(
+        () => marcarVarias(avisos.map((aviso) => aviso.id)),
+        [avisos, marcarVarias],
     );
-
-    const marcarLeida = useCallback(
-        (id: string) => {
-            if (!leidas.includes(id)) guardarLeidas([...leidas, id]);
-        },
-        [leidas, guardarLeidas],
-    );
-
-    const marcarTodas = useCallback(() => {
-        guardarLeidas([...new Set([...leidas, ...avisos.map((aviso) => aviso.id)])]);
-    }, [avisos, leidas, guardarLeidas]);
 
     const noLeidas = useMemo(
         () => avisos.filter((aviso) => !leidas.includes(aviso.id)).length,
@@ -107,3 +73,5 @@ export function useNotificacionesEstudiante(usuarioId: number | undefined) {
 
     return { avisos, leidas, noLeidas, cargando, recargar, marcarLeida, marcarTodas };
 }
+
+

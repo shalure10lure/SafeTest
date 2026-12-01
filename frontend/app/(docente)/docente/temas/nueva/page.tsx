@@ -82,7 +82,7 @@ export default function NuevoTemaPage() {
                         ))}
                     </select>
                 </div>
-                {error && <p role="alert" className="break-words rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+                {error && <p role="alert" className="break-words rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
                 <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 @min-[440px]:flex-row @min-[440px]:justify-end">
                     <Link href="/docente/temas" className={FORM_SECONDARY}>Cancelar</Link>
                     <button type="submit" disabled={guardando || cargandoMaterias || materias.length === 0} className={FORM_PRIMARY}>{guardando ? 'Guardando...' : 'Guardar tema'}</button>
@@ -91,3 +91,5 @@ export default function NuevoTemaPage() {
         </main>
     );
 }
+
+

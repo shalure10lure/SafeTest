@@ -46,36 +46,36 @@ export default function EditarEvaluacionPage() {
 
     return (
         <main className="@container mx-auto w-full min-w-0 max-w-4xl space-y-6 p-3 sm:p-6">
-            <PasosEvaluacion pasoActual={1} />
+            <PasosEvaluacion pasoActual={1} examenId={valido ? examenId : undefined} />
 
             <section className="max-w-xl">
-                <h2 className="text-base font-semibold text-slate-900">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                     Información general
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Edita los datos básicos de la evaluación. Solo se muestran tus
                     materias y paralelos.
                 </p>
 
                 <div className="mt-5">
                     {!valido ? (
-                        <p className="text-sm text-red-600" role="alert">
+                        <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                             La evaluación no es válida.
                         </p>
                     ) : cargando ? (
-                        <p className="text-sm text-slate-500" aria-live="polite">
+                        <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
                             Cargando evaluación...
                         </p>
                     ) : error || !evaluacion ? (
-                        <p className="text-sm text-red-600" role="alert">
+                        <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                             {error || 'No se pudo cargar la evaluación.'}
                         </p>
                     ) : evaluacion.estado !== 'borrador' ? (
-                        <p className="text-sm text-slate-600">
+                        <p className="text-sm text-slate-600 dark:text-slate-400">
                             Solo puedes editar una evaluación en borrador.{' '}
                             <Link
                                 href={ROUTES.docente.evaluaciones}
-                                className="font-medium text-blue-700 underline"
+                                className="font-medium text-blue-700 dark:text-blue-300 underline"
                             >
                                 Volver a Mis evaluaciones
                             </Link>
@@ -88,3 +88,4 @@ export default function EditarEvaluacionPage() {
         </main>
     );
 }
+

@@ -3,16 +3,16 @@
 import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 
-// Clave donde se recuerda la elección del estudiante en este navegador.
+// Clave donde se recuerda la elección en este navegador (estudiante y docente).
 const CLAVE_TEMA = 'safetest-tema-estudiante';
 
 /**
- * Maneja el modo oscuro del panel del estudiante.
+ * Maneja el modo oscuro de los paneles (estudiante y docente).
  * - Recuerda la elección en el navegador (localStorage).
  * - Agrega/quita la clase `dark` en <html> mientras el estudiante está en su panel
- *   y la quita al salir, para no afectar otras áreas de la aplicación.
+ *   y la quita al salir, para no afectar la pantalla de acceso.
  */
-export function useTemaEstudiante() {
+export function useTema() {
     // Lee la preferencia guardada (si el navegador no permite leerla, usa claro).
     const [oscuro, setOscuro] = useState<boolean>(() => {
         try {
@@ -76,3 +76,6 @@ export default function ToggleTema({
         </button>
     );
 }
+
+// Nombre anterior (se mantiene para no romper importaciones existentes).
+export const useTemaEstudiante = useTema;

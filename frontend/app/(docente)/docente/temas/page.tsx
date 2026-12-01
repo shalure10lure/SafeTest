@@ -107,7 +107,7 @@ export default function TemasPage() {
             {error && (
                 <div
                     role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                    className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300"
                 >
                     {error}
                     <button
@@ -123,7 +123,7 @@ export default function TemasPage() {
             {errorEliminacion && (
                 <div
                     role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                    className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300"
                 >
                     {errorEliminacion}
                     <button
@@ -194,7 +194,7 @@ export default function TemasPage() {
                                                         type="button"   
                                                         onClick={() => setTemaPendienteEliminar(tema)}
                                                         disabled={eliminandoId === tema.tema_id}
-                                                        className="font-medium text-red-700 hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+                                                        className="font-medium text-red-700 dark:text-red-300 hover:underline disabled:cursor-not-allowed disabled:opacity-60"
                                                     >
                                                         {eliminandoId === tema.tema_id
                                                             ? 'Eliminando...'
@@ -228,3 +228,4 @@ export default function TemasPage() {
         </main>
     );
 }
+
