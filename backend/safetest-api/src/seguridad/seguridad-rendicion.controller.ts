@@ -17,8 +17,8 @@ import { DocenteGuard } from '../auth/guards/docente.guard';
 import { SeguridadRendicionService } from './seguridad-rendicion.service';
 
 export class RegistrarEventoSeguridadDto {
-  @IsIn(['pestana_oculta'])
-  tipo: 'pestana_oculta';
+  @IsIn(['pestana_oculta', 'ventana_sin_foco'])
+  tipo: 'pestana_oculta' | 'ventana_sin_foco';
 }
 
 @Controller('examenes')

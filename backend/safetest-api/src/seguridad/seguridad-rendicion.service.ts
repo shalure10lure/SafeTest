@@ -10,7 +10,7 @@ import { Examen } from '../examen/entity/examen.entity';
 import { Rendicion } from '../rendicion/entity/rendicion.entity';
 import { EventoSeguridad } from '../eventoseguridad/entity/eventoseguridad.entity';
 
-export type TipoEventoDetectable = 'pestana_oculta';
+export type TipoEventoDetectable = 'pestana_oculta' | 'ventana_sin_foco';
 
 /**
  * HU-43: seguridad orientada a eventos OBSERVABLES por el navegador.
@@ -27,7 +27,7 @@ export class SeguridadRendicionService {
     tipo: TipoEventoDetectable,
   ) {
     // Validación en tiempo de ejecución, incluso si faltara ValidationPipe global.
-    if (tipo !== 'pestana_oculta') {
+    if (tipo !== 'pestana_oculta' && tipo !== 'ventana_sin_foco') {
       throw new BadRequestException('Tipo de evento de seguridad no admitido.');
     }
     return this.dataSource.transaction(async (manager) => {

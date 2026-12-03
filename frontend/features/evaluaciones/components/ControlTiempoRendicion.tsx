@@ -10,6 +10,8 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { ROUTES } from '@/constants/routes';
 import { useTiempoRendicion } from '../hooks/useTiempoRendicion';
 
+type TipoEventoSeguridad = 'pestana_oculta' | 'ventana_sin_foco';
+
 function formatearTiempo(segundos: number | null): string {
   if (segundos === null) return 'Sin límite configurado';
 
@@ -60,13 +62,17 @@ export default function ControlTiempoRendicion({
     'ninguno' | 'registrando' | 'confirmado' | 'error'
   >('ninguno');
   const enviandoEvento = useRef(false);
+  const tipoEventoPendiente = useRef<TipoEventoSeguridad>('pestana_oculta');
+  const [ultimoTipoEvento, setUltimoTipoEvento] = useState<TipoEventoSeguridad | null>(null);
 
-  const registrarEvento = useCallback(async () => {
+  const registrarEvento = useCallback(async (tipo: TipoEventoSeguridad) => {
     if (enviandoEvento.current) return;
+    tipoEventoPendiente.current = tipo;
+    setUltimoTipoEvento(tipo);
     enviandoEvento.current = true;
     if (estricto) setBloqueoLocal('registrando');
     try {
-      const respuesta = await evaluacionesService.registrarCambioPestana(examenId);
+      const respuesta = await evaluacionesService.registrarEventoSeguridad(examenId, tipo);
       if (respuesta.bloqueada_seguridad) {
         setBloqueoLocal('confirmado');
       } else {
@@ -85,13 +91,28 @@ export default function ControlTiempoRendicion({
     if (!seguridad || seguridad.estado !== 'en_curso' || bloqueada ||
         bloqueadaEnServidor || bloqueoLocal !== 'ninguno') return;
 
+    // Dos eventos diferentes:
+    // - visibilitychange: el documento deja de estar visible.
+    // - blur: la ventana pierde el foco (puede seguir visible en pantalla).
+    // No usamos blur sobre inputs individuales: escuchamos el evento de Window.
     const alCambiarVisibilidad = () => {
       if (document.visibilityState === 'hidden') {
-        void registrarEvento();
+        void registrarEvento('pestana_oculta');
+      }
+    };
+    const alPerderFoco = () => {
+      if (document.visibilityState === 'visible') {
+        // También sucede al seleccionar la barra del navegador o DevTools.
+        // El estudiante debe conocer este riesgo ANTES de iniciar.
+        void registrarEvento('ventana_sin_foco');
       }
     };
     document.addEventListener('visibilitychange', alCambiarVisibilidad);
-    return () => document.removeEventListener('visibilitychange', alCambiarVisibilidad);
+    window.addEventListener('blur', alPerderFoco);
+    return () => {
+      document.removeEventListener('visibilitychange', alCambiarVisibilidad);
+      window.removeEventListener('blur', alPerderFoco);
+    };
   }, [seguridad?.estado, bloqueada, bloqueadaEnServidor, bloqueoLocal, registrarEvento]);
 
   // Duración total del intento (en segundos), si el servidor la informa.
@@ -195,8 +216,12 @@ export default function ControlTiempoRendicion({
           </div>
           <p className="mt-4 text-sm leading-6 text-foreground">
             {confirmada
-              ? 'Se registró un cambio de pestaña. El servidor restringió esta rendición. Tus respuestas guardadas siguen conservadas. Contacta a tu docente para que revise el evento y, si corresponde, la desbloquee.'
-              : 'Se detectó que la pestaña quedó oculta. No podrás continuar hasta que se registre o se confirme el evento con el servidor.'}
+              ? ultimoTipoEvento === 'ventana_sin_foco'
+                ? 'La ventana del examen perdió el foco y el servidor restringió esta rendición. Tus respuestas guardadas se conservan. Contacta a tu docente.'
+                : ultimoTipoEvento === 'pestana_oculta'
+                  ? 'La pestaña del examen dejó de estar visible y el servidor restringió esta rendición. Tus respuestas guardadas se conservan. Contacta a tu docente.'
+                  : 'El servidor confirmó una restricción de seguridad. Tus respuestas guardadas se conservan. Contacta a tu docente.'
+              : 'Se detectó que la ventana del examen dejó de estar activa o visible. No podrás continuar hasta registrar o confirmar el evento con el servidor.'}
           </p>
           {bloqueoLocal === 'error' && (
             <p className="mt-3 text-sm text-amber-900 dark:text-amber-100">
@@ -205,7 +230,7 @@ export default function ControlTiempoRendicion({
           )}
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {bloqueoLocal === 'error' && (
-              <button type="button" onClick={() => void registrarEvento()}
+              <button type="button" onClick={() => void registrarEvento(tipoEventoPendiente.current)}
                 className="rounded-lg bg-amber-900 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-950">
                 Reintentar registro
               </button>
@@ -304,8 +329,8 @@ export default function ControlTiempoRendicion({
       </div>
       {estricto && (
         <p className="border-b border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-2 text-center text-xs font-medium text-amber-900 dark:text-amber-100">
-          Modo estricto activado: si abandonas esta pestaña durante la rendición,
-          tu evaluación será bloqueada hasta revisión del docente.
+          Modo estricto activado: cambiar de pestaña o perder el foco de la ventana
+          (incluso al usar la barra del navegador) puede bloquear tu evaluación hasta revisión docente.
         </p>
       )}
       {children}

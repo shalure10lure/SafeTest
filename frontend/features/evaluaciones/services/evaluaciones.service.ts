@@ -217,6 +217,21 @@ class EvaluacionesService extends BaseService {
             {},
         );
     }
+    registrarEventoSeguridad(
+        id: number,
+        tipo: 'pestana_oculta' | 'ventana_sin_foco',
+    ) {
+        return this.post<
+            {
+                examen_id: number;
+                tipo: 'pestana_oculta' | 'ventana_sin_foco';
+                evento_registrado: boolean;
+                bloqueada_seguridad: boolean;
+                bloqueada_seguridad_en: string | null;
+            },
+            { tipo: 'pestana_oculta' | 'ventana_sin_foco' }
+        >(`/${id}/estudiante/rendicion/seguridad/eventos`, { tipo });
+    }
 }
 
 export const evaluacionesService = new EvaluacionesService();
