@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import BotonVolver from '@/components/ui/BotonVolver';
 
 import { ROUTES } from '@/constants/routes';
 import RoleGuard from '@/features/auth/components/RoleGuard';
@@ -11,13 +10,7 @@ export default function NuevoMaterialPage() {
     return (
         <RoleGuard rolPermitido="docente">
             <main className="@container mx-auto w-full min-w-0 max-w-3xl space-y-5 p-3 sm:p-6">
-                <Link
-                    href={ROUTES.docente.materiales}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-                >
-                    <ArrowLeft className="size-4" aria-hidden="true" />
-                    Volver a materiales
-                </Link>
+                <BotonVolver href={ROUTES.docente.materiales}>Volver a materiales</BotonVolver>
 
                 <div>
                     <h1 className="text-xl font-semibold text-foreground">
@@ -34,3 +27,5 @@ export default function NuevoMaterialPage() {
         </RoleGuard>
     );
 }
+
+

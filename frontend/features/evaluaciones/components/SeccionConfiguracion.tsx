@@ -15,15 +15,15 @@ export default function SeccionConfiguracion({
     children: ReactNode;
 }) {
     return (
-        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <section className="min-w-0 rounded-xl border border-slate-200 dark:border-slate-800 bg-card p-4 shadow-sm sm:p-5">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-slate-900">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {numero} · {titulo}
                     </h3>
 
                     {descripcion && (
-                        <p className="mt-0.5 text-xs text-slate-500">{descripcion}</p>
+                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{descripcion}</p>
                     )}
                 </div>
 
@@ -34,5 +34,7 @@ export default function SeccionConfiguracion({
         </section>
     );
 }
+
+
 
 

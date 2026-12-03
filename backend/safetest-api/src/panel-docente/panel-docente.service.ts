@@ -15,6 +15,19 @@ import {
 /* Forma de las respuestas (las usa features/docente del frontend)     */
 /* ------------------------------------------------------------------ */
 
+/** Aviso de la campana del docente: algo que requiere su atención. */
+export interface AvisoDocente {
+  // Identificador estable (incluye la cantidad, para avisar de novedades).
+  id: string;
+  tipo: 'correccion' | 'seguridad' | 'invitacion';
+  titulo: string;
+  detalle: string;
+  /** Fecha del hecho más reciente (ISO). */
+  fecha: string;
+  /** Pantalla a la que lleva el aviso. */
+  href: string;
+}
+
 export interface InicioDocente {
   preguntasEnBanco: number;
   examenesActivos: number;
@@ -22,6 +35,7 @@ export interface InicioDocente {
   estudiantesTotales: number;
   evaluacionesPorCorregir: number;
   notificaciones: number;
+  avisos: AvisoDocente[];
   evaluaciones: {
     id: number;
     titulo: string;
@@ -96,12 +110,14 @@ export class PanelDocenteService {
       pendientesCorreccion,
       estudiantes,
       invitacionesConError,
+      avisos,
     ] = await Promise.all([
       this.consultarTiposPregunta(docenteId),
       this.consultarExamenes(docenteId),
       this.consultarPendientesCorreccion(docenteId),
       this.contarEstudiantes(docenteId),
       this.contarInvitacionesConError(docenteId),
+      this.consultarAvisos(docenteId),
     ]);
 
     const ahora = new Date();
@@ -147,6 +163,7 @@ export class PanelDocenteService {
       // más invitaciones cuyo envío falló (cosas que requieren tu atención).
       notificaciones:
         pendientesCorreccion.evaluaciones + invitacionesConError,
+      avisos,
       evaluaciones,
       preguntasPorTipo: contarTiposPregunta(tiposPregunta),
       examenBorrador:
@@ -346,6 +363,110 @@ export class PanelDocenteService {
     };
   }
 
+  /**
+   * Lista de avisos para la campana: lo que el docente debe atender.
+   * Todo se filtra por el docente autenticado.
+   */
+  private async consultarAvisos(docenteId: number): Promise<AvisoDocente[]> {
+    const [correcciones, bloqueos, invitaciones] = await Promise.all([
+      // Entregas que esperan corrección, por evaluación.
+      this.dataSource.query(
+        `SELECT e.examen_id,
+                e.titulo,
+                COUNT(*)::int AS cantidad,
+                MAX(r.fecha_envio) AS fecha
+           FROM rendicion r
+           JOIN examen e ON e.examen_id = r.examen_id
+          WHERE e.docente_id = $1
+            AND r.estado = 'enviada'
+          GROUP BY e.examen_id, e.titulo
+          ORDER BY MAX(r.fecha_envio) DESC NULLS LAST
+          LIMIT 10`,
+        [docenteId],
+      ),
+      // Estudiantes bloqueados por seguridad mientras rinden.
+      this.dataSource.query(
+        `SELECT e.examen_id,
+                e.titulo,
+                COUNT(*)::int AS cantidad,
+                MAX(r.bloqueada_seguridad_en) AS fecha
+           FROM rendicion r
+           JOIN examen e ON e.examen_id = r.examen_id
+          WHERE e.docente_id = $1
+            AND r.estado = 'en_curso'
+            AND r.bloqueada_seguridad_en IS NOT NULL
+          GROUP BY e.examen_id, e.titulo
+          ORDER BY MAX(r.bloqueada_seguridad_en) DESC
+          LIMIT 10`,
+        [docenteId],
+      ),
+      // Invitaciones cuyo envío falló, por paralelo.
+      this.dataSource.query(
+        `SELECT p.paralelo_id,
+                p.nombre_paralelo,
+                COUNT(*)::int AS cantidad,
+                MAX(i.fecha_creacion) AS fecha
+           FROM invitacion i
+           JOIN paralelo p ON p.paralelo_id = i.paralelo_id
+          WHERE p.docente_id = $1
+            AND i.estado = 'error'
+          GROUP BY p.paralelo_id, p.nombre_paralelo
+          ORDER BY MAX(i.fecha_creacion) DESC
+          LIMIT 10`,
+        [docenteId],
+      ),
+    ]);
+
+    const avisos: AvisoDocente[] = [];
+    const nombre = (titulo: unknown) =>
+      (typeof titulo === 'string' && titulo.trim()) || 'Evaluación sin título';
+    const iso = (valor: unknown) =>
+      valor ? new Date(valor as string | Date).toISOString() : new Date().toISOString();
+    const plural = (n: number, uno: string, varios: string) =>
+      n === 1 ? uno : varios;
+
+    for (const fila of correcciones as Record<string, unknown>[]) {
+      const n = Number(fila.cantidad);
+      avisos.push({
+        id: `correccion:${fila.examen_id}:${n}`,
+        tipo: 'correccion',
+        titulo: `${n} ${plural(n, 'entrega', 'entregas')} por corregir`,
+        detalle: nombre(fila.titulo),
+        fecha: iso(fila.fecha),
+        href: `/docente/evaluaciones/${fila.examen_id}/calificaciones`,
+      });
+    }
+
+    for (const fila of bloqueos as Record<string, unknown>[]) {
+      const n = Number(fila.cantidad);
+      avisos.push({
+        id: `seguridad:${fila.examen_id}:${n}`,
+        tipo: 'seguridad',
+        titulo: `${n} ${plural(n, 'estudiante bloqueado', 'estudiantes bloqueados')} por seguridad`,
+        detalle: nombre(fila.titulo),
+        fecha: iso(fila.fecha),
+        href: `/docente/evaluaciones/${fila.examen_id}/seguridad`,
+      });
+    }
+
+    for (const fila of invitaciones as Record<string, unknown>[]) {
+      const n = Number(fila.cantidad);
+      avisos.push({
+        id: `invitacion:${fila.paralelo_id}:${n}`,
+        tipo: 'invitacion',
+        titulo: `${n} ${plural(n, 'invitación no se pudo enviar', 'invitaciones no se pudieron enviar')}`,
+        detalle: String(fila.nombre_paralelo),
+        fecha: iso(fila.fecha),
+        href: `/docente/paralelos/${fila.paralelo_id}`,
+      });
+    }
+
+    // Lo más reciente primero.
+    return avisos.sort(
+      (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime(),
+    );
+  }
+
   /** Estudiantes distintos inscritos en algún paralelo del docente. */
   private async contarEstudiantes(docenteId: number): Promise<number> {
     const filas = await this.dataSource.query(
@@ -375,3 +496,5 @@ export class PanelDocenteService {
     return Number(filas[0]?.total ?? 0);
   }
 }
+
+

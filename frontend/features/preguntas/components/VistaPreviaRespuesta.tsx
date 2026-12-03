@@ -13,6 +13,8 @@ interface VistaPreviaRespuestaProps {
     opciones?: string[];
     /** Contenido especializado (imágenes, tablas, fórmulas) que sigue al enunciado. */
     recursos?: ReactNode;
+    /** Oculta el texto explicativo (para listas largas de propuestas). */
+    compacto?: boolean;
 }
 
 const OPCIONES_VERDADERO_FALSO = ['Verdadero', 'Falso'];
@@ -37,6 +39,7 @@ export default function VistaPreviaRespuesta({
     enunciado = '',
     opciones = [],
     recursos,
+    compacto = false,
 }: VistaPreviaRespuestaProps) {
     const nombre = useId();
     const [seleccion, setSeleccion] = useState<number[]>([]);
@@ -74,10 +77,12 @@ export default function VistaPreviaRespuesta({
                 Vista previa para el estudiante
             </h2>
 
-            <p className="mt-1 text-xs text-muted-foreground">
-                Así verá el estudiante cómo responder. Es solo una vista previa
-                y no se guarda.
-            </p>
+            {!compacto && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                    Así verá el estudiante cómo responder. Es solo una vista previa
+                    y no se guarda.
+                </p>
+            )}
 
             <div className="mt-4 rounded-lg border border-border bg-card p-4">
                 <p className="text-sm font-medium whitespace-pre-line text-foreground">
@@ -166,3 +171,5 @@ export default function VistaPreviaRespuesta({
         </section>
     );
 }
+
+

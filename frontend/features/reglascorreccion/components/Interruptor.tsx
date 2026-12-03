@@ -63,9 +63,11 @@ export default function Interruptor({
                 />
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-0.5 size-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"
+                    className="pointer-events-none absolute left-0.5 size-5 rounded-full bg-card shadow transition-transform peer-checked:translate-x-5"
                 />
             </span>
         </div>
     );
 }
+
+

@@ -264,7 +264,7 @@ export default function PasoMaterias({
                                             className={`${INPUT} ${error?.nombre ? 'border-red-400' : 'border-input'}`}
                                         />
                                         {error?.nombre && (
-                                            <p className="mt-1 text-xs text-red-600">{error.nombre}</p>
+                                            <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error.nombre}</p>
                                         )}
                                     </div>
 
@@ -280,7 +280,7 @@ export default function PasoMaterias({
                                             className={`${INPUT} font-mono uppercase ${error?.codigo ? 'border-red-400' : 'border-input'}`}
                                         />
                                         {error?.codigo && (
-                                            <p className="mt-1 text-xs text-red-600">{error.codigo}</p>
+                                            <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error.codigo}</p>
                                         )}
                                     </div>
 
@@ -314,3 +314,5 @@ export default function PasoMaterias({
         </div>
     );
 }
+
+

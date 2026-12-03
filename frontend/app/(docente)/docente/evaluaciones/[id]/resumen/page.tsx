@@ -11,16 +11,18 @@ export default function ResumenPublicacionPage() {
     const valido = Number.isInteger(examenId) && examenId > 0;
 
     return (
-        <main className="@container mx-auto w-full min-w-0 max-w-5xl space-y-6 p-3 sm:p-6">
-            <PasosEvaluacion pasoActual={5} />
+        <main className="@container mx-auto w-full min-w-0 max-w-[1400px] space-y-6 p-3 sm:p-6">
+            <PasosEvaluacion pasoActual={5} examenId={valido ? examenId : undefined} />
 
             {valido ? (
                 <ResumenPublicacion examenId={examenId} />
             ) : (
-                <p className="text-sm text-red-600" role="alert">
+                <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                     La evaluación no es válida.
                 </p>
             )}
         </main>
     );
 }
+
+

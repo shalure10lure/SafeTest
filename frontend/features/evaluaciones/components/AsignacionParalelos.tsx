@@ -30,8 +30,8 @@ export default function AsignacionParalelos({
                             className={cn(
                                 'flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors',
                                 marcado
-                                    ? 'border-blue-300 bg-blue-50'
-                                    : 'border-slate-200 bg-white hover:border-slate-300',
+                                    ? 'border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40'
+                                    : 'border-slate-200 dark:border-slate-800 bg-card hover:border-slate-300',
                             )}
                         >
                             <input
@@ -42,15 +42,15 @@ export default function AsignacionParalelos({
                             />
 
                             <span className="min-w-0 flex-1">
-                                <span className="block text-sm font-semibold text-slate-900">
+                                <span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">
                                     {paralelo.nombre_paralelo}
                                 </span>
-                                <span className="block text-xs text-slate-500">
+                                <span className="block text-xs text-slate-500 dark:text-slate-400">
                                     {materiaNombre} · {gestion}
                                 </span>
                             </span>
 
-                            <span className="text-xs whitespace-nowrap text-slate-500 tabular-nums">
+                            <span className="text-xs whitespace-nowrap text-slate-500 dark:text-slate-400 tabular-nums">
                                 {paralelo.total_estudiantes}{' '}
                                 {paralelo.total_estudiantes === 1
                                     ? 'estudiante'
@@ -63,3 +63,4 @@ export default function AsignacionParalelos({
         </ul>
     );
 }
+

@@ -39,7 +39,7 @@ const BOTON_PRIMARIO =
     'inline-flex h-9 items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60';
 
 const BOTON_SECUNDARIO =
-    'inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
+    'inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-card px-4 text-sm font-medium text-slate-800 dark:text-slate-100 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
 
 function FilaResumen({
     etiqueta,
@@ -49,9 +49,9 @@ function FilaResumen({
     valor: ReactNode;
 }) {
     return (
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-100 py-2.5 first:border-t-0 first:pt-0 last:pb-0">
-            <dt className="text-sm text-slate-500">{etiqueta}</dt>
-            <dd className="min-w-0 max-w-full break-words text-right text-sm font-medium text-slate-900">{valor}</dd>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-100 dark:border-slate-800 py-2.5 first:border-t-0 first:pt-0 last:pb-0">
+            <dt className="text-sm text-slate-500 dark:text-slate-400">{etiqueta}</dt>
+            <dd className="min-w-0 max-w-full break-words text-right text-sm font-medium text-slate-900 dark:text-slate-100">{valor}</dd>
         </div>
     );
 }
@@ -60,7 +60,7 @@ function EnlaceEditar({ href }: { href: string }) {
     return (
         <Link
             href={href}
-            className="rounded text-xs font-medium text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="rounded text-xs font-medium text-blue-700 dark:text-blue-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         >
             Editar
         </Link>
@@ -160,12 +160,12 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
         <section className="space-y-5">
             <header>
                 <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-semibold text-slate-900">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                         Resumen de la evaluación
                     </h2>
                     {publicada && <Badge tono="blue">Publicada</Badge>}
                 </div>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Revisa toda la información antes de guardar o habilitar.
                 </p>
             </header>
@@ -173,7 +173,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
             {problemas.length > 0 && (
                 <div
                     role="alert"
-                    className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+                    className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-800 dark:text-red-100"
                 >
                     <p className="font-semibold">No se pudo publicar la evaluación.</p>
 
@@ -190,7 +190,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                     {ruta && (
                                         <Link
                                             href={ruta(examenId)}
-                                            className="font-medium text-blue-700 underline"
+                                            className="font-medium text-blue-700 dark:text-blue-300 underline"
                                         >
                                             Ir al paso {problema.paso}
                                         </Link>
@@ -203,7 +203,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
             )}
 
             {error && problemas.length === 0 && (
-                <p className="text-sm text-red-600" role="alert">
+                <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                     {error}
                 </p>
             )}
@@ -289,8 +289,8 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                         <span
                                             className={
                                                 coincideTotal
-                                                    ? 'text-emerald-700'
-                                                    : 'text-red-600'
+                                                    ? 'text-emerald-700 dark:text-emerald-300'
+                                                    : 'text-red-600 dark:text-red-400'
                                             }
                                         >
                                             {coincideTotal
@@ -406,7 +406,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
 
                 <aside className="min-w-0 space-y-4">
                     {datos.modo_seleccion === 'aleatorio' && (
-                        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-card p-4 shadow-sm">
                             <div className="flex items-center justify-between gap-2">
                                 <h3 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
                                     Criterios aleatorios
@@ -417,7 +417,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                             </div>
 
                             {datos.criterios.length === 0 ? (
-                                <p className="mt-3 text-xs text-slate-500">
+                                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                                     Sin criterios definidos.
                                 </p>
                             ) : (
@@ -427,10 +427,10 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                             key={criterio.tema_id}
                                             className="flex items-baseline justify-between gap-2 text-sm"
                                         >
-                                            <span className="min-w-0 truncate text-slate-800">
+                                            <span className="min-w-0 truncate text-slate-800 dark:text-slate-100">
                                                 {criterio.nombre_tema}
                                             </span>
-                                            <span className="text-xs whitespace-nowrap text-blue-700 tabular-nums">
+                                            <span className="text-xs whitespace-nowrap text-blue-700 dark:text-blue-300 tabular-nums">
                                                 {criterio.cantidad} al azar
                                             </span>
                                         </li>
@@ -441,13 +441,13 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                     )}
 
 
-                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-card p-4 shadow-sm">
                         <h3 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
                             Distribución de puntajes
                         </h3>
 
                         {puntajes.temas.length === 0 ? (
-                            <p className="mt-3 text-xs text-slate-500">
+                            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                                 {puntajes.motivo === 'sin_instantanea'
                                     ? 'No hay datos definitivos de la instantánea.'
                                     : 'No hay preguntas seleccionadas.'}
@@ -460,10 +460,10 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                             key={tema.tema_id}
                                             className="flex items-baseline justify-between gap-2 text-sm"
                                         >
-                                            <span className="min-w-0 truncate text-slate-800">
+                                            <span className="min-w-0 truncate text-slate-800 dark:text-slate-100">
                                                 {tema.nombre_tema}
                                             </span>
-                                            <span className="text-xs whitespace-nowrap text-blue-700 tabular-nums">
+                                            <span className="text-xs whitespace-nowrap text-blue-700 dark:text-blue-300 tabular-nums">
                                                 {esAleatorio
                                                     ? `${tema.cantidad_seleccionada} de ${tema.cantidad_candidatas} preguntas`
                                                     : `${tema.cantidad_seleccionada} ${tema.cantidad_seleccionada === 1
@@ -480,9 +480,9 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                     ))}
                                 </ul>
 
-                                <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                                <p className="mt-3 border-t border-slate-100 dark:border-slate-800 pt-3 text-xs text-slate-500 dark:text-slate-400">
                                     {etiquetaPuntajeTotal}:{' '}
-                                    <strong className="text-slate-800">
+                                    <strong className="text-slate-800 dark:text-slate-100">
                                         {valorPuntajeTotal}
                                     </strong>
                                 </p>
@@ -490,18 +490,18 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                         )}
                     </section>
 
-                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-card p-4 shadow-sm">
                         <h3 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
                             Puntaje por pregunta
                         </h3>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                             {esAleatorio
                                 ? 'Puntajes de las preguntas candidatas.'
                                 : 'Puntaje asignado a cada pregunta seleccionada.'}
                         </p>
 
                         {puntajes.preguntas.length === 0 ? (
-                            <p className="mt-3 text-xs text-slate-500">
+                            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                                 No hay detalle de preguntas disponible.
                             </p>
                         ) : (
@@ -511,11 +511,11 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                         key={pregunta.pregunta_id}
                                         className="flex items-baseline justify-between gap-3 text-sm"
                                     >
-                                        <span className="min-w-0 truncate text-slate-800">
+                                        <span className="min-w-0 truncate text-slate-800 dark:text-slate-100">
                                             {pregunta.enunciado ??
                                                 `Pregunta #${pregunta.pregunta_id}`}
                                         </span>
-                                        <span className="shrink-0 text-xs whitespace-nowrap text-blue-700 tabular-nums">
+                                        <span className="shrink-0 text-xs whitespace-nowrap text-blue-700 dark:text-blue-300 tabular-nums">
                                             {pregunta.puntaje_maximo === null
                                                 ? 'Sin puntaje'
                                                 : `${formatearPuntos(pregunta.puntaje_maximo)} pts`}
@@ -528,7 +528,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
 
                     {!puntajes.disponible && (
                         <section
-                            className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900"
+                            className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-amber-900 dark:text-amber-100"
                             role="alert"
                         >
                             <h3 className="text-xs font-semibold tracking-wider uppercase">
@@ -548,11 +548,11 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                                 key={tema.tema_id}
                                                 className="rounded-lg bg-white/70 px-2.5 py-2 text-xs"
                                             >
-                                                <span className="block font-medium text-slate-800">
+                                                <span className="block font-medium text-slate-800 dark:text-slate-100">
                                                     {tema.nombre_tema}
                                                 </span>
                                                 {tema.detalle && (
-                                                    <span className="mt-1 block text-amber-800">
+                                                    <span className="mt-1 block text-amber-800 dark:text-amber-100">
                                                         {tema.detalle}
                                                     </span>
                                                 )}
@@ -565,7 +565,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
 
                     {puntajes.preguntas_sin_puntaje.length > 0 && (
                         <section
-                            className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900"
+                            className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4 text-amber-900 dark:text-amber-100"
                             role="alert"
                         >
                             <h3 className="text-xs font-semibold tracking-wider uppercase">
@@ -581,10 +581,10 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                         key={pregunta.pregunta_id}
                                         className="rounded-lg bg-white/70 px-2.5 py-2 text-xs"
                                     >
-                                        <span className="line-clamp-2 block text-slate-800">
+                                        <span className="line-clamp-2 block text-slate-800 dark:text-slate-100">
                                             {pregunta.enunciado}
                                         </span>
-                                        <span className="mt-1 block text-amber-800">
+                                        <span className="mt-1 block text-amber-800 dark:text-amber-100">
                                             {MOTIVO_SIN_PUNTAJE[pregunta.motivo] ??
                                                 'El puntaje no es válido.'}
                                         </span>
@@ -595,13 +595,13 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                     )}
 
 
-                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-card p-4 shadow-sm">
                         <h3 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
                             Estudiantes asignados
                         </h3>
 
                         {datos.estudiantes_asignados.length === 0 ? (
-                            <p className="mt-3 text-xs text-slate-500">
+                            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                                 Ningún estudiante asignado.
                             </p>
                         ) : (
@@ -610,7 +610,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                     {estudiantesVisibles.map((estudiante) => (
                                         <li
                                             key={estudiante.estudiante_id}
-                                            className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700"
+                                            className="rounded-md bg-slate-100 dark:bg-slate-900/50 px-2 py-1 text-xs text-slate-700 dark:text-slate-300"
                                         >
                                             {estudiante.nombre_completo}
                                         </li>
@@ -622,7 +622,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
                                         type="button"
                                         onClick={() => setMostrarTodos((actual) => !actual)}
                                         aria-expanded={mostrarTodos}
-                                        className="mt-3 text-xs font-medium text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
+                                        className="mt-3 text-xs font-medium text-blue-700 dark:text-blue-300 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
                                     >
                                         {mostrarTodos
                                             ? 'Ver menos'
@@ -635,20 +635,20 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
 
 
                     {publicada && (
-                        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-card p-4 shadow-sm">
                             <h3 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
                                 Respuestas correctas
                             </h3>
 
                             {respuestasPublicadas ? (
-                                <p className="mt-3 text-xs text-slate-600">
+                                <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
                                     Los estudiantes ya pueden consultar las
                                     respuestas y explicaciones. Publicadas el{' '}
                                     {formatearFechaHora(respuestasPublicadasEn)}.
                                 </p>
                             ) : (
                                 <>
-                                    <p className="mt-3 text-xs text-slate-600">
+                                    <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
                                         Los estudiantes no verán las respuestas
                                         ni las explicaciones hasta que las
                                         publiques.
@@ -669,7 +669,7 @@ function Contenido({ datos }: { datos: ResumenEvaluacion }) {
 
                             {errorRespuestas && (
                                 <p
-                                    className="mt-2 text-xs text-red-600"
+                                    className="mt-2 text-xs text-red-600 dark:text-red-400"
                                     role="alert"
                                 >
                                     {errorRespuestas}
@@ -757,7 +757,7 @@ export default function ResumenPublicacion({ examenId }: { examenId: number }) {
 
     if (cargando) {
         return (
-            <p className="text-sm text-slate-500" aria-live="polite">
+            <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
                 Cargando resumen...
             </p>
         );
@@ -765,7 +765,7 @@ export default function ResumenPublicacion({ examenId }: { examenId: number }) {
 
     if (error || !datos) {
         return (
-            <p className="text-sm text-red-600" role="alert">
+            <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                 {error || 'No se pudo cargar el resumen de la evaluación.'}
             </p>
         );
@@ -773,5 +773,7 @@ export default function ResumenPublicacion({ examenId }: { examenId: number }) {
 
     return <Contenido datos={datos} />;
 }
+
+
 
 

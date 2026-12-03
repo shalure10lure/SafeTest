@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -124,7 +123,7 @@ export default function PreguntasPage() {
             {errorDatos && (
                 <p
                     role="alert"
-                    className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+                    className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-800 dark:text-amber-100"
                 >
                     {errorDatos}
                 </p>
@@ -132,7 +131,7 @@ export default function PreguntasPage() {
             {errorEliminacion && (
                 <div
                     role="alert"
-                    className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                    className="flex items-start justify-between gap-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300"
                 >
                     <p>{errorEliminacion}</p>
 
@@ -191,3 +190,5 @@ export default function PreguntasPage() {
         </main>
     );
 }
+
+

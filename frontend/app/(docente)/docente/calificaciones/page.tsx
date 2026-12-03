@@ -1,5 +1,6 @@
 'use client';
 
+import BotonVolver from '@/components/ui/BotonVolver';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { EvaluacionDocenteBasica } from '@/features/evaluaciones/calificaciones.types';
@@ -29,11 +30,9 @@ export default function CalificacionesDocentePage() {
   ), [evaluaciones, busqueda]);
 
   return (
-    <main className="@container mx-auto w-full min-w-0 max-w-6xl space-y-6 p-4 md:p-8">
+    <main className="@container mx-auto w-full min-w-0 max-w-[1400px] space-y-6 p-4 md:p-8">
       <header className="space-y-2">
-        <Link href="/docente/evaluaciones" className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">
-          ← Volver a evaluaciones
-        </Link>
+        <BotonVolver href="/docente/evaluaciones">Volver a evaluaciones</BotonVolver>
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Revisión de calificaciones</h1>
         <p className="text-sm text-slate-600 dark:text-slate-300">
           Elige una evaluación publicada para revisar notas, corregir respuestas y confirmar resultados.
@@ -55,7 +54,7 @@ export default function CalificacionesDocentePage() {
 
       {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{error}</div>}
       {cargando ? (
-        <p className="text-sm text-slate-500" role="status">Cargando evaluaciones…</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400" role="status">Cargando evaluaciones…</p>
       ) : !error && publicadas.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-slate-600 dark:border-slate-700 dark:text-slate-300">
           No hay evaluaciones publicadas que coincidan con tu búsqueda.
@@ -87,3 +86,5 @@ export default function CalificacionesDocentePage() {
     </main>
   );
 }
+
+

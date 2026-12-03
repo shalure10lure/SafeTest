@@ -1,5 +1,7 @@
 'use client';
 
+import FormulaRenderizada from '@/features/preguntas/components/FormulaRenderizada';
+import TablaRecurso from '@/features/preguntas/components/TablaRecurso';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     AlertTriangle,
@@ -64,7 +66,7 @@ function RespuestaCorrecta({
     ) {
         return (
             <ul className="mt-2 space-y-1 text-sm text-foreground">
-                {contenido.opciones.map((opcion, indice) => (
+                {contenido.opciones.map((opcion, indice) => ({ opcion, indice })).filter(({ opcion }) => opcion.es_correcta).map(({ opcion, indice }) => (
                     <li
                         key={`${indice}-${opcion.texto_opcion}`}
                         className="flex items-start gap-2"
@@ -75,11 +77,6 @@ function RespuestaCorrecta({
                                 : `${String.fromCharCode(65 + indice)}.`}
                         </span>
                         <span>{opcion.texto_opcion}</span>
-                        {opcion.es_correcta && (
-                            <span className="font-medium text-emerald-700">
-                                Respuesta correcta
-                            </span>
-                        )}
                     </li>
                 ))}
             </ul>
@@ -183,6 +180,20 @@ function PropuestaCard({
                         tipo={tipo}
                         enunciado={contenido.enunciado}
                         opciones={opcionesVista}
+                        compacto
+                        recursos={
+                            contenido.recursos && contenido.recursos.length > 0 ? (
+                                <div className="my-3 space-y-3">
+                                    {contenido.recursos.map((recurso, indice) =>
+                                        recurso.tipo === 'formula' ? (
+                                            <FormulaRenderizada key={indice} latex={recurso.contenido} />
+                                        ) : (
+                                            <TablaRecurso key={indice} tabla={recurso.contenido} />
+                                        ),
+                                    )}
+                                </div>
+                            ) : undefined
+                        }
                     />
                     <section className="rounded-lg bg-muted p-3">
                         <h4 className="text-xs font-semibold text-foreground">
@@ -201,8 +212,8 @@ function PropuestaCard({
 
             {propuesta.estado === 'aceptada' && (
                 propuesta.pregunta_id === null ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                        <p className="text-sm text-emerald-800">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-3">
+                        <p className="text-sm text-emerald-800 dark:text-emerald-100">
                             Aceptada, todavía no está en el banco.
                         </p>
                         <button
@@ -221,7 +232,7 @@ function PropuestaCard({
                         </button>
                     </div>
                 ) : (
-                    <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+                    <p className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-sm text-emerald-800 dark:text-emerald-100">
                         Esta pregunta ya está en el banco. ID de pregunta:{' '}
                         <strong>{propuesta.pregunta_id}</strong>.
                     </p>
@@ -535,7 +546,7 @@ export default function RevisionGeneracionIa({
         return (
             <section
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700"
+                className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-5 text-sm text-red-700 dark:text-red-300"
             >
                 <div className="flex items-start gap-3">
                     <AlertTriangle className="mt-0.5 size-5 shrink-0" />
@@ -664,13 +675,13 @@ export default function RevisionGeneracionIa({
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-live="polite">
                     <span><strong className="text-foreground">{propuestasDisponibles.length}</strong> por insertar</span>
-                    <span><strong className="text-emerald-700">{insertadas}</strong> en el banco</span>
+                    <span><strong className="text-emerald-700 dark:text-emerald-300">{insertadas}</strong> en el banco</span>
                     <span><strong className="text-foreground">{descartadas}</strong> descartadas</span>
                 </div>
                 {propuestaEditando !== null && <p className="text-xs text-muted-foreground">Guarda o cancela la edición antes de insertar preguntas.</p>}
                 {requiereActualizar && <button type="button" disabled={actualizando || accion !== null} onClick={() => void cargar()} className="text-sm font-medium text-primary underline disabled:opacity-60">Actualizar propuestas antes de continuar</button>}
-                {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-                {aviso && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{aviso}</p>}
+                {error && <p role="alert" className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+                {aviso && <p role="status" className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-sm text-emerald-800 dark:text-emerald-100">{aviso}</p>}
             </div>
 
             <section aria-labelledby="propuestas-titulo" className="space-y-3">
@@ -745,3 +756,5 @@ export default function RevisionGeneracionIa({
         </main>
     );
 }
+
+

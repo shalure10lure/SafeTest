@@ -145,8 +145,8 @@ export default function TarjetaRegla({
                     className={cn(
                         'shrink-0 rounded-md border-0 px-2 py-0.5 text-[10px] font-semibold tracking-[0.06em] uppercase',
                         esAutomatica
-                            ? 'bg-blue-50 text-blue-600'
-                            : 'bg-amber-100 text-amber-800',
+                            ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
+                            : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-100',
                     )}
                 >
                     {esAutomatica ? 'Automática' : 'Revisión manual'}
@@ -265,11 +265,11 @@ export default function TarjetaRegla({
 
                         <FilaSiempre etiqueta="Requiere revisión del docente" />
 
-                        <div className="rounded-lg bg-amber-50 px-2.5 py-2">
-                            <p className="text-xs font-semibold text-amber-800">
+                        <div className="rounded-lg bg-amber-50 dark:bg-amber-950/40 px-2.5 py-2">
+                            <p className="text-xs font-semibold text-amber-800 dark:text-amber-100">
                                 Revisión manual mediante rúbrica
                             </p>
-                            <p className="mt-0.5 text-xs leading-relaxed text-amber-700">
+                            <p className="mt-0.5 text-xs leading-relaxed text-amber-700 dark:text-amber-300">
                                 Las respuestas abiertas no se autocorrigen.
                             </p>
                         </div>
@@ -280,7 +280,7 @@ export default function TarjetaRegla({
             {error ? (
                 <p
                     role="alert"
-                    className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                    className="mt-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300"
                 >
                     {error}
                 </p>
@@ -301,7 +301,7 @@ export default function TarjetaRegla({
                             className={cn(
                                 'text-xs font-medium',
                                 cambioReal
-                                    ? 'text-amber-600'
+                                    ? 'text-amber-600 dark:text-amber-400'
                                     : 'text-muted-foreground',
                             )}
                         >
@@ -335,3 +335,5 @@ export default function TarjetaRegla({
         </Card>
     );
 }
+
+

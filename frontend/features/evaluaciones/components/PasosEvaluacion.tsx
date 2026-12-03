@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import Link from 'next/link';
 
 import { cn } from '@/lib/utils';
 
@@ -10,10 +11,25 @@ export const PASOS_EVALUACION = [
     'Resumen',
 ] as const;
 
+// Dirección de cada paso del asistente (solo existen cuando la evaluación ya se creó).
+function rutaDelPaso(examenId: number, paso: number): string {
+    const base = `/docente/evaluaciones/${examenId}`;
+    return [
+        `${base}/editar`,
+        `${base}/preguntas`,
+        `${base}/configuracion`,
+        `${base}/asignacion`,
+        `${base}/resumen`,
+    ][paso - 1];
+}
+
 export default function PasosEvaluacion({
     pasoActual,
+    examenId,
 }: {
     pasoActual: number;
+    /** Si se indica, los pasos son enlaces para saltar de uno a otro sin volver atrás. */
+    examenId?: number;
 }) {
     return (
         <nav
@@ -33,16 +49,18 @@ export default function PasosEvaluacion({
                             aria-current={actual ? 'step' : undefined}
                             className={cn('flex min-w-0 items-start', !esUltimo && 'flex-1')}
                         >
+                            {(() => {
+                                const contenido = (
                             <div className="flex min-w-0 flex-col items-center gap-1.5">
                                 <span
                                     className={cn(
                                         'flex size-7 items-center justify-center rounded-full border text-xs font-semibold',
                                         completado && 'border-blue-600 bg-blue-600 text-white',
                                         actual &&
-                                        'border-blue-600 bg-white text-blue-600 ring-4 ring-blue-100',
+                                        'border-blue-600 bg-card text-blue-600 dark:text-blue-400 ring-4 ring-blue-100',
                                         !completado &&
                                         !actual &&
-                                        'border-slate-200 bg-white text-slate-400',
+                                        'border-slate-200 dark:border-slate-800 bg-card text-slate-400',
                                     )}
                                 >
                                     {completado ? (
@@ -55,8 +73,8 @@ export default function PasosEvaluacion({
                                 <span
                                     className={cn(
                                         'text-[11px] font-medium text-center break-words',
-                                        actual && 'text-blue-700',
-                                        completado && 'text-slate-800',
+                                        actual && 'text-blue-700 dark:text-blue-300',
+                                        completado && 'text-slate-800 dark:text-slate-100',
                                         !actual && !completado && 'text-slate-400',
                                         !actual && 'hidden @min-[560px]:block',
                                     )}
@@ -67,6 +85,19 @@ export default function PasosEvaluacion({
                                     </span>
                                 </span>
                             </div>
+                                );
+                                return examenId ? (
+                                    <Link
+                                        href={rutaDelPaso(examenId, numero)}
+                                        aria-label={`Ir al paso ${numero}: ${nombre}`}
+                                        className="rounded-lg px-1 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                                    >
+                                        {contenido}
+                                    </Link>
+                                ) : (
+                                    contenido
+                                );
+                            })()}
 
                             {!esUltimo && (
                                 <span
@@ -81,6 +112,8 @@ export default function PasosEvaluacion({
                     );
                 })}
             </ol>
+
         </nav>
     );
 }
+

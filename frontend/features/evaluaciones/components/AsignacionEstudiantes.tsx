@@ -30,14 +30,14 @@ export default function AsignacionEstudiantes({
                 return (
                     <section
                         key={paralelo.paralelo_id}
-                        className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+                        className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-card"
                     >
-                        <header className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2.5">
+                        <header className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-4 py-2.5">
                             <div className="min-w-0">
-                                <h3 className="text-sm font-semibold text-slate-900">
+                                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                                     {paralelo.nombre_paralelo}
                                 </h3>
-                                <p className="text-xs text-slate-500 tabular-nums">
+                                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                                     {marcados} de {paralelo.estudiantes.length} seleccionados
                                 </p>
                             </div>
@@ -46,7 +46,7 @@ export default function AsignacionEstudiantes({
                                 <button
                                     type="button"
                                     onClick={() => onAlternarParalelo(paralelo)}
-                                    className="text-xs font-medium text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
+                                    className="text-xs font-medium text-blue-700 dark:text-blue-300 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600"
                                 >
                                     {todos ? 'Quitar todos' : 'Seleccionar todos'}
                                 </button>
@@ -54,7 +54,7 @@ export default function AsignacionEstudiantes({
                         </header>
 
                         {paralelo.estudiantes.length === 0 ? (
-                            <p className="px-4 py-3 text-sm text-slate-500">
+                            <p className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">
                                 Este paralelo no tiene estudiantes inscritos.
                             </p>
                         ) : (
@@ -79,10 +79,10 @@ export default function AsignacionEstudiantes({
                                                     className="size-4 accent-blue-600"
                                                 />
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="block truncate text-sm text-slate-900">
+                                                    <span className="block truncate text-sm text-slate-900 dark:text-slate-100">
                                                         {estudiante.nombre_completo}
                                                     </span>
-                                                    <span className="block truncate text-xs text-slate-500">
+                                                    <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
                                                         {estudiante.correo_institucional}
                                                     </span>
                                                 </span>
@@ -98,3 +98,4 @@ export default function AsignacionEstudiantes({
         </div>
     );
 }
+

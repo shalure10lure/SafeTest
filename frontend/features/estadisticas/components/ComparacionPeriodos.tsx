@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -103,7 +102,7 @@ export function ComparacionPeriodos({
                                     key={periodo.semestre_id}
                                     className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition ${
                                         seleccionado
-                                            ? 'border-blue-500 bg-blue-50'
+                                            ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
                                             : 'border-border hover:bg-muted'
                                     }`}
                                 >
@@ -157,13 +156,13 @@ export function ComparacionPeriodos({
                 </div>
 
                 {periodosSeleccionados.length < 2 && (
-                    <p className="mt-3 text-sm text-amber-700">
+                    <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">
                         Selecciona al menos 2 periodos para realizar la comparación.
                     </p>
                 )}
 
                 {error && (
-                    <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                    <p className="mt-4 rounded-lg bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300">
                         {error}
                     </p>
                 )}
@@ -230,9 +229,9 @@ export function ComparacionPeriodos({
                                                 <span
                                                     className={
                                                         fila.diferencia_anterior > 0
-                                                            ? 'font-medium text-green-700'
+                                                            ? 'font-medium text-green-700 dark:text-green-300'
                                                             : fila.diferencia_anterior < 0
-                                                              ? 'font-medium text-red-700'
+                                                              ? 'font-medium text-red-700 dark:text-red-300'
                                                               : 'font-medium text-muted-foreground'
                                                     }
                                                 >
@@ -257,3 +256,5 @@ export function ComparacionPeriodos({
         </section>
     );
 }
+
+

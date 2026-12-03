@@ -1,3 +1,4 @@
+import { leerRecursosIa } from '../ia/recursos-ia';
 import type { DificultadIa, OpcionIa } from '../ia/ai.types';
 import type { TipoRespuesta } from '../pregunta/entity/dtos/create-pregunta.dto';
 import {
@@ -100,6 +101,11 @@ export function validarPropuesta(
     propuesta.solucion_referencia = configuracion.solucionReferencia;
   }
 
+  const recursos = leerRecursosIa(cruda.recursos);
+  if (recursos.length > 0) {
+    propuesta.recursos = recursos;
+  }
+
   return propuesta;
 }
 
@@ -186,3 +192,5 @@ function leerNumero(valor: unknown): number | undefined {
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
+
+

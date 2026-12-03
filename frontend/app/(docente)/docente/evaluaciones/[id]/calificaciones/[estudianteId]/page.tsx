@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useParams } from 'next/navigation';
@@ -20,7 +19,7 @@ export default function RevisionResultadoEstudiantePage() {
     estudianteId <= 0
   ) {
     return (
-      <p role="alert" className="p-6 text-sm text-red-700">
+      <p role="alert" className="p-6 text-sm text-red-700 dark:text-red-300">
         El identificador de la evaluación o del estudiante es inválido.
       </p>
     );
@@ -33,3 +32,5 @@ export default function RevisionResultadoEstudiantePage() {
     />
   );
 }
+
+

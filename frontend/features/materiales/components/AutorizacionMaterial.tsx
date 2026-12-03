@@ -61,7 +61,7 @@ export default function AutorizacionMaterial({
             </dl>
 
             {material.activo && !material.autorizado_ia && (
-                <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <p className="mt-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-100">
                     El material está activo, pero eso no significa que esté
                     autorizado para IA. La autorización es una acción aparte que
                     solo tú puedes realizar.
@@ -73,7 +73,7 @@ export default function AutorizacionMaterial({
                     type="button"
                     onClick={onRevocar}
                     disabled={cargando}
-                    className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-card px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-red-200 dark:border-red-800 bg-card px-4 text-sm font-medium text-red-700 dark:text-red-300 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     <ShieldOff className="size-4" aria-hidden="true" />
                     {cargando
@@ -107,7 +107,7 @@ export default function AutorizacionMaterial({
             {error && (
                 <p
                     role="alert"
-                    className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                    className="mt-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300"
                 >
                     {error}
                 </p>
@@ -124,3 +124,5 @@ export default function AutorizacionMaterial({
         </Card>
     );
 }
+
+

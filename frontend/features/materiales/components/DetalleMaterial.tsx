@@ -1,9 +1,8 @@
 'use client';
 
-import Link from 'next/link';
+import BotonVolver from '@/components/ui/BotonVolver';
 import {
     AlertTriangle,
-    ArrowLeft,
     CheckCircle2,
     FileText,
     Loader2,
@@ -25,6 +24,7 @@ import type {
     Material,
 } from '../types';
 import AutorizacionMaterial from './AutorizacionMaterial';
+import SugerenciaTemasMaterial from './SugerenciaTemasMaterial';
 import {
     BadgeAutorizacion,
     BadgeEstado,
@@ -74,13 +74,7 @@ export default function DetalleMaterial({
 
     return (
         <div className="space-y-4">
-            <Link
-                href={ROUTES.docente.materiales}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-            >
-                <ArrowLeft className="size-4" aria-hidden="true" />
-                Volver a materiales
-            </Link>
+            <BotonVolver href={ROUTES.docente.materiales}>Volver a materiales</BotonVolver>
 
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -106,7 +100,7 @@ export default function DetalleMaterial({
             {mensaje && (
                 <div
                     role="status"
-                    className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-sm text-emerald-800 dark:text-emerald-100"
                 >
                     <p className="flex items-start gap-2">
                         <CheckCircle2
@@ -222,7 +216,9 @@ export default function DetalleMaterial({
                     onRevocar={onRevocar}
                 />
 
-                <Card className="min-w-0 border-red-200 p-4 sm:p-5 @min-[850px]:col-span-3">
+                <SugerenciaTemasMaterial material={material} />
+
+                <Card className="min-w-0 border-red-200 dark:border-red-800 p-4 sm:p-5 @min-[850px]:col-span-3">
                     <CardHeader
                         titulo="Eliminar material"
                         descripcion="Solo puedes eliminar materiales que nunca se hayan usado para generar preguntas."
@@ -233,7 +229,7 @@ export default function DetalleMaterial({
                         (errorConflicto ? (
                             <div
                                 role="alert"
-                                className="mt-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+                                className="mt-4 flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-800 dark:text-amber-100"
                             >
                                 <AlertTriangle
                                     className="mt-0.5 size-4 shrink-0"
@@ -254,7 +250,7 @@ export default function DetalleMaterial({
                         ) : (
                             <p
                                 role="alert"
-                                className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                                className="mt-4 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300"
                             >
                                 {errorAccion}
                             </p>
@@ -271,7 +267,7 @@ export default function DetalleMaterial({
                             type="button"
                             onClick={onEliminar}
                             disabled={accion !== null}
-                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-red-200 bg-card px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-red-200 dark:border-red-800 bg-card px-4 text-sm font-medium text-red-700 dark:text-red-300 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {eliminando ? (
                                 <>
@@ -297,3 +293,5 @@ export default function DetalleMaterial({
         </div>
     );
 }
+
+

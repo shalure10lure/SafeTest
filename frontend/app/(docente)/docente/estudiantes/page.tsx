@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,11 +5,17 @@ import axios from "axios";
 
 import {
   AlertCircle,
-  Info,
   RefreshCw,
   Users,
 } from "lucide-react";
 
+import {
+  FILA,
+  TABLA,
+  TABLA_HEAD,
+  TD,
+  TH,
+} from "@/components/ui/tabla-estilos";
 import { useParalelos } from "@/features/paralelos/hooks/useParalelos";
 
 import { paraleloEstudiantesService } from "@/features/paralelos/services/paralelo-estudiantes.service";
@@ -187,17 +192,6 @@ export default function MisEstudiantesPage() {
     @min-[640px]:flex-row
     @min-[640px]:items-center
     @min-[640px]:justify-between">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Info
-            size={16}
-            className="shrink-0 text-primary"
-          />
-
-          <span>
-            Solo estudiantes asociados a tus paralelos.
-          </span>
-        </div>
-
         <div className="flex items-center gap-2">
           <label
             htmlFor="filtro-paralelo"
@@ -242,15 +236,15 @@ export default function MisEstudiantesPage() {
       {error && (
         <section
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 p-5"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-5"
         >
           <div className="flex items-start gap-3">
             <AlertCircle
               size={20}
-              className="shrink-0 text-red-600"
+              className="shrink-0 text-red-600 dark:text-red-400"
             />
 
-            <p className="text-sm text-red-700">
+            <p className="text-sm text-red-700 dark:text-red-300">
               {error}
             </p>
           </div>
@@ -260,7 +254,7 @@ export default function MisEstudiantesPage() {
             onClick={() =>
               setReintento((actual) => actual + 1)
             }
-            className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-card px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-red-200 dark:border-red-800 bg-card px-3 py-2 text-sm font-medium text-red-700 dark:text-red-300 hover:bg-red-50"
           >
             <RefreshCw size={15} />
             Reintentar
@@ -356,18 +350,18 @@ export default function MisEstudiantesPage() {
     border border-border bg-card shadow-sm
     @min-[700px]:block">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-border bg-muted">
-                <tr className="text-xs uppercase tracking-wide text-muted-foreground">
-                  <th className="px-5 py-4 font-semibold">
+            <table className={`${TABLA} min-w-[640px] table-fixed`}>
+              <thead className={TABLA_HEAD}>
+                <tr>
+                  <th className={`${TH} w-1/3`}>
                     Estudiante
                   </th>
 
-                  <th className="px-5 py-4 font-semibold">
+                  <th className={`${TH} w-1/3`}>
                     Correo
                   </th>
 
-                  <th className="px-5 py-4 font-semibold">
+                  <th className={`${TH} w-1/3`}>
                     Paralelo
                   </th>
                 </tr>
@@ -392,17 +386,17 @@ export default function MisEstudiantesPage() {
                     (estudiante) => (
                       <tr
                         key={`${estudiante.paralelo_id}-${estudiante.estudiante_id}`}
-                        className="transition hover:bg-muted"
+                        className={FILA}
                       >
-                        <td className="px-5 py-4 font-medium text-foreground">
+                        <td className={`${TD} break-words font-medium text-foreground`}>
                           {estudiante.nombre_completo}
                         </td>
 
-                        <td className="px-5 py-4 text-muted-foreground">
+                        <td className={`${TD} break-all text-muted-foreground`}>
                           {estudiante.correo_institucional}
                         </td>
 
-                        <td className="px-5 py-4 text-foreground">
+                        <td className={`${TD} break-words text-foreground`}>
                           {nombreCompletoParalelo(
                             estudiante.materia,
                             estudiante.nombre_paralelo,
@@ -446,3 +440,5 @@ export default function MisEstudiantesPage() {
     </main>
   );
 }
+
+

@@ -43,3 +43,18 @@ export interface CrearMaterialDto {
     materia_id: number;
     tema_id?: number;
 }
+
+/** Un tema que propone la IA a partir del texto del material. */
+export interface SugerenciaTema {
+    nombre: string;
+    /** true si la materia ya tiene un tema con ese nombre. */
+    ya_existe: boolean;
+}
+
+/** Respuesta de POST /materiales/:id/sugerir-temas (no guarda nada). */
+export interface SugerenciaTemasRespuesta {
+    material_id: number;
+    materia_id: number;
+    materia: string;
+    sugerencias: SugerenciaTema[];
+}

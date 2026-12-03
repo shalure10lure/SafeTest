@@ -347,7 +347,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         <form onSubmit={guardar} noValidate className="@container min-w-0 space-y-5">
             <div className="space-y-5 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-6">
                 {errorDatos && (
-                    <p role="alert" className="text-sm text-red-600">
+                    <p role="alert" className="text-sm text-red-600 dark:text-red-400">
                         {errorDatos}
                     </p>
                 )}
@@ -358,7 +358,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                     ) && (
                         <p
                             role="status"
-                            className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+                            className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-800 dark:text-amber-100"
                         >
                             Esta pregunta no tiene un tipo compatible con este
                             formulario. Elige un tipo y configura su respuesta
@@ -396,7 +396,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                             className={cn(
                                 ENTRADA,
                                 mostrar('materia', erroresGenerales.materia)
-                                    ? 'border-red-300'
+                                    ? 'border-red-300 dark:border-red-800'
                                     : 'border-border',
                             )}
                         >
@@ -419,7 +419,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                         </select>
 
                         {!cargando && materias.length === 0 && (
-                            <p className="mt-1.5 text-xs text-amber-700">
+                            <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
                                 Primero crea una materia en{' '}
                                 <Link
                                     href={ROUTES.docente.materias}
@@ -460,7 +460,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                             className={cn(
                                 ENTRADA,
                                 mostrar('tema', erroresGenerales.tema)
-                                    ? 'border-red-300'
+                                    ? 'border-red-300 dark:border-red-800'
                                     : 'border-border',
                             )}
                         >
@@ -487,7 +487,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                         {materiaId &&
                             !cargando &&
                             temasDeMateria.length === 0 && (
-                                <p className="mt-1.5 text-xs text-amber-700">
+                                <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
                                     Esta materia no tiene temas.{' '}
                                     <Link
                                         href={ROUTES.docente.temaNuevo}
@@ -551,7 +551,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                                     'puntaje',
                                     erroresGenerales.puntaje,
                                 )
-                                    ? 'border-red-300'
+                                    ? 'border-red-300 dark:border-red-800'
                                     : 'border-border',
                             )}
                         />
@@ -596,7 +596,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                                 'enunciado',
                                 erroresGenerales.enunciado,
                             )
-                                ? 'border-red-300'
+                                ? 'border-red-300 dark:border-red-800'
                                 : 'border-border',
                         )}
                     />
@@ -673,7 +673,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                 {errorEnvio && (
                     <p
                         role="alert"
-                        className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                        className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300"
                     >
                         {errorEnvio}
                     </p>
@@ -714,3 +714,5 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         </form>
     );
 }
+
+

@@ -1,5 +1,6 @@
 'use client';
 
+import BotonVolver from '@/components/ui/BotonVolver';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -441,7 +442,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
             {!candidatos.some((e) => e.estudiante_id === estudianteId) && <option value={estudianteId}>{detalle?.nombre_completo ?? `Estudiante ${estudianteId}`}</option>}
             {candidatos.map((e) => <option key={e.estudiante_id} value={e.estudiante_id}>{e.nombre_completo}</option>)}
           </select>
-          <Link href={rutaGeneral} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900">← Revisión general</Link>
+          <BotonVolver href={rutaGeneral}>Revisión general</BotonVolver>
         </div>
       </header>
 
@@ -470,7 +471,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
                   <span className="text-sm font-bold text-blue-700 dark:text-blue-300">{puntos(parciales.automatico)} pts</span>
                 </div>
                 {automaticas.length === 0 ? (
-                  <p className="px-4 py-7 text-sm text-slate-500">No hay incisos calificados automáticamente en esta rendición.</p>
+                  <p className="px-4 py-7 text-sm text-slate-500 dark:text-slate-400">No hay incisos calificados automáticamente en esta rendición.</p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[680px] text-left text-xs">
@@ -549,7 +550,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
               {/* De main: eventos de seguridad del estudiante */}
               <EventosSeguridadEstudiante examenId={examenId} estudianteId={estudianteId} />
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link href={rutaGeneral} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold hover:bg-slate-50 dark:border-slate-700">← Revisión general</Link>
+                <BotonVolver href={rutaGeneral}>Revisión general</BotonVolver>
                 {siguiente && <Link href={`${rutaGeneral}/${siguiente.estudiante_id}`} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Siguiente estudiante →</Link>}
               </div>
             </div>
@@ -603,3 +604,5 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
     </main>
   );
 }
+
+

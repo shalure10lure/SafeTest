@@ -4,6 +4,7 @@ import {
     claveExistente,
     claveNueva,
     construirPayload,
+    calcularFechaFin,
     generarNombresParalelos,
     parsearListaMaterias,
     sugerirCodigo,
@@ -56,13 +57,13 @@ describe('parsearListaMaterias', () => {
 
 describe('generarNombresParalelos', () => {
     it('genera los primeros nombres libres', () => {
-        expect(generarNombresParalelos(2, [])).toEqual(['Paralelo A', 'Paralelo B']);
+        expect(generarNombresParalelos(2, [])).toEqual(['Paralelo 1', 'Paralelo 2']);
     });
 
     it('salta los que ya existen', () => {
-        expect(generarNombresParalelos(2, ['paralelo a'])).toEqual([
-            'Paralelo B',
-            'Paralelo C',
+        expect(generarNombresParalelos(2, ['paralelo 1'])).toEqual([
+            'Paralelo 2',
+            'Paralelo 3',
         ]);
     });
 });
@@ -137,8 +138,8 @@ describe('construirPayload', () => {
             { clave: 'k1', nombre: ' Física ', codigo: 'fis1' },
         ],
         paralelos: {
-            [claveExistente(7)]: ['Paralelo A'],
-            [claveNueva('k1')]: ['Paralelo A', 'Paralelo B'],
+            [claveExistente(7)]: ['Paralelo 1'],
+            [claveNueva('k1')]: ['Paralelo 1', 'Paralelo 2'],
         },
     };
 
@@ -153,9 +154,29 @@ describe('construirPayload', () => {
         const { payload, clavesEnviadas } = construirPayload(estado);
 
         expect(payload.paralelos).toEqual([
-            { materia_id: 7, nombres: ['Paralelo A'] },
-            { materia_nueva_indice: 0, nombres: ['Paralelo A', 'Paralelo B'] },
+            { materia_id: 7, nombres: ['Paralelo 1'] },
+            { materia_nueva_indice: 0, nombres: ['Paralelo 1', 'Paralelo 2'] },
         ]);
         expect(clavesEnviadas).toEqual(['k1']);
+    });
+});
+
+
+
+describe('calcularFechaFin', () => {
+    it('calcula el fin de un semestre, trimestre, año y mes vacacional', () => {
+        expect(calcularFechaFin('2027-01-01', 'semestre')).toBe('2027-06-30');
+        expect(calcularFechaFin('2027-02-01', 'trimestre')).toBe('2027-04-30');
+        expect(calcularFechaFin('2027-01-01', 'anual')).toBe('2027-12-31');
+        expect(calcularFechaFin('2026-12-30', 'vacacional')).toBe('2027-01-29');
+    });
+
+    it('no salta de mes cuando el día no existe en el mes de destino', () => {
+        expect(calcularFechaFin('2027-08-31', 'semestre')).toBe('2028-02-28');
+    });
+
+    it('devuelve vacío con fecha inválida o tipo personalizado', () => {
+        expect(calcularFechaFin('', 'semestre')).toBe('');
+        expect(calcularFechaFin('2027-01-01', 'personalizado')).toBe('');
     });
 });

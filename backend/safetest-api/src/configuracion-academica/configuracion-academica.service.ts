@@ -107,7 +107,7 @@ export class ConfiguracionAcademicaService {
                     nro_pruebas: datos.nro_pruebas,
                     fecha_inicio: datos.fecha_inicio,
                     fecha_fin: datos.fecha_fin,
-                    activo: true,
+                    activo: datos.activo ?? true,
                     docente_id: docenteId,
                     materias: [...existentes, ...nuevas],
                 }),
@@ -197,3 +197,5 @@ export class ConfiguracionAcademicaService {
         return nueva.materia_id;
     }
 }
+
+

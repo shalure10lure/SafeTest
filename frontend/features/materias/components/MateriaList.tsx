@@ -3,6 +3,19 @@
 import { useState } from 'react';
 import Link from 'next/link';
 
+import {
+    ACCIONES_FILA,
+    BTN_EDITAR,
+    BTN_NEUTRO,
+    BTN_PELIGRO,
+    FILA,
+    TABLA,
+    TABLA_HEAD,
+    TD,
+    TD_ACCIONES,
+    TH,
+    TH_ACCIONES,
+} from '@/components/ui/tabla-estilos';
 import Alerta from '@/components/ui/Alerta';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -18,7 +31,6 @@ interface Props {
     onCambio: () => void;
 }
 
-const ACCION = 'inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50';
 
 function Estado({ activo }: { activo: boolean }) {
     return (
@@ -96,38 +108,38 @@ export function MateriaList({ materias, onCambio }: Props) {
 
             {/* Pantallas medianas y grandes: tabla */}
             <div className="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-sm @min-[680px]:block">
-                <table className="w-full text-left text-sm">
-                    <thead className="border-b bg-muted text-xs uppercase text-muted-foreground">
+                <table className={TABLA}>
+                    <thead className={TABLA_HEAD}>
                         <tr>
-                            <th className="px-4 py-3">Nombre</th>
-                            <th className="px-4 py-3">Código</th>
-                            <th className="px-4 py-3">Estado</th>
-                            <th className="px-4 py-3">Acciones</th>
+                            <th className={TH}>Nombre</th>
+                            <th className={TH}>Código</th>
+                            <th className={TH}>Estado</th>
+                            <th className={TH_ACCIONES}>Acciones</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="divide-y divide-border">
                         {materias.map((m) => (
-                            <tr key={m.materia_id} className="border-b border-border last:border-0 hover:bg-muted/50">
-                                <td className="px-4 py-3 font-medium">{m.nombre}</td>
-                                <td className="px-4 py-3 break-all font-mono text-xs">{m.codigo}</td>
-                                <td className="px-4 py-3"><Estado activo={m.activo} /></td>
-                                <td className="px-4 py-3">
-                                    <div className="flex flex-wrap gap-x-2 gap-y-1">
-                                        <Link href={`/docente/materias/${m.materia_id}/editar`} className={`${ACCION} text-primary`}>
+                            <tr key={m.materia_id} className={FILA}>
+                                <td className={`${TD} font-medium`}>{m.nombre}</td>
+                                <td className={`${TD} break-all font-mono text-xs`}>{m.codigo}</td>
+                                <td className={TD}><Estado activo={m.activo} /></td>
+                                <td className={TD_ACCIONES}>
+                                    <div className={ACCIONES_FILA}>
+                                        <Link href={`/docente/materias/${m.materia_id}/editar`} className={BTN_EDITAR}>
                                             Editar
                                         </Link>
                                         <button
                                             type="button"
                                             onClick={() => void alternarEstado(m)}
                                             disabled={cambiando === m.materia_id}
-                                            className={`${ACCION} text-muted-foreground`}
+                                            className={BTN_NEUTRO}
                                         >
                                             {m.activo ? 'Desactivar' : 'Activar'}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => eliminacion.pedir(m)}
-                                            className={`${ACCION} text-red-600`}
+                                            className={BTN_PELIGRO}
                                         >
                                             Eliminar
                                         </button>
@@ -150,19 +162,19 @@ export function MateriaList({ materias, onCambio }: Props) {
                             </div>
                             <Estado activo={m.activo} />
                         </div>
-                        <div className="mt-3 flex flex-wrap gap-x-2 gap-y-1 border-t pt-3">
-                            <Link href={`/docente/materias/${m.materia_id}/editar`} className={`${ACCION} text-primary`}>
+                        <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+                            <Link href={`/docente/materias/${m.materia_id}/editar`} className={BTN_EDITAR}>
                                 Editar
                             </Link>
                             <button
                                 type="button"
                                 onClick={() => void alternarEstado(m)}
                                 disabled={cambiando === m.materia_id}
-                                className={`${ACCION} text-muted-foreground`}
+                                className={BTN_NEUTRO}
                             >
                                 {m.activo ? 'Desactivar' : 'Activar'}
                             </button>
-                            <button type="button" onClick={() => eliminacion.pedir(m)} className={`${ACCION} text-red-600`}>
+                            <button type="button" onClick={() => eliminacion.pedir(m)} className={BTN_PELIGRO}>
                                 Eliminar
                             </button>
                         </div>
@@ -189,3 +201,5 @@ export function MateriaList({ materias, onCambio }: Props) {
         </div>
     );
 }
+
+

@@ -1,10 +1,10 @@
-
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
+import BotonVolver from "@/components/ui/BotonVolver";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Mail, Users } from "lucide-react";
+import { Mail, Users } from "lucide-react";
 
 import { useParalelos } from "@/features/paralelos/hooks/useParalelos";
 import InvitacionesParalelo from "@/features/invitacion/components/InvitacionesParalelo";
@@ -38,7 +38,7 @@ export default function DetalleParaleloPage() {
   ) {
     return (
       <main className="p-6">
-        <p className="text-red-600">
+        <p className="text-red-600 dark:text-red-400">
           El ID del paralelo no es válido.
         </p>
       </main>
@@ -48,7 +48,7 @@ export default function DetalleParaleloPage() {
   // CARGANDO PARALELO
   if (cargando) {
     return (
-      <main className="p-6 text-sm text-slate-500">
+      <main className="p-6 text-sm text-slate-500 dark:text-slate-400">
         Cargando información del paralelo...
       </main>
     );
@@ -58,16 +58,11 @@ export default function DetalleParaleloPage() {
   if (error) {
     return (
       <main className="space-y-4 p-6">
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="text-red-600 dark:text-red-400">
           {error}
         </p>
 
-        <Link
-          href="/docente/paralelos"
-          className="text-sm font-medium text-blue-600"
-        >
-          Volver a mis paralelos
-        </Link>
+        <BotonVolver href="/docente/paralelos">Volver a mis paralelos</BotonVolver>
       </main>
     );
   }
@@ -76,16 +71,11 @@ export default function DetalleParaleloPage() {
   if (!paralelo) {
     return (
       <main className="space-y-4 p-6">
-        <p className="text-slate-700">
+        <p className="text-slate-700 dark:text-slate-300">
           No encontramos este paralelo entre tus paralelos.
         </p>
 
-        <Link
-          href="/docente/paralelos"
-          className="text-sm font-medium text-blue-600"
-        >
-          Volver a mis paralelos
-        </Link>
+        <BotonVolver href="/docente/paralelos">Volver a mis paralelos</BotonVolver>
       </main>
     );
   }
@@ -96,26 +86,20 @@ export default function DetalleParaleloPage() {
   return (
     <main className="min-h-full space-y-6 p-6">
       {/* VOLVER AL LISTADO */}
-      <Link
-        href="/docente/paralelos"
-        className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-violet-700"
-      >
-        <ArrowLeft size={16} />
-        Volver a mis paralelos
-      </Link>
+      <BotonVolver href="/docente/paralelos">Volver a mis paralelos</BotonVolver>
 
       {/* ENCABEZADO */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="mb-2 text-sm text-slate-500">
+          <p className="mb-2 text-sm text-slate-500 dark:text-slate-400">
             SafeTest / Docente / Paralelos
           </p>
 
-          <h1 className="text-2xl font-semibold text-slate-900">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">
             {paralelo.nombre_paralelo}
           </h1>
 
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
             Gestiona los estudiantes y las invitaciones
             de este paralelo.
           </p>
@@ -123,7 +107,7 @@ export default function DetalleParaleloPage() {
 
         <Link
           href={`/docente/paralelos/${paraleloId}/editar`}
-          className="rounded-lg border border-violet-200 bg-white px-4 py-2.5 text-sm font-medium text-violet-700 hover:bg-violet-50"
+          className="rounded-lg border border-violet-200 dark:border-violet-800 bg-card px-4 py-2.5 text-sm font-medium text-violet-700 dark:text-violet-300 hover:bg-violet-50"
         >
           Editar paralelo
         </Link>
@@ -131,41 +115,41 @@ export default function DetalleParaleloPage() {
 
       {/* INFORMACIÓN DEL PARALELO */}
       <section className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm text-slate-500">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-card p-5">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Materia
           </p>
 
-          <p className="mt-2 font-semibold text-slate-900">
+          <p className="mt-2 font-semibold text-slate-900 dark:text-slate-100">
             {paralelo.materia?.nombre ??
               "Sin información"}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm text-slate-500">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-card p-5">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Periodo
           </p>
 
-          <p className="mt-2 font-semibold text-slate-900">
+          <p className="mt-2 font-semibold text-slate-900 dark:text-slate-100">
             {paralelo.semestre?.gestion ??
               "Sin información"}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm text-slate-500">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-card p-5">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Estudiantes
           </p>
 
-          <p className="mt-2 font-semibold text-slate-900">
+          <p className="mt-2 font-semibold text-slate-900 dark:text-slate-100">
             {cantidadEstudiantes ?? "No disponible"}
           </p>
         </div>
       </section>
 
       {/* PESTAÑAS */}
-      <div className="border-b border-slate-200">
+      <div className="border-b border-slate-200 dark:border-slate-800">
         <div
           role="tablist"
           aria-label="Secciones del paralelo"
@@ -177,8 +161,8 @@ export default function DetalleParaleloPage() {
             aria-selected={pestana === "estudiantes"}
             onClick={() => setPestana("estudiantes")}
             className={`flex items-center gap-2 border-b-2 pb-3 text-sm font-semibold transition ${pestana === "estudiantes"
-              ? "border-violet-700 text-violet-700"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              ? "border-violet-700 text-violet-700 dark:text-violet-300"
+              : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800"
               }`}
           >
             <Users size={18} />
@@ -191,8 +175,8 @@ export default function DetalleParaleloPage() {
             aria-selected={pestana === "invitaciones"}
             onClick={() => setPestana("invitaciones")}
             className={`flex items-center gap-2 border-b-2 pb-3 text-sm font-semibold transition ${pestana === "invitaciones"
-              ? "border-violet-700 text-violet-700"
-              : "border-transparent text-slate-500 hover:text-slate-800"
+              ? "border-violet-700 text-violet-700 dark:text-violet-300"
+              : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800"
               }`}
           >
             <Mail size={18} />
@@ -203,19 +187,19 @@ export default function DetalleParaleloPage() {
 
       {/* CONTENIDO DE LA PESTAÑA ACTIVA */}
       {pestana === "estudiantes" ? (
-        <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-card p-6">
           <div className="flex items-center gap-3">
             <Users
               size={22}
-              className="text-violet-700"
+              className="text-violet-700 dark:text-violet-300"
             />
 
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
               Estudiantes del paralelo
             </h2>
           </div>
 
-          <p className="mt-4 text-sm text-slate-600">
+          <p className="mt-4 text-sm text-slate-600 dark:text-slate-400">
             {cantidadEstudiantes !== undefined
               ? `El paralelo tiene ${cantidadEstudiantes} inscripción(es) registradas.`
               : "No se pudo obtener la cantidad de estudiantes."}
@@ -233,3 +217,5 @@ export default function DetalleParaleloPage() {
     </main>
   );
 }
+
+

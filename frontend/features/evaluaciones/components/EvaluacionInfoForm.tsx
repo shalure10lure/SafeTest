@@ -16,7 +16,7 @@ import { evaluacionesService } from '../services/evaluaciones.service';
 import type { EvaluacionDetalle } from '../types';
 
 const ENTRADA =
-    'w-full rounded-lg border bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400';
+    'w-full rounded-lg border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground';
 
 function contarPalabras(texto: string): number {
     const limpio = texto.trim();
@@ -44,22 +44,22 @@ function Campo({
         <div>
             <label
                 htmlFor={id}
-                className="mb-1.5 block text-sm font-semibold text-slate-900"
+                className="mb-1.5 block text-sm font-semibold text-foreground"
             >
                 {etiqueta}
                 {opcional && (
-                    <span className="ml-1 font-normal text-slate-400">(opcional)</span>
+                    <span className="ml-1 font-normal text-muted-foreground">(opcional)</span>
                 )}
             </label>
 
             {children}
 
             {error ? (
-                <p id={`${id}-descripcion`} role="alert" className="mt-1.5 text-xs text-red-600">
+                <p id={`${id}-descripcion`} role="alert" className="mt-1.5 text-xs text-red-600 dark:text-red-400">
                     {error}
                 </p>
             ) : ayuda ? (
-                <p id={`${id}-descripcion`} className="mt-1.5 text-xs text-slate-500">
+                <p id={`${id}-descripcion`} className="mt-1.5 text-xs text-slate-500 dark:text-muted-foreground">
                     {ayuda}
                 </p>
             ) : null}
@@ -246,15 +246,15 @@ export default function EvaluacionInfoForm({
 
     return (
         <form onSubmit={guardar} noValidate>
-            <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="space-y-6 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-8">
                 {errorDatos && (
-                    <p className="text-sm text-red-600" role="alert">
+                    <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                         {errorDatos}
                     </p>
                 )}
 
                 {sinPeriodos && (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+                    <p className="rounded-lg bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-800 dark:text-amber-100">
                         Aún no tienes periodos académicos.{' '}
                         <Link href={ROUTES.docente.periodos} className="font-medium underline">
                             Crea uno en Mis periodos
@@ -273,11 +273,11 @@ export default function EvaluacionInfoForm({
                         placeholder="Ej. Parcial 1 — Programación lineal"
                         aria-invalid={Boolean(mostrar(errores.titulo))}
                         aria-describedby="titulo-descripcion"
-                        className={cn(ENTRADA, 'h-10', mostrar(errores.titulo) ? 'border-red-400' : 'border-slate-200')}
+                        className={cn(ENTRADA, 'h-10', mostrar(errores.titulo) ? 'border-red-400' : 'border-border')}
                     />
                 </Campo>
 
-                <div className="grid gap-5 sm:grid-cols-2">
+                <div className="grid gap-5 sm:grid-cols-2 @min-[900px]:grid-cols-3">
                     <Campo id="materia" etiqueta="Materia" error={mostrar(errores.materia)}>
                         <select
                             id="materia"
@@ -286,7 +286,7 @@ export default function EvaluacionInfoForm({
                             disabled={cargando || materias.length === 0}
                             aria-invalid={Boolean(mostrar(errores.materia))}
                             aria-describedby="materia-descripcion"
-                            className={cn(ENTRADA, 'h-10', mostrar(errores.materia) ? 'border-red-400' : 'border-slate-200')}
+                            className={cn(ENTRADA, 'h-10', mostrar(errores.materia) ? 'border-red-400' : 'border-border')}
                         >
                             <option value="">
                                 {materias.length === 0 && !cargando
@@ -307,7 +307,7 @@ export default function EvaluacionInfoForm({
                             value={periodoId ?? ''}
                             onChange={(e) => alCambiarPeriodo(e.target.value)}
                             disabled={cargando || periodos.length === 0}
-                            className={cn(ENTRADA, 'h-10 border-slate-200')}
+                            className={cn(ENTRADA, 'h-10 border-border')}
                         >
                             {periodos.length === 0 && <option value="">Sin periodos</option>}
                             {periodos.map((p) => (
@@ -318,37 +318,37 @@ export default function EvaluacionInfoForm({
                             ))}
                         </select>
                     </Campo>
-                </div>
 
-                <Campo
-                    id="paralelo"
-                    etiqueta="Paralelo o contexto"
-                    error={mostrar(errores.paralelo)}
-                    ayuda="Podrás asignar más paralelos o estudiantes específicos en el paso 4."
-                >
-                    <select
+                    <Campo
                         id="paralelo"
-                        value={paraleloId ?? ''}
-                        onChange={(e) => setParaleloId(Number(e.target.value) || null)}
-                        disabled={cargando || materiaId === null || paralelosDisponibles.length === 0}
-                        aria-invalid={Boolean(mostrar(errores.paralelo))}
-                        aria-describedby="paralelo-descripcion"
-                        className={cn(ENTRADA, 'h-10', mostrar(errores.paralelo) ? 'border-red-400' : 'border-slate-200')}
+                        etiqueta="Paralelo o contexto"
+                        error={mostrar(errores.paralelo)}
+                        ayuda="Podrás asignar más paralelos o estudiantes específicos en el paso 4."
                     >
-                        <option value="">
-                            {materiaId === null
-                                ? 'Primero elige una materia'
-                                : paralelosDisponibles.length === 0
-                                    ? 'Esta materia no tiene paralelos en este periodo'
-                                    : 'Selecciona un paralelo'}
-                        </option>
-                        {paralelosDisponibles.map((paralelo) => (
-                            <option key={paralelo.paralelo_id} value={paralelo.paralelo_id}>
-                                {paralelo.nombre_paralelo}
+                        <select
+                            id="paralelo"
+                            value={paraleloId ?? ''}
+                            onChange={(e) => setParaleloId(Number(e.target.value) || null)}
+                            disabled={cargando || materiaId === null || paralelosDisponibles.length === 0}
+                            aria-invalid={Boolean(mostrar(errores.paralelo))}
+                            aria-describedby="paralelo-descripcion"
+                            className={cn(ENTRADA, 'h-10', mostrar(errores.paralelo) ? 'border-red-400' : 'border-border')}
+                        >
+                            <option value="">
+                                {materiaId === null
+                                    ? 'Primero elige una materia'
+                                    : paralelosDisponibles.length === 0
+                                        ? 'Esta materia no tiene paralelos en este periodo'
+                                        : 'Selecciona un paralelo'}
                             </option>
-                        ))}
-                    </select>
-                </Campo>
+                            {paralelosDisponibles.map((paralelo) => (
+                                <option key={paralelo.paralelo_id} value={paralelo.paralelo_id}>
+                                    {paralelo.nombre_paralelo}
+                                </option>
+                            ))}
+                        </select>
+                    </Campo>
+                </div>
 
                 <Campo
                     id="instrucciones"
@@ -364,12 +364,12 @@ export default function EvaluacionInfoForm({
                         rows={5}
                         placeholder="Indica a los estudiantes cómo deben responder, qué materiales pueden usar, etc."
                         aria-describedby="instrucciones-descripcion"
-                        className={cn(ENTRADA, 'min-h-32 resize-y border-slate-200 py-2.5')}
+                        className={cn(ENTRADA, 'min-h-32 resize-y border-border py-2.5')}
                     />
                 </Campo>
 
                 {evaluacion && materiaId !== materiaOriginalId ? (
-                    <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800" role="status">
+                    <p className="rounded-lg bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-100" role="status">
                         Al cambiar la materia se reiniciarán los criterios por tema del
                         modo aleatorio. Las preguntas elegidas manualmente se conservan.
                     </p>
@@ -377,7 +377,7 @@ export default function EvaluacionInfoForm({
             </div>
 
             {errorEnvio && (
-                <p className="mt-4 text-sm text-red-600" role="alert">
+                <p className="mt-4 text-sm text-red-600 dark:text-red-400" role="alert">
                     {errorEnvio}
                 </p>
             )}
@@ -418,3 +418,4 @@ export default function EvaluacionInfoForm({
         </form>
     );
 }
+

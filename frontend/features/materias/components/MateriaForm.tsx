@@ -86,7 +86,7 @@ export function MateriaForm({
                         onChange={(e) => setNombre(e.target.value)}
                     />
                     {errores.nombre && (
-                        <p className="mt-1 text-xs text-red-600">{errores.nombre}</p>
+                        <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errores.nombre}</p>
                     )}
                 </div>
 
@@ -99,7 +99,7 @@ export function MateriaForm({
                         onChange={(e) => setCodigo(e.target.value)}
                     />
                     {errores.codigo && (
-                        <p className="mt-1 text-xs text-red-600">{errores.codigo}</p>
+                        <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errores.codigo}</p>
                     )}
                 </div>
             </div>
@@ -154,3 +154,5 @@ export function MateriaForm({
         </form>
     );
 }
+
+

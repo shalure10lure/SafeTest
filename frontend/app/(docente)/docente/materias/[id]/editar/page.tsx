@@ -24,10 +24,10 @@ export default function EditarMateriaPage() {
 
     return (
         <RoleGuard rolPermitido="docente">
-            <main className="mx-auto w-full min-w-0 max-w-4xl p-3 sm:p-6">
+            <main className="mx-auto w-full min-w-0 max-w-[1400px] p-3 sm:p-6">
                 <h1 className="mb-4 text-xl font-semibold">Editar materia</h1>
 
-                {error && <p className="text-sm text-red-600">{error}</p>}
+                {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
                 {!materia && !error && <p className="text-sm">Cargando...</p>}
 
                 {materia && (
@@ -41,3 +41,4 @@ export default function EditarMateriaPage() {
         </RoleGuard>
     );
 }
+

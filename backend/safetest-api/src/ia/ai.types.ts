@@ -18,6 +18,28 @@ export interface SolicitudGeneracionIa {
   materiales: MaterialIa[];
 }
 
+/** Entrada para sugerir temas a partir de un material. Sin ids ni datos del docente. */
+export interface SolicitudSugerenciaTemas {
+  materia: string;
+  titulo: string;
+  /** Texto extraído del material (el servidor ya verificó la autorización). */
+  texto: string;
+  /** Temas que la materia ya tiene, para no repetirlos. */
+  temas_existentes: string[];
+  /** Máximo de temas que se piden. */
+  max_temas: number;
+}
+
+export interface ResultadoSugerenciaTemas {
+  /** Nombres de tema ya limpios y sin repetidos. */
+  temas: string[];
+  proveedor: string;
+  modelo: string | null;
+  tokens: TokensIa;
+}
+
+import type { RecursoIa } from './recursos-ia';
+
 export interface OpcionIa {
   texto_opcion: string;
   es_correcta: boolean;
@@ -40,6 +62,8 @@ export interface PreguntaIa {
   tolerancia?: number;
   solucion_referencia?: string;
   explicacion?: string;
+  /** Fórmulas (LaTeX) y tablas que acompañan al enunciado. */
+  recursos?: RecursoIa[];
 }
 
 export interface TokensIa {
@@ -94,3 +118,5 @@ export interface ResultadoCorreccionRespuesta {
   proveedor: string;
   modelo: string | null;
 }
+
+

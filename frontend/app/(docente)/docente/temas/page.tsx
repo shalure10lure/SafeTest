@@ -1,10 +1,24 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pencil, Search, Trash2 } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import Link from 'next/link';
 
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { FORM_INPUT } from '@/components/ui/form-styles';
+import {
+    ACCIONES_FILA,
+    BTN_EDITAR,
+    BTN_PELIGRO,
+    FILA,
+    TABLA,
+    TABLA_HEAD,
+    TD,
+    TD_ACCIONES,
+    TH,
+    TH_ACCIONES,
+} from '@/components/ui/tabla-estilos';
 import { temasService } from '@/features/temas/services/temas.service';
 import { materiasService } from '@/features/materias/services/materias.service';
 import { mensajeDeError } from '@/features/evaluaciones/mensaje-error';
@@ -19,6 +33,8 @@ export default function TemasPage() {
     const [eliminandoId, setEliminandoId] = useState<number | null>(null);
     const [errorEliminacion, setErrorEliminacion] = useState<string | null>(null);
     const [temaPendienteEliminar, setTemaPendienteEliminar] = useState<Tema | null>(null);
+    const [filtroMateria, setFiltroMateria] = useState('todas');
+    const [busqueda, setBusqueda] = useState('');
 
     const cargarDatos = useCallback(async () => {
         try {
@@ -68,6 +84,16 @@ export default function TemasPage() {
         }
     }
 
+    const temasFiltrados = useMemo(() => {
+        const q = busqueda.trim().toLowerCase();
+        return temas.filter(
+            (tema) =>
+                (filtroMateria === 'todas' || tema.materia_id === Number(filtroMateria)) &&
+                (!q || tema.nombre_tema.toLowerCase().includes(q)),
+        );
+    }, [temas, filtroMateria, busqueda]);
+    const hayFiltros = filtroMateria !== 'todas' || busqueda.trim() !== '';
+
     return (
         <main className="@container mx-auto w-full min-w-0 max-w-7xl space-y-5 p-3 sm:p-6">
             <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -82,7 +108,7 @@ export default function TemasPage() {
 
                 <Link
                     href="/docente/temas/nueva"
-                    className="rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-primary/90"
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-center text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
                 >
                     Crear tema
                 </Link>
@@ -107,7 +133,7 @@ export default function TemasPage() {
             {error && (
                 <div
                     role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                    className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300"
                 >
                     {error}
                     <button
@@ -123,7 +149,7 @@ export default function TemasPage() {
             {errorEliminacion && (
                 <div
                     role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                    className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300"
                 >
                     {errorEliminacion}
                     <button
@@ -137,10 +163,41 @@ export default function TemasPage() {
             )}
 
             <section className="overflow-hidden rounded-xl border border-border bg-card">
-                <div className="border-b border-border px-5 py-4">
+                <div className="flex flex-col gap-3 border-b border-border px-5 py-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between">
                     <h2 className="font-semibold text-foreground">
-                        Mis temas
+                        Mis temas{' '}
+                        <span className="text-sm font-normal text-muted-foreground">
+                            ({temasFiltrados.length}
+                            {hayFiltros ? ` de ${temas.length}` : ''})
+                        </span>
                     </h2>
+
+                    <div className="flex flex-col gap-2 @min-[480px]:flex-row">
+                        <div className="relative">
+                            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                            <input
+                                type="search"
+                                value={busqueda}
+                                onChange={(e) => setBusqueda(e.target.value)}
+                                placeholder="Buscar tema"
+                                aria-label="Buscar tema por nombre"
+                                className={`${FORM_INPUT} pl-9 @min-[480px]:w-56`}
+                            />
+                        </div>
+                        <select
+                            value={filtroMateria}
+                            onChange={(e) => setFiltroMateria(e.target.value)}
+                            aria-label="Filtrar por materia"
+                            className={`${FORM_INPUT} @min-[480px]:w-56`}
+                        >
+                            <option value="todas">Todas las materias</option>
+                            {materias.map((m) => (
+                                <option key={m.materia_id} value={m.materia_id}>
+                                    {m.nombre}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
                 </div>
 
                 {cargando ? (
@@ -156,37 +213,52 @@ export default function TemasPage() {
                             Crea un tema y asígnalo a una de tus materias activas.
                         </p>
                     </div>
+                ) : temasFiltrados.length === 0 ? (
+                    <div className="p-8 text-center">
+                        <p className="font-medium text-foreground">Ningún tema coincide con el filtro.</p>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setFiltroMateria('todas');
+                                setBusqueda('');
+                            }}
+                            className="mt-2 text-sm font-medium text-primary hover:underline"
+                        >
+                            Quitar filtros
+                        </button>
+                    </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                            <thead className="bg-muted text-muted-foreground">
+                        <table className={TABLA}>
+                            <thead className={TABLA_HEAD}>
                                 <tr>
-                                    <th className="px-5 py-3 font-medium">Tema</th>
-                                    <th className="px-5 py-3 font-medium">Materia</th>
-                                    <th className="px-5 py-3 text-right font-medium">Acciones</th>
+                                    <th className={TH}>Tema</th>
+                                    <th className={TH}>Materia</th>
+                                    <th className={TH_ACCIONES}>Acciones</th>
                                 </tr>
                             </thead>
 
                             <tbody className="divide-y divide-border">
-                                {temas.map((tema) => {
+                                {temasFiltrados.map((tema) => {
                                     const materia = materias.find(
                                         (item) => item.materia_id === tema.materia_id,
                                     );
 
                                     return (
-                                        <tr key={tema.tema_id}>
-                                            <td className="px-5 py-4 font-medium text-foreground">
+                                        <tr key={tema.tema_id} className={FILA}>
+                                            <td className={`${TD} font-medium text-foreground`}>
                                                 {tema.nombre_tema}
                                             </td>
-                                            <td className="px-5 py-4 text-muted-foreground">
+                                            <td className={`${TD} text-muted-foreground`}>
                                                 {materia?.nombre ?? `Materia ${tema.materia_id}`}
                                             </td>
-                                            <td className="px-5 py-4 text-right">
-                                                <div className="flex justify-end gap-4">
+                                            <td className={TD_ACCIONES}>
+                                                <div className={ACCIONES_FILA}>
                                                     <Link
                                                         href={ROUTES.docente.temaEditar(tema.tema_id)}
-                                                        className="font-medium text-primary hover:underline"
+                                                        className={BTN_EDITAR}
                                                     >
+                                                        <Pencil className="size-3.5" aria-hidden="true" />
                                                         Editar
                                                     </Link>
 
@@ -194,8 +266,9 @@ export default function TemasPage() {
                                                         type="button"   
                                                         onClick={() => setTemaPendienteEliminar(tema)}
                                                         disabled={eliminandoId === tema.tema_id}
-                                                        className="font-medium text-red-700 hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+                                                        className={BTN_PELIGRO}
                                                     >
+                                                        <Trash2 className="size-3.5" aria-hidden="true" />
                                                         {eliminandoId === tema.tema_id
                                                             ? 'Eliminando...'
                                                             : 'Eliminar'}
@@ -228,3 +301,4 @@ export default function TemasPage() {
         </main>
     );
 }
+

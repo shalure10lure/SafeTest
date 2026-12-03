@@ -41,7 +41,7 @@ export default function Campo({
                 <p
                     id={`${id}-descripcion`}
                     role="alert"
-                    className="mt-1.5 text-xs text-red-600"
+                    className="mt-1.5 text-xs text-red-600 dark:text-red-400"
                 >
                     {error}
                 </p>
@@ -56,3 +56,5 @@ export default function Campo({
         </div>
     );
 }
+
+

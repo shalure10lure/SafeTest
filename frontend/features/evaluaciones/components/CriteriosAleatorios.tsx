@@ -48,10 +48,10 @@ export default function CriteriosAleatorios({
     return (
         <section
             aria-label="Criterios por tema"
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-card p-5 shadow-sm"
         >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     Criterios por tema
                 </h3>
                 <p className="text-[11px] text-slate-400">
@@ -61,13 +61,13 @@ export default function CriteriosAleatorios({
             </div>
 
             {cargando ? (
-                <p className="mt-4 text-sm text-slate-500">Cargando temas...</p>
+                <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Cargando temas...</p>
             ) : error ? (
-                <p className="mt-4 text-sm text-red-600" role="alert">
+                <p className="mt-4 text-sm text-red-600 dark:text-red-400" role="alert">
                     {error}
                 </p>
             ) : temasConPreguntas.length === 0 ? (
-                <p className="mt-4 rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+                <p className="mt-4 rounded-lg border border-dashed border-slate-300 dark:border-slate-800 p-6 text-center text-sm text-slate-500 dark:text-slate-400">
                     Esta materia aún no tiene temas con preguntas en tu banco.
                 </p>
             ) : (
@@ -90,7 +90,7 @@ export default function CriteriosAleatorios({
 
                             return (
                                 <div key={fila.clave} className={COLUMNAS}>
-                                    <span className="flex size-6 items-center justify-center rounded-full bg-blue-100 text-[11px] font-semibold text-blue-700 tabular-nums">
+                                    <span className="flex size-6 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/50 text-[11px] font-semibold text-blue-700 dark:text-blue-300 tabular-nums">
                                         {indice + 1}
                                     </span>
 
@@ -100,7 +100,7 @@ export default function CriteriosAleatorios({
                                             onCambiarTema(fila.clave, Number(e.target.value) || null)
                                         }
                                         aria-label={`Tema del criterio ${indice + 1}`}
-                                        className="h-10 min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+                                        className="h-10 min-w-0 rounded-lg border border-slate-200 dark:border-slate-800 bg-card px-3 text-sm text-slate-900 dark:text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
                                     >
                                         <option value="">Selecciona un tema</option>
                                         {temas.map((opcion) => {
@@ -129,7 +129,7 @@ export default function CriteriosAleatorios({
                                     <div
                                         role="group"
                                         aria-label={`Cantidad del criterio ${indice + 1}`}
-                                        className="flex h-10 items-center justify-between rounded-lg border border-slate-200 bg-white"
+                                        className="flex h-10 items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-card"
                                     >
                                         <button
                                             type="button"
@@ -138,13 +138,13 @@ export default function CriteriosAleatorios({
                                             }
                                             disabled={fila.cantidad <= 1}
                                             aria-label="Disminuir cantidad"
-                                            className="flex h-full w-8 items-center justify-center rounded-l-lg text-slate-500 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                            className="flex h-full w-8 items-center justify-center rounded-l-lg text-slate-500 dark:text-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
                                         >
                                             <Minus className="size-3.5" aria-hidden="true" />
                                         </button>
 
                                         <span
-                                            className="text-sm text-slate-900 tabular-nums"
+                                            className="text-sm text-slate-900 dark:text-slate-100 tabular-nums"
                                             aria-live="polite"
                                         >
                                             {fila.cantidad}
@@ -157,7 +157,7 @@ export default function CriteriosAleatorios({
                                             }
                                             disabled={fila.cantidad >= maximo}
                                             aria-label="Aumentar cantidad"
-                                            className="flex h-full w-8 items-center justify-center rounded-r-lg text-slate-500 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                            className="flex h-full w-8 items-center justify-center rounded-r-lg text-slate-500 dark:text-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
                                         >
                                             <Plus className="size-3.5" aria-hidden="true" />
                                         </button>
@@ -181,18 +181,18 @@ export default function CriteriosAleatorios({
                         type="button"
                         onClick={onAgregar}
                         disabled={!puedeAgregar}
-                        className="mt-3 text-xs font-medium text-blue-700 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="mt-3 text-xs font-medium text-blue-700 dark:text-blue-300 hover:text-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         + Agregar otro tema
                     </button>
 
-                    <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
-                        <p className="text-xs text-blue-800">
+                    <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-4 py-3">
+                        <p className="text-xs text-blue-800 dark:text-blue-100">
                             SafeTest seleccionará preguntas disponibles según estos
                             criterios.
                         </p>
                         <p
-                            className="shrink-0 text-sm font-semibold text-blue-700 tabular-nums"
+                            className="shrink-0 text-sm font-semibold text-blue-700 dark:text-blue-300 tabular-nums"
                             aria-live="polite"
                         >
                             {total} {total === 1 ? 'pregunta' : 'preguntas'}
@@ -203,3 +203,4 @@ export default function CriteriosAleatorios({
         </section>
     );
 }
+

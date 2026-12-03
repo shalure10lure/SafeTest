@@ -117,7 +117,7 @@ export default function ConfiguracionRespuesta({
                                             ENTRADA,
                                             'min-w-0 flex-1',
                                             errorOpciones
-                                                ? 'border-red-300'
+                                                ? 'border-red-300 dark:border-red-800'
                                                 : 'border-border',
                                         )}
                                     />
@@ -147,7 +147,7 @@ export default function ConfiguracionRespuesta({
                                             }
                                             disabled={opciones.length <= 2}
                                             aria-label={`Eliminar opción ${letra}`}
-                                            className="shrink-0 text-xs text-red-600 hover:underline disabled:cursor-not-allowed disabled:opacity-40"
+                                            className="shrink-0 text-xs text-red-600 dark:text-red-400 hover:underline disabled:cursor-not-allowed disabled:opacity-40"
                                         >
                                             Eliminar
                                         </button>
@@ -170,7 +170,7 @@ export default function ConfiguracionRespuesta({
                     <p className="mt-3 text-xs text-muted-foreground">{info.ayuda}</p>
 
                     {errorOpciones && (
-                        <p role="alert" className="mt-2 text-xs text-red-600">
+                        <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
                             {errorOpciones}
                         </p>
                     )}
@@ -216,7 +216,7 @@ export default function ConfiguracionRespuesta({
                     <p className="mt-3 text-xs text-muted-foreground">{info.ayuda}</p>
 
                     {errorBooleana && (
-                        <p role="alert" className="mt-2 text-xs text-red-600">
+                        <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
                             {errorBooleana}
                         </p>
                     )}
@@ -270,7 +270,7 @@ export default function ConfiguracionRespuesta({
                             className={cn(
                                 ENTRADA,
                                 errorValorCorrecto
-                                    ? 'border-red-300'
+                                    ? 'border-red-300 dark:border-red-800'
                                     : 'border-border',
                             )}
                         />
@@ -298,7 +298,7 @@ export default function ConfiguracionRespuesta({
                             className={cn(
                                 ENTRADA,
                                 errorTolerancia
-                                    ? 'border-red-300'
+                                    ? 'border-red-300 dark:border-red-800'
                                     : 'border-border',
                             )}
                         />
@@ -308,3 +308,5 @@ export default function ConfiguracionRespuesta({
         </section>
     );
 }
+
+

@@ -3,7 +3,9 @@
 import type { ReactNode } from 'react';
 
 import AppShell from '@/components/layout/AppShell';
+import ToggleTema, { useTema } from '@/components/ui/ToggleTema';
 import RoleGuard from '@/features/auth/components/RoleGuard';
+import NotificacionesDocente from '@/features/docente/components/NotificacionesDocente';
 import {
     ResumenDocenteProvider,
     useResumenDocente,
@@ -15,6 +17,8 @@ import {
 
 function DocenteShell({ children }: { children: ReactNode }) {
     const { resumen } = useResumenDocente();
+    // Modo claro/oscuro del panel docente.
+    const { oscuro, alternar } = useTema();
 
     return (
         <AppShell
@@ -22,9 +26,9 @@ function DocenteShell({ children }: { children: ReactNode }) {
             etiquetaRol="DOC"
             nombreRol="Docente"
             inicioHref={ROUTES.docente.inicio}
-            notificaciones={resumen?.notificaciones}
+            herramientas={<ToggleTema oscuro={oscuro} onAlternar={alternar} />}
+            campana={<NotificacionesDocente />}
             badges={{
-                evaluaciones: resumen?.examenesActivos,
                 correccion: resumen?.evaluacionesPorCorregir,
             }}
         >

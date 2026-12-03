@@ -18,27 +18,12 @@ import {
 import { mensajeDeError } from '../mensaje-error';
 import { evaluacionesService } from '../services/evaluaciones.service';
 import type {
-    GuardarProcedimientoRendicion,
     IncisoRendicionEstudiante,
-    ModeloPermitidoRendicion,
     PreguntaRendicionEstudiante,
-    ProcedimientoRendicion,
     RespuestaRendicion,
 } from '../types';
 import { infoTipoPregunta } from '../tipos-pregunta';
-import FormulaRenderizada from '@/features/preguntas/components/FormulaRenderizada';
 import RecursosRendicion from './RecursosRendicion';
-
-interface BorradorModeloProcedimiento {
-    formulaIds: number[];
-    valores: Record<string, string>;
-    resultadoFinal: string;
-}
-
-interface BorradorProcedimiento extends BorradorModeloProcedimiento {
-    modeloId: number | '';
-    borradoresPorModelo?: Record<number, BorradorModeloProcedimiento>;
-}
 
 interface EstadoGuardadoLocal {
     guardando: boolean;
@@ -53,34 +38,6 @@ function claveOperacionRendicion(
     letra: string,
 ): string {
     return `${examenId}:${preguntaId}:${letra}`;
-}
-
-function etiquetaVariable(clave: string): string {
-    const nombre = clave
-        .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-        .replace(/[_-]+/g, ' ')
-        .trim();
-    return nombre
-        ? nombre.charAt(0).toLocaleUpperCase('es') + nombre.slice(1)
-        : clave;
-}
-
-function coincidenValores(
-    primero: Record<string, unknown>,
-    segundo: Record<string, unknown>,
-): boolean {
-    const ordenar = (valor: unknown): unknown => {
-        if (Array.isArray(valor)) return valor.map(ordenar);
-        if (typeof valor !== 'object' || valor === null) return valor;
-        return Object.fromEntries(
-            Object.entries(valor)
-                .sort(([claveA], [claveB]) => claveA.localeCompare(claveB))
-                .map(([clave, contenido]) => [clave, ordenar(contenido)]),
-        );
-    };
-    return (
-        JSON.stringify(ordenar(primero)) === JSON.stringify(ordenar(segundo))
-    );
 }
 
 function EstadoCarga() {
@@ -464,434 +421,6 @@ function ControlRespuestaInciso({
     );
 }
 
-function ControlProcedimientoInciso({
-    preguntaId,
-    inciso,
-    modelos,
-    procedimiento,
-    borrador,
-    actualizaBorrador,
-    guardar,
-    guardando,
-    guardadoLocal,
-    error,
-}: {
-    preguntaId: number;
-    inciso: IncisoRendicionEstudiante;
-    modelos: ModeloPermitidoRendicion[];
-    procedimiento?: ProcedimientoRendicion;
-    borrador?: BorradorProcedimiento;
-    actualizaBorrador: (borrador: BorradorProcedimiento) => void;
-    guardar: (procedimiento: GuardarProcedimientoRendicion) => Promise<unknown>;
-    guardando: boolean;
-    guardadoLocal: boolean;
-    error?: string;
-}) {
-    const modeloSeleccionadoId =
-        borrador?.modeloId ?? procedimiento?.modelo_id ?? '';
-    const modeloSeleccionado = modelos.find(
-        (modelo) => modelo.modelo_id === modeloSeleccionadoId,
-    );
-    const borradorDelModelo =
-        typeof modeloSeleccionadoId === 'number'
-            ? borrador?.borradoresPorModelo?.[modeloSeleccionadoId]
-            : undefined;
-    const procedimientoDelModelo =
-        procedimiento?.modelo_id === modeloSeleccionadoId
-            ? procedimiento
-            : undefined;
-    const formulaIds =
-        borradorDelModelo?.formulaIds ??
-        (borrador?.modeloId === modeloSeleccionadoId
-            ? borrador.formulaIds
-            : undefined) ??
-        procedimientoDelModelo?.formula_ids ??
-        [];
-    const resultadoFinal =
-        borradorDelModelo?.resultadoFinal ??
-        (borrador?.modeloId === modeloSeleccionadoId
-            ? borrador.resultadoFinal
-            : undefined) ??
-        procedimientoDelModelo?.resultado_final ??
-        '';
-    const clavesConfiguracion = modeloSeleccionado
-        ? Object.keys(modeloSeleccionado.variables)
-        : [];
-    const valoresEntrada =
-        borradorDelModelo?.valores ??
-        (borrador?.modeloId === modeloSeleccionadoId
-            ? borrador.valores
-            : undefined) ??
-        Object.fromEntries(
-            clavesConfiguracion.map((clave) => {
-                const valor = procedimientoDelModelo?.valores[clave];
-                return [
-                    clave,
-                    valor === null || valor === undefined ? '' : String(valor),
-                ];
-            }),
-        );
-    const valoresCompletos =
-        Object.keys(valoresEntrada).length === clavesConfiguracion.length &&
-        clavesConfiguracion.every((clave) => {
-            const valor = valoresEntrada[clave]?.trim();
-            return (
-                valor !== undefined &&
-                valor !== '' &&
-                Number.isFinite(Number(valor))
-            );
-        });
-    const valores = valoresCompletos
-        ? Object.fromEntries(
-              clavesConfiguracion.map((clave) => [
-                  clave,
-                  Number(valoresEntrada[clave]),
-              ]),
-          )
-        : null;
-    const procedimientoGuardado =
-        borrador === undefined ||
-        (procedimientoDelModelo !== undefined &&
-            formulaIds.length === procedimientoDelModelo.formula_ids.length &&
-            formulaIds.every((id) =>
-                procedimientoDelModelo.formula_ids.includes(id),
-            ) &&
-            valores !== null &&
-            coincidenValores(valores, procedimientoDelModelo.valores) &&
-            resultadoFinal === (procedimientoDelModelo.resultado_final ?? ''));
-    const puedeGuardar =
-        modeloSeleccionado !== undefined &&
-        formulaIds.length > 0 &&
-        valoresCompletos &&
-        !guardando;
-
-    const guardarProcedimientoActual = () => {
-        if (!puedeGuardar || !modeloSeleccionado || !valores) return;
-        const payload: GuardarProcedimientoRendicion = {
-            modelo_id: modeloSeleccionado.modelo_id,
-            formula_ids: formulaIds,
-            valores,
-            ...(resultadoFinal !== ''
-                ? { resultado_final: resultadoFinal }
-                : {}),
-        };
-        void guardar(payload);
-    };
-
-    const actualizarBorradorDelModelo = (
-        siguiente: BorradorModeloProcedimiento,
-    ) => {
-        actualizaBorrador({
-            modeloId: modeloSeleccionado?.modelo_id ?? '',
-            ...siguiente,
-            borradoresPorModelo: {
-                ...borrador?.borradoresPorModelo,
-                ...(modeloSeleccionado
-                    ? { [modeloSeleccionado.modelo_id]: siguiente }
-                    : {}),
-            },
-        });
-    };
-
-    // Sin modelos permitidos no hay nada que mostrar: se omite el aviso.
-    if (modelos.length === 0 && !procedimiento) {
-        return null;
-    }
-
-    if (!modeloSeleccionado && procedimiento) {
-        return (
-            <section
-                aria-label={`Procedimiento guardado del inciso ${inciso.letra}`}
-                className="space-y-2 rounded-lg border border-border bg-background p-4"
-            >
-                <h3 className="text-sm font-semibold text-foreground">
-                    Procedimiento guardado
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                    El modelo {procedimiento.modelo_id} ya no está disponible
-                    para selección.
-                </p>
-                <p className="text-xs text-muted-foreground">
-                    Fórmulas guardadas:{' '}
-                    {procedimiento.formula_ids.join(', ') || 'ninguna'}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                    Resultado final:{' '}
-                    {procedimiento.resultado_final ?? 'No registrado'}
-                </p>
-                <div>
-                    <p className="text-xs font-medium text-muted-foreground">
-                        Valores históricos
-                    </p>
-                    <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-border bg-card p-3 text-xs text-foreground">
-                        {JSON.stringify(procedimiento.valores, null, 2)}
-                    </pre>
-                </div>
-            </section>
-        );
-    }
-
-    return (
-        <section
-            aria-label={`Procedimiento matemático del inciso ${inciso.letra}`}
-            className="space-y-4 rounded-lg border border-border bg-background p-4"
-        >
-            <h3 className="text-sm font-semibold text-foreground">
-                Procedimiento matemático
-            </h3>
-            <label className="block max-w-xl space-y-1.5">
-                <span className="text-xs font-medium text-foreground">
-                    Modelo
-                </span>
-                <select
-                    aria-label={`Modelo del inciso ${inciso.letra}`}
-                    value={modeloSeleccionadoId}
-                    onChange={(evento) => {
-                        const modeloId = Number(evento.target.value);
-                        const modelo = modelos.find(
-                            (item) => item.modelo_id === modeloId,
-                        );
-                        const borradorPrevio =
-                            borrador?.borradoresPorModelo?.[modeloId];
-                        const procedimientoPrevio =
-                            procedimiento?.modelo_id === modeloId
-                                ? procedimiento
-                                : undefined;
-                        const siguiente = borradorPrevio ?? {
-                            formulaIds: procedimientoPrevio?.formula_ids ?? [],
-                            valores:
-                                procedimientoPrevio !== undefined
-                                    ? Object.fromEntries(
-                                          Object.keys(
-                                              modelo?.variables ?? {},
-                                          ).map((clave) => [
-                                              clave,
-                                              procedimientoPrevio.valores[
-                                                  clave
-                                              ] === null ||
-                                              procedimientoPrevio.valores[
-                                                  clave
-                                              ] === undefined
-                                                  ? ''
-                                                  : String(
-                                                        procedimientoPrevio
-                                                            .valores[clave],
-                                                    ),
-                                          ]),
-                                      )
-                                    : Object.fromEntries(
-                                          Object.keys(
-                                              modelo?.variables ?? {},
-                                          ).map((clave) => [clave, '']),
-                                      ),
-                            resultadoFinal:
-                                procedimientoPrevio?.resultado_final ?? '',
-                        };
-                        actualizaBorrador({
-                            modeloId,
-                            ...siguiente,
-                            borradoresPorModelo: {
-                                ...borrador?.borradoresPorModelo,
-                                [modeloId]: siguiente,
-                            },
-                        });
-                    }}
-                    className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                >
-                    <option value="">Selecciona un modelo</option>
-                    {modelos.map((modelo) => (
-                        <option key={modelo.modelo_id} value={modelo.modelo_id}>
-                            {modelo.nombre}
-                        </option>
-                    ))}
-                </select>
-            </label>
-
-            {modeloSeleccionado && (
-                <>
-                    {modeloSeleccionado.descripcion && (
-                        <p className="text-sm leading-5 text-muted-foreground">
-                            {modeloSeleccionado.descripcion}
-                        </p>
-                    )}
-
-                    <fieldset className="space-y-2">
-                        <legend className="text-xs font-medium text-foreground">
-                            Fórmulas permitidas
-                        </legend>
-                        {modeloSeleccionado.formulas_permitidas.length > 0 ? (
-                            modeloSeleccionado.formulas_permitidas.map(
-                                (formula) => (
-                                    <label
-                                        key={formula.formula_id}
-                                        className="flex cursor-pointer items-start gap-2 rounded-md border border-border bg-card p-3 text-sm text-foreground"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            aria-label={`Seleccionar fórmula ${formula.formula_id}`}
-                                            checked={formulaIds.includes(
-                                                formula.formula_id,
-                                            )}
-                                            onChange={(evento) => {
-                                                const siguientes = evento.target
-                                                    .checked
-                                                    ? [
-                                                          ...formulaIds,
-                                                          formula.formula_id,
-                                                      ]
-                                                    : formulaIds.filter(
-                                                          (id) =>
-                                                              id !==
-                                                              formula.formula_id,
-                                                      );
-                                                actualizarBorradorDelModelo({
-                                                    formulaIds: siguientes,
-                                                    valores: valoresEntrada,
-                                                    resultadoFinal,
-                                                });
-                                            }}
-                                            className="mt-1 size-4 shrink-0 accent-primary"
-                                        />
-                                        <span className="min-w-0 flex-1">
-                                            <span className="mb-1 block text-xs text-muted-foreground">
-                                                Fórmula {formula.formula_id}
-                                            </span>
-                                            <span className="sr-only">
-                                                {formula.expresion}
-                                            </span>
-                                            <FormulaRenderizada
-                                                latex={formula.expresion}
-                                            />
-                                        </span>
-                                    </label>
-                                ),
-                            )
-                        ) : (
-                            <p className="text-sm text-muted-foreground" role="status">
-                                Este modelo no tiene fórmulas permitidas.
-                            </p>
-                        )}
-                    </fieldset>
-
-                    <fieldset className="space-y-3">
-                        <legend className="text-xs font-medium text-foreground">
-                            Valores de las variables
-                        </legend>
-                        {clavesConfiguracion.length > 0 ? (
-                            clavesConfiguracion.map((clave) => {
-                                const valor = valoresEntrada[clave] ?? '';
-                                const numeroValido =
-                                    valor.trim() !== '' &&
-                                    Number.isFinite(Number(valor));
-                                const nombreVariable = etiquetaVariable(clave);
-                                return (
-                                    <label
-                                        key={clave}
-                                        className="block max-w-xl space-y-1.5"
-                                    >
-                                        <span className="text-xs font-medium text-foreground">
-                                            {nombreVariable}
-                                        </span>
-                                        <input
-                                            aria-label={`Valor de ${nombreVariable} (inciso ${inciso.letra})`}
-                                            type="number"
-                                            step="any"
-                                            inputMode="decimal"
-                                            required
-                                            aria-invalid={!numeroValido}
-                                            value={valor}
-                                            onChange={(evento) =>
-                                                actualizarBorradorDelModelo({
-                                                    formulaIds,
-                                                    valores: {
-                                                        ...valoresEntrada,
-                                                        [clave]:
-                                                            evento.target.value,
-                                                    },
-                                                    resultadoFinal,
-                                                })
-                                            }
-                                            className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                                        />
-                                        {!numeroValido && (
-                                            <span className="block text-xs text-red-700 dark:text-red-300">
-                                                Introduce un valor numérico
-                                                válido para {nombreVariable}.
-                                            </span>
-                                        )}
-                                    </label>
-                                );
-                            })
-                        ) : (
-                            <p className="text-sm text-muted-foreground">
-                                Este modelo no requiere valores de variables.
-                            </p>
-                        )}
-                    </fieldset>
-
-                    <label className="block max-w-sm space-y-1.5">
-                        <span className="text-xs font-medium text-foreground">
-                            Resultado final (opcional)
-                        </span>
-                        <input
-                            aria-label={`Resultado final del inciso ${inciso.letra}`}
-                            type="text"
-                            value={resultadoFinal}
-                            onChange={(evento) =>
-                                actualizarBorradorDelModelo({
-                                    formulaIds,
-                                    valores: valoresEntrada,
-                                    resultadoFinal: evento.target.value,
-                                })
-                            }
-                            className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                        />
-                    </label>
-                </>
-            )}
-
-            <div className="flex flex-wrap items-center gap-3">
-                <Button
-                    type="button"
-                    disabled={!puedeGuardar}
-                    onClick={guardarProcedimientoActual}
-                    className="min-h-9 bg-primary text-white hover:bg-primary/90"
-                >
-                    {guardando
-                        ? 'Guardando procedimiento…'
-                        : 'Guardar procedimiento'}
-                </Button>
-                {guardando ? (
-                    <p role="status" className="text-xs text-muted-foreground">
-                        Guardando procedimiento…
-                    </p>
-                ) : error ? (
-                    <div className="flex flex-wrap items-center gap-3">
-                        <p role="alert" className="text-xs text-red-700 dark:text-red-300">
-                            No se pudo guardar el procedimiento: {error}
-                        </p>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={guardarProcedimientoActual}
-                            disabled={!puedeGuardar}
-                            className="min-h-8 border-red-200 dark:border-red-800 px-2.5 text-xs text-red-700 dark:text-red-300 hover:bg-red-50"
-                        >
-                            Reintentar procedimiento
-                        </Button>
-                    </div>
-                ) : guardadoLocal ||
-                  (procedimientoGuardado &&
-                      procedimientoDelModelo !== undefined) ? (
-                    <p role="status" className="text-xs text-emerald-700 dark:text-emerald-300">
-                        Procedimiento guardado.
-                    </p>
-                ) : null}
-            </div>
-        </section>
-    );
-}
-
 function PreguntaActiva({
     examenId,
     pregunta,
@@ -899,13 +428,8 @@ function PreguntaActiva({
     total,
     respuestasLocales,
     respuestasBorrador,
-    procedimientosLocales,
-    borradoresProcedimientos,
     estadosRespuestaLocal,
-    estadosProcedimientoLocal,
     cambiarRespuesta,
-    actualizarProcedimientoBorrador,
-    guardarProcedimiento,
 }: {
     examenId: number;
     pregunta: PreguntaRendicionEstudiante;
@@ -913,24 +437,12 @@ function PreguntaActiva({
     total: number;
     respuestasLocales: Record<string, RespuestaRendicion>;
     respuestasBorrador: Record<string, RespuestaRendicion>;
-    procedimientosLocales: Record<string, ProcedimientoRendicion>;
-    borradoresProcedimientos: Record<string, BorradorProcedimiento>;
     estadosRespuestaLocal: Record<string, EstadoGuardadoLocal>;
-    estadosProcedimientoLocal: Record<string, EstadoGuardadoLocal>;
     cambiarRespuesta: (
         preguntaId: number,
         letra: string,
         respuesta: RespuestaRendicion,
     ) => void;
-    actualizarProcedimientoBorrador: (
-        clave: string,
-        borrador: BorradorProcedimiento,
-    ) => void;
-    guardarProcedimiento: (
-        preguntaId: number,
-        letra: string,
-        procedimiento: GuardarProcedimientoRendicion,
-    ) => Promise<unknown>;
 }) {
     const tipo = infoTipoPregunta(pregunta.tipo_respuesta);
 
@@ -966,8 +478,6 @@ function PreguntaActiva({
                         );
                         const estadoRespuesta =
                             estadosRespuestaLocal[claveOperacion];
-                        const estadoProcedimiento =
-                            estadosProcedimientoLocal[claveOperacion];
 
                         return (
                             <section
@@ -1009,37 +519,6 @@ function PreguntaActiva({
                                             respuestaActual,
                                         )
                                     }
-                                />
-                                <ControlProcedimientoInciso
-                                    preguntaId={pregunta.pregunta_id}
-                                    inciso={inciso}
-                                    modelos={inciso.modelos_permitidos ?? []}
-                                    procedimiento={procedimientosLocales[clave]}
-                                    borrador={
-                                        borradoresProcedimientos[
-                                            `${examenId}:${clave}`
-                                        ]
-                                    }
-                                    actualizaBorrador={(borrador) =>
-                                        actualizarProcedimientoBorrador(
-                                            `${examenId}:${clave}`,
-                                            borrador,
-                                        )
-                                    }
-                                    guardar={(procedimiento) =>
-                                        guardarProcedimiento(
-                                            pregunta.pregunta_id,
-                                            inciso.letra,
-                                            procedimiento,
-                                        )
-                                    }
-                                    guardando={
-                                        estadoProcedimiento?.guardando ?? false
-                                    }
-                                    guardadoLocal={
-                                        estadoProcedimiento?.guardado ?? false
-                                    }
-                                    error={estadoProcedimiento?.error}
                                 />
                             </section>
                         );
@@ -1271,9 +750,7 @@ export default function RendicionEvaluacion({
         error,
         recargar,
         respuestasLocales,
-        procedimientosLocales,
         guardarRespuesta,
-        guardarProcedimiento,
         esperarGuardadosPendientes,
     } = usePreguntasRendicion(examenId);
     const router = useRouter();
@@ -1283,13 +760,7 @@ export default function RendicionEvaluacion({
     const [respuestasBorrador, setRespuestasBorrador] = useState<
         Record<string, RespuestaRendicion>
     >({});
-    const [borradoresProcedimientos, setBorradoresProcedimientos] = useState<
-        Record<string, BorradorProcedimiento>
-    >({});
     const [estadosRespuestaLocal, setEstadosRespuestaLocal] = useState<
-        Record<string, EstadoGuardadoLocal>
-    >({});
-    const [estadosProcedimientoLocal, setEstadosProcedimientoLocal] = useState<
         Record<string, EstadoGuardadoLocal>
     >({});
     const montado = useRef(false);
@@ -1301,7 +772,6 @@ export default function RendicionEvaluacion({
     const prefijoOperacion = `${examenId}:`;
     const estadosLocales = [
         ...Object.entries(estadosRespuestaLocal),
-        ...Object.entries(estadosProcedimientoLocal),
     ].filter(([clave]) => clave.startsWith(prefijoOperacion));
     const estadoGuardado: EstadoGuardado = estadosLocales.some(
         ([, estado]) => estado.error,
@@ -1413,82 +883,6 @@ export default function RendicionEvaluacion({
             });
     };
 
-    const actualizarProcedimientoBorrador = (
-        clave: string,
-        borrador: BorradorProcedimiento,
-    ) => {
-        setBorradoresProcedimientos((actuales) => ({
-            ...actuales,
-            [clave]: borrador,
-        }));
-    };
-
-    const guardarProcedimientoDeInciso = async (
-        preguntaId: number,
-        letra: string,
-        procedimiento: GuardarProcedimientoRendicion,
-    ) => {
-        const claveOperacion = claveOperacionRendicion(
-            examenId,
-            preguntaId,
-            letra,
-        );
-        setEstadosProcedimientoLocal((actuales) => ({
-            ...actuales,
-            [claveOperacion]: {
-                guardando: true,
-                pendientes: (actuales[claveOperacion]?.pendientes ?? 0) + 1,
-            },
-        }));
-
-        try {
-            const resultado = await guardarProcedimiento(
-                preguntaId,
-                letra,
-                procedimiento,
-            );
-            if (resultado === null) avisarErrorGuardado();
-            if (montado.current) {
-                setEstadosProcedimientoLocal((actuales) => ({
-                    ...actuales,
-                    [claveOperacion]: {
-                        pendientes: Math.max(
-                            0,
-                            (actuales[claveOperacion]?.pendientes ?? 1) - 1,
-                        ),
-                        guardando:
-                            (actuales[claveOperacion]?.pendientes ?? 1) > 1,
-                        guardado: resultado !== null,
-                        ...(resultado === null
-                            ? {
-                                  error: 'No se pudo guardar el procedimiento.',
-                              }
-                            : {}),
-                    },
-                }));
-            }
-            return resultado;
-        } catch {
-            avisarErrorGuardado();
-            if (montado.current) {
-                setEstadosProcedimientoLocal((actuales) => ({
-                    ...actuales,
-                    [claveOperacion]: {
-                        pendientes: Math.max(
-                            0,
-                            (actuales[claveOperacion]?.pendientes ?? 1) - 1,
-                        ),
-                        guardando:
-                            (actuales[claveOperacion]?.pendientes ?? 1) > 1,
-                        guardado: false,
-                        error: 'No se pudo guardar el procedimiento.',
-                    },
-                }));
-            }
-            return null;
-        }
-    };
-
     const abrirConfirmacion = () => {
         setErrorFinalizacion('');
         setConfirmandoFinalizacion(true);
@@ -1579,15 +973,8 @@ export default function RendicionEvaluacion({
                         total={preguntas.length}
                         respuestasLocales={respuestasLocales}
                         respuestasBorrador={respuestasBorrador}
-                        procedimientosLocales={procedimientosLocales}
-                        borradoresProcedimientos={borradoresProcedimientos}
                         estadosRespuestaLocal={estadosRespuestaLocal}
-                        estadosProcedimientoLocal={estadosProcedimientoLocal}
                         cambiarRespuesta={cambiarRespuesta}
-                        actualizarProcedimientoBorrador={
-                            actualizarProcedimientoBorrador
-                        }
-                        guardarProcedimiento={guardarProcedimientoDeInciso}
                     />
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
                         <Button
@@ -1689,5 +1076,7 @@ export default function RendicionEvaluacion({
         </main>
     );
 }
+
+
 
 

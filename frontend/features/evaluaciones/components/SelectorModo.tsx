@@ -32,7 +32,7 @@ export default function SelectorModo({
 }: SelectorModoProps) {
     return (
         <div>
-            <p id="modo-seleccion" className="mb-2 text-sm font-medium text-slate-900">
+            <p id="modo-seleccion" className="mb-2 text-sm font-medium text-slate-900 dark:text-slate-100">
                 Modo de selección
             </p>
 
@@ -51,11 +51,11 @@ export default function SelectorModo({
                         <label
                             key={opcion.valor}
                             className={cn(
-                                'flex gap-3 rounded-xl border bg-white p-4 transition-colors',
+                                'flex gap-3 rounded-xl border bg-card p-4 transition-colors',
                                 'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-600',
                                 activo
-                                    ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
-                                    : 'border-slate-200',
+                                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 ring-1 ring-blue-500'
+                                    : 'border-slate-200 dark:border-slate-800',
                                 bloqueado
                                     ? 'cursor-not-allowed opacity-60'
                                     : 'cursor-pointer hover:border-slate-300',
@@ -77,7 +77,7 @@ export default function SelectorModo({
                                     'flex size-9 shrink-0 items-center justify-center rounded-lg',
                                     activo
                                         ? 'bg-blue-600 text-white'
-                                        : 'bg-slate-100 text-slate-400',
+                                        : 'bg-slate-100 dark:bg-slate-900/50 text-slate-400',
                                 )}
                             >
                                 <Icono className="size-4" />
@@ -87,7 +87,7 @@ export default function SelectorModo({
                                 <span
                                     className={cn(
                                         'block text-sm font-semibold',
-                                        activo ? 'text-blue-700' : 'text-slate-900',
+                                        activo ? 'text-blue-700 dark:text-blue-300' : 'text-slate-900 dark:text-slate-100',
                                     )}
                                 >
                                     {opcion.titulo}
@@ -97,7 +97,7 @@ export default function SelectorModo({
                                         </span>
                                     )}
                                 </span>
-                                <span className="mt-0.5 block text-xs text-slate-500">
+                                <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
                                     {opcion.descripcion}
                                 </span>
                             </span>
@@ -106,7 +106,7 @@ export default function SelectorModo({
                                 aria-hidden="true"
                                 className={cn(
                                     'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
-                                    activo ? 'border-blue-600' : 'border-slate-300',
+                                    activo ? 'border-blue-600' : 'border-slate-300 dark:border-slate-800',
                                 )}
                             >
                                 {activo && <span className="size-2 rounded-full bg-blue-600" />}
@@ -118,3 +118,4 @@ export default function SelectorModo({
         </div>
     );
 }
+

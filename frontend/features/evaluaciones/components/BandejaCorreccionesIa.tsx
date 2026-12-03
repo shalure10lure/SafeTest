@@ -486,7 +486,7 @@ export default function BandejaCorreccionesIa({
               setSoloPendientesRevision(evento.target.checked);
               setPagina(1);
             }}
-            className="h-4 w-4 rounded border-slate-300 text-blue-700"
+            className="h-4 w-4 rounded border-slate-300 dark:border-slate-800 text-blue-700 dark:text-blue-300"
           />
           Solo pendientes de revisión
         </label>
@@ -498,7 +498,7 @@ export default function BandejaCorreccionesIa({
         </p>
       )}
       {cargando && (
-        <p role="status" className="py-8 text-center text-sm text-slate-500">
+        <p role="status" className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
           Cargando propuestas de corrección IA…
         </p>
       )}
@@ -544,7 +544,7 @@ export default function BandejaCorreccionesIa({
                           checked={seleccion.includes(propuesta.propuesta_id)}
                           onChange={() => alternarSeleccion(propuesta.propuesta_id)}
                           disabled={aceptando}
-                          className="h-4 w-4 rounded border-slate-300 text-blue-700"
+                          className="h-4 w-4 rounded border-slate-300 dark:border-slate-800 text-blue-700 dark:text-blue-300"
                         />
                         Seleccionar
                       </label>
@@ -651,5 +651,7 @@ export default function BandejaCorreccionesIa({
     </section>
   );
 }
+
+
 
 

@@ -169,8 +169,9 @@
   --popover: #1e293b;
   --popover-foreground: #f8fafc;
 
-  --primary: #60a5fa;
-  --primary-foreground: #0f172a;
+  /* Azul sólido (como el del panel del estudiante): sin el celeste pálido. */
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
 
   --secondary: #1e3a8a;
   --secondary-foreground: #dbeafe;
@@ -204,8 +205,8 @@
 
   --sidebar: #0f172a;
   --sidebar-foreground: #cbd5e1;
-  --sidebar-primary: #60a5fa;
-  --sidebar-primary-foreground: #0f172a;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #1e3a8a;
   --sidebar-accent-foreground: #bfdbfe;
   --sidebar-border: #334155;
@@ -234,5 +235,7 @@
     color: var(--foreground);
   }
 }
+
+
 
 

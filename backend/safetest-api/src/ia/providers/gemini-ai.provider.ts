@@ -4,8 +4,10 @@ import { ErrorConfiguracionIa, type IaConfig } from '../../config/ia.config';
 import type {
   ResultadoCorreccionRespuesta,
   ResultadoGeneracionIa,
+  ResultadoSugerenciaTemas,
   SolicitudCorreccionRespuesta,
   SolicitudGeneracionIa,
+  SolicitudSugerenciaTemas,
 } from '../ai.types';
 import { ErrorGeneracionIa } from '../ia.errors';
 import type { AiProvider } from './ai.provider';
@@ -26,6 +28,12 @@ import {
   INSTRUCCION_SISTEMA,
 } from './gemini-prompt';
 import { validarRespuestaGemini } from './gemini-respuesta';
+import {
+  construirEsquemaTemas,
+  construirPromptTemas,
+  INSTRUCCION_SISTEMA_TEMAS,
+  validarRespuestaTemas,
+} from './gemini-temas';
 import { ErrorValidacionCorreccionIa } from '../../correccionia/correccionia.validacion';
 
 interface GeminiAiProviderOptions {
@@ -193,6 +201,60 @@ export class GeminiAiProvider implements AiProvider {
       ...resultado,
       proveedor: PROVEEDOR,
       modelo,
+    };
+  }
+
+  async sugerirTemas(
+    solicitud: SolicitudSugerenciaTemas,
+  ): Promise<ResultadoSugerenciaTemas> {
+    const config = this.options.config;
+    const modelo = config.modelo;
+
+    if (!modelo) {
+      throw new ErrorConfiguracionIa([
+        'GEMINI_MODEL es obligatorio para usar el proveedor "gemini".',
+      ]);
+    }
+
+    const peticion: PeticionGemini = {
+      modelo,
+      contenido: construirPromptTemas(solicitud, config.maxCaracteresTotales),
+      instruccionSistema: INSTRUCCION_SISTEMA_TEMAS,
+      esquemaJson: construirEsquemaTemas(solicitud.max_temas),
+      maxOutputTokens: config.maxOutputTokens,
+      timeoutMs: config.timeoutMs,
+      senalAborto: AbortSignal.timeout(config.timeoutMs),
+    };
+
+    let respuesta: RespuestaGemini;
+    try {
+      respuesta = await this.options.cliente.generarContenido(peticion);
+    } catch (error) {
+      throw this.mapearError(error, false);
+    }
+
+    if (
+      respuesta.bloqueo !== null ||
+      esFinalizacionBloqueada(respuesta.motivoFinalizacion)
+    ) {
+      throw new ErrorGeneracionIa(
+        'contenido_bloqueado',
+        'Gemini bloqueó el análisis del material por sus filtros de seguridad.',
+      );
+    }
+
+    if (!respuesta.texto) {
+      throw new ErrorGeneracionIa(
+        'respuesta_invalida',
+        'Gemini no devolvió temas para el material.',
+      );
+    }
+
+    return {
+      temas: validarRespuestaTemas(respuesta.texto, solicitud.max_temas),
+      proveedor: PROVEEDOR,
+      modelo,
+      tokens: respuesta.tokens,
     };
   }
 
@@ -393,5 +455,7 @@ function describirError(error: unknown): string {
       .trim() || 'error desconocido'
   );
 }
+
+
 
 

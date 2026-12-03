@@ -1,5 +1,6 @@
 'use client';
 
+import BotonVolver from '@/components/ui/BotonVolver';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -303,7 +304,7 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
           <p className="text-sm text-slate-500 dark:text-slate-400">{datos?.titulo ?? `Evaluación #${examenId}`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/docente/evaluaciones" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">← Mis evaluaciones</Link>
+          <BotonVolver href="/docente/evaluaciones">Mis evaluaciones</BotonVolver>
           <Link
             href={`/docente/evaluaciones/${examenId}/seguridad`}
             className="inline-flex items-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
@@ -482,15 +483,15 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
                     return (
                       <tr key={estudiante.estudiante_id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                         <td className="px-4 py-3"><p className="font-semibold">{estudiante.nombre_completo}</p><p className="text-xs text-slate-400">ID #{estudiante.estudiante_id}</p></td>
-                        <td className="px-4 py-3 text-slate-500">{fecha && !Number.isNaN(fecha.getTime()) ? fecha.toLocaleDateString('es-BO') : '—'}</td>
+                        <td className="px-4 py-3 text-slate-500 dark:text-slate-400">{fecha && !Number.isNaN(fecha.getTime()) ? fecha.toLocaleDateString('es-BO') : '—'}</td>
                         <td className="px-4 py-3"><span className="font-semibold">{estudiante.nota_final === null ? '—' : puntos(Number(estudiante.nota_final))}</span><span className="text-xs text-slate-400">/{total === null ? '—' : puntos(total)}</span>{estudiante.nota_final === null && <p className="text-[11px] text-slate-400">Sin nota definitiva</p>}</td>
-                        <td className="px-4 py-3">{estudiante.pendientes_revision > 0 ? <span className="font-semibold text-amber-600">{estudiante.pendientes_revision}</span> : '0'}</td>
+                        <td className="px-4 py-3">{estudiante.pendientes_revision > 0 ? <span className="font-semibold text-amber-600 dark:text-amber-400">{estudiante.pendientes_revision}</span> : '0'}</td>
                         <td className="px-4 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${badge.clase}`}>{badge.texto}</span></td>
                         <td className="px-4 py-3 text-right"><div className="flex flex-wrap justify-end gap-2"><Link href={`/docente/evaluaciones/${examenId}/calificaciones/${estudiante.estudiante_id}`} className="inline-flex whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:border-blue-300 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">Revisar resultado →</Link>{estudiante.estado !== 'en_curso' && estudiante.pendientes_revision > 0 && !confirmadas && !publicados && (<button type="button" onClick={() => void revisarEstudianteConIa(estudiante.estudiante_id)} disabled={revisandoEstudiante !== null} title="Pide propuestas de corrección a la IA; tú decides si las aceptas" className="inline-flex whitespace-nowrap rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">{revisandoEstudiante === estudiante.estudiante_id ? 'Solicitando…' : '✦ Revisar con IA'}</button>)}</div></td>
                       </tr>
                     );
                   })}
-                  {!visibles.length && <tr><td colSpan={6} className="px-4 py-12 text-center text-sm text-slate-500">No hay estudiantes que coincidan con los filtros.</td></tr>}
+                  {!visibles.length && <tr><td colSpan={6} className="px-4 py-12 text-center text-sm text-slate-500 dark:text-slate-400">No hay estudiantes que coincidan con los filtros.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -535,7 +536,7 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
           </ConfirmDialog>
 
           {publicados && datos.resultados_publicados_en && (
-            <p className="text-sm text-emerald-700">
+            <p className="text-sm text-emerald-700 dark:text-emerald-300">
               Publicados el {new Date(datos.resultados_publicados_en).toLocaleString('es-BO')}.
             </p>
           )}
@@ -545,7 +546,9 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
               : 'Las calificaciones se publican antes que las respuestas correctas. Las soluciones requieren autorización adicional.'}
           </p>
         </>
-      ) : !error ? <p className="text-sm text-slate-500">No fue posible cargar la evaluación.</p> : null}
+      ) : !error ? <p className="text-sm text-slate-500 dark:text-slate-400">No fue posible cargar la evaluación.</p> : null}
     </main>
   );
 }
+
+

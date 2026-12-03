@@ -84,7 +84,7 @@ export default function ResumenConfiguracionIa({
                         ))}
                     </ul>
                 ) : (
-                    <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
+                    <p className="mt-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-800 dark:text-amber-100">
                         Selecciona al menos un documento autorizado con texto
                         extraído para generar preguntas basadas en su
                         contenido.
@@ -94,3 +94,5 @@ export default function ResumenConfiguracionIa({
         </section>
     );
 }
+
+

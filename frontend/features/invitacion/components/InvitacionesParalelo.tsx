@@ -1,14 +1,12 @@
 
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import {
     CheckCircle2,
     Mail,
-    Send,
     AlertCircle,
-    RefreshCw,
 } from "lucide-react";
 
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -22,6 +20,7 @@ import {
     invitacionService,
     type Invitacion,
 } from "../services/invitacion.service";
+import InvitacionMasiva from "./InvitacionMasiva";
 
 interface Props {
     paraleloId: number;
@@ -67,17 +66,15 @@ export default function InvitacionesParalelo({
 }: Props) {
     const { usuario, isInitializing } = useAuth();
 
-    const [correo, setCorreo] = useState("");
     const [invitaciones, setInvitaciones] = useState<Invitacion[]>([]);
     const [conexion, setConexion] =
         useState<EstadoConexionCorreo | null>(null);
 
     const [cargando, setCargando] = useState(true);
-    const [enviando, setEnviando] = useState(false);
     const [conectando, setConectando] = useState(false);
 
     const [error, setError] = useState("");
-    const [mensaje, setMensaje] = useState("");
+    const [aviso, setAviso] = useState("");
 
     const conectado = conexion?.conectado === true;
 
@@ -146,7 +143,7 @@ export default function InvitacionesParalelo({
         const resultado = parametros.get("gmail");
 
         if (resultado === "conectada") {
-            setMensaje("Gmail conectado correctamente.");
+            setAviso("Gmail conectado correctamente.");
         } else if (resultado === "error") {
             setError(
                 "Google no pudo completar la conexión de Gmail.",
@@ -159,7 +156,6 @@ export default function InvitacionesParalelo({
     // CONECTAR GMAIL
     async function conectarGmail() {
         setError("");
-        setMensaje("");
         setConectando(true);
 
         try {
@@ -189,71 +185,26 @@ export default function InvitacionesParalelo({
         }
     }
 
-    // ENVIAR INVITACIÓN
-    async function enviarInvitacion(
-        event: FormEvent<HTMLFormElement>,
-    ) {
-        event.preventDefault();
-
-        if (enviando) return;
-
-        setError("");
-        setMensaje("");
-
-        const correoNormalizado = correo.trim().toLowerCase();
-
-        if (!correoNormalizado) {
-            setError("Ingresa el correo del estudiante.");
-            return;
-        }
-
-        if (correoNormalizado.length > 150) {
-            setError("El correo es demasiado largo.");
-            return;
-        }
-
-        if (!conectado) {
-            setError(
-                "Debes conectar Gmail antes de invitar estudiantes.",
-            );
-            return;
-        }
-
-        setEnviando(true);
-
+    // Vuelve a pedir el historial después de enviar un grupo
+    async function refrescarHistorial() {
         try {
-            const resultado = await invitacionService.crear(
-                paraleloId,
-                {
-                    correo_institucional: correoNormalizado,
-                },
-            );
-
-            setMensaje(resultado.message);
-            setCorreo("");
-
-            try {
-                const lista = await invitacionService.listar(
-                    paraleloId,
-                );
-
-                setInvitaciones(lista);
-            } catch {
-                setError(
-                    "La invitación se envió, pero no se pudo actualizar el historial.",
-                );
-            }
-        } catch (err) {
-            setError(mensajeError(err));
-        } finally {
-            setEnviando(false);
+            setInvitaciones(await invitacionService.listar(paraleloId));
+        } catch {
+            setError("Las invitaciones se enviaron, pero no se pudo actualizar el historial.");
         }
     }
+
+    // Correos que ya tienen una invitación pendiente o aceptada en este paralelo
+    const correosOcupados = new Set(
+        invitaciones
+            .filter((i) => i.estado === "pendiente" || i.estado === "aceptada")
+            .map((i) => i.correo_institucional.trim().toLowerCase()),
+    );
 
     // VALIDACIONES DE ACCESO
     if (isInitializing) {
         return (
-            < div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500" >
+            < div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground" >
                 Verificando sesión...
             </div>
         );
@@ -261,7 +212,7 @@ export default function InvitacionesParalelo({
 
     if (usuario?.tipo !== "docente") {
         return (
-            <p className="text-sm text-red-600" >
+            <p className="text-sm text-red-600 dark:text-red-400" >
                 Solo los docentes pueden gestionar invitaciones.
             </p>
         );
@@ -269,7 +220,7 @@ export default function InvitacionesParalelo({
 
     if (!Number.isInteger(paraleloId) || paraleloId <= 0) {
         return (
-            <p className="text-sm text-red-600" >
+            <p className="text-sm text-red-600 dark:text-red-400" >
                 El paralelo seleccionado no es válido.
             </p>
         );
@@ -277,7 +228,7 @@ export default function InvitacionesParalelo({
 
     if (cargando) {
         return (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500" >
+            <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground" >
                 Cargando invitaciones...
             </div>
         );
@@ -287,37 +238,37 @@ export default function InvitacionesParalelo({
         <div className="space-y-6" >
             {/* ENCABEZADO */}
             < div >
-                <h2 className="text-xl font-bold text-slate-900" >
+                <h2 className="text-xl font-bold text-foreground" >
                     Invitaciones
                 </h2>
 
-                < p className="mt-1 text-sm text-slate-500" >
+                < p className="mt-1 text-sm text-muted-foreground" >
                     Invita estudiantes a este paralelo utilizando
                     su correo electrónico.
                 </p>
             </div>
 
             {/* ESTADO DE GMAIL */}
-            <section className="rounded-xl border border-slate-200 bg-white p-5" >
+            <section className="rounded-xl border border-border bg-card p-5" >
                 <div className="flex flex-wrap items-center justify-between gap-4" >
                     <div className="flex items-center gap-3" >
-                        <div className="rounded-lg bg-blue-50 p-3 text-blue-600" >
+                        <div className="rounded-lg bg-secondary p-3 text-primary" >
                             <Mail size={20} />
                         </div>
 
                         < div >
-                            <p className="font-semibold text-slate-900" >
+                            <p className="font-semibold text-foreground" >
                                 Correo de invitaciones
                             </p>
 
                             {
                                 conectado ? (
-                                    <p className="mt-1 flex items-center gap-2 text-sm text-green-700" >
+                                    <p className="mt-1 flex items-center gap-2 text-sm text-success" >
                                         <CheckCircle2 size={16} />
                                         Gmail conectado: {conexion?.correo}
                                     </p>
                                 ) : (
-                                    <p className="mt-1 text-sm text-amber-700" >
+                                    <p className="mt-1 text-sm text-warning" >
                                         Necesitas conectar Gmail para enviar.
                                     </p>
                                 )
@@ -331,7 +282,7 @@ export default function InvitacionesParalelo({
                                 type="button"
                                 onClick={conectarGmail}
                                 disabled={conectando}
-                                className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+                                className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
                             >
                                 {
                                     conectando
@@ -344,110 +295,34 @@ export default function InvitacionesParalelo({
                 </div>
             </section>
 
-            {/* FORMULARIO DE INVITACIÓN */}
-            <section className="rounded-xl border border-slate-200 bg-white p-6" >
-                <h3 className="text-lg font-semibold text-slate-900" >
-                    Invitar estudiante
-                </h3>
-
-                < p className="mt-1 text-sm text-slate-500" >
-                    El estudiante recibirá un correo con un enlace
-                    de invitación al paralelo.
+            {aviso && (
+                <p role="status" className="rounded-lg border border-success/30 bg-success-background p-3 text-sm text-success">
+                    {aviso}
                 </p>
+            )}
+            {error && (
+                <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+                    <AlertCircle size={18} className="shrink-0" />
+                    {error}
+                </p>
+            )}
 
-                < form
-                    onSubmit={enviarInvitacion}
-                    className="mt-5 space-y-4"
-                >
-                    <div>
-                        <label
-                            htmlFor="correoInvitacion"
-                            className="mb-2 block text-sm font-medium text-slate-700"
-                        >
-                            Correo electrónico del estudiante
-                        </label>
-
-                        < input
-                            id="correoInvitacion"
-                            type="email"
-                            required
-                            maxLength={150}
-                            autoComplete="email"
-                            placeholder="estudiante@universidad.edu"
-                            value={correo}
-                            onChange={(event) =>
-                                setCorreo(event.target.value)
-                            }
-                            className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                        />
-                    </div>
-
-                    {/* MENSAJE DE ERROR */}
-                    {
-                        error && (
-                            <div
-                                role="alert"
-                                className="flex items-start gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-                            >
-                                <AlertCircle
-                                    size={18}
-                                    className="shrink-0"
-                                />
-                                <span>{error} </span>
-                            </div>
-                        )
-                    }
-
-                    {/* MENSAJE DE ÉXITO */}
-                    {
-                        mensaje && (
-                            <div
-                                role="status"
-                                className="flex items-start gap-2 rounded-lg bg-green-50 p-3 text-sm text-green-700"
-                            >
-                                <CheckCircle2
-                                    size={18}
-                                    className="shrink-0"
-                                />
-                                <span>{mensaje} </span>
-                            </div>
-                        )
-                    }
-
-                    <div className="flex justify-end" >
-                        <button
-                            type="submit"
-                            disabled={!conectado || enviando}
-                            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            {
-                                enviando ? (
-                                    <RefreshCw
-                                        size={18}
-                                        className="animate-spin"
-                                    />
-                                ) : (
-                                    <Send size={18} />
-                                )}
-
-                            {
-                                enviando
-                                    ? "Enviando invitación..."
-                                    : "Enviar invitación"
-                            }
-                        </button>
-                    </div>
-                </form>
-            </section>
+            {/* INVITACIÓN EN GRUPO */}
+            <InvitacionMasiva
+                paraleloId={paraleloId}
+                conectado={conectado}
+                correosOcupados={correosOcupados}
+                onTerminado={() => void refrescarHistorial()}
+            />
 
             {/* HISTORIAL DE INVITACIONES */}
-            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white" >
-                <div className="border-b border-slate-200 px-6 py-4" >
-                    <h3 className="font-semibold text-slate-900" >
+            <section className="overflow-hidden rounded-xl border border-border bg-card" >
+                <div className="border-b border-border px-6 py-4" >
+                    <h3 className="font-semibold text-foreground" >
                         Invitaciones enviadas
                     </h3>
 
-                    < p className="mt-1 text-sm text-slate-500" >
+                    < p className="mt-1 text-sm text-muted-foreground" >
                         {invitaciones.length} invitación(es)
                         registrada(s) en este paralelo.
                     </p>
@@ -461,18 +336,18 @@ export default function InvitacionesParalelo({
                                 className="mx-auto text-slate-400"
                             />
 
-                            <p className="mt-3 font-medium text-slate-700" >
+                            <p className="mt-3 font-medium text-foreground" >
                                 Aún no hay invitaciones
                             </p>
 
-                            < p className="mt-1 text-sm text-slate-500" >
+                            < p className="mt-1 text-sm text-muted-foreground" >
                                 Envía la primera invitación para comenzar.
                             </p>
                         </div>
                     ) : (
                         <div className="overflow-x-auto" >
                             <table className="min-w-full text-left text-sm" >
-                                <thead className="bg-slate-50 text-slate-600" >
+                                <thead className="bg-muted text-muted-foreground" >
                                     <tr>
                                         <th className="px-6 py-3 font-semibold" >
                                             Estudiante
@@ -488,21 +363,21 @@ export default function InvitacionesParalelo({
                                     </tr>
                                 </thead>
 
-                                < tbody className="divide-y divide-slate-100" >
+                                < tbody className="divide-y divide-border" >
                                     {
                                         invitaciones.map((invitacion) => (
                                             <tr key={invitacion.invitacion_id} >
-                                                <td className="px-6 py-4 text-slate-900" >
+                                                <td className="px-6 py-4 text-foreground" >
                                                     {invitacion.correo_institucional}
                                                 </td>
 
                                                 < td className="px-6 py-4" >
                                                     <span
                                                         className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${invitacion.estado === "pendiente"
-                                                            ? "bg-amber-50 text-amber-700"
+                                                            ? "bg-warning-background text-warning"
                                                             : invitacion.estado === "aceptada"
-                                                                ? "bg-green-50 text-green-700"
-                                                                : "bg-red-50 text-red-700"
+                                                                ? "bg-success-background text-success"
+                                                                : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
                                                             }`}
                                                     >
                                                         {
@@ -515,7 +390,7 @@ export default function InvitacionesParalelo({
                                                     </span>
                                                 </td>
 
-                                                < td className="px-6 py-4 text-slate-500" >
+                                                < td className="px-6 py-4 text-muted-foreground" >
                                                     {mostrarFecha(invitacion.fecha_envio)}
                                                 </td>
                                             </tr>
@@ -529,3 +404,5 @@ export default function InvitacionesParalelo({
         </div>
     );
 }
+
+

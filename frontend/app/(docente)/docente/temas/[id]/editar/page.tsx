@@ -1,6 +1,6 @@
-
 'use client';
 
+import BotonVolver from '@/components/ui/BotonVolver';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -9,11 +9,6 @@ import { temasService } from '@/features/temas/services/temas.service';
 import { materiasService } from '@/features/materias/services/materias.service';
 import type { Tema } from '@/features/temas/types';
 import type { Materia } from '@/features/materias/types';
-import {
-    FORM_INPUT,
-    FORM_PRIMARY,
-    FORM_SECONDARY,
-} from '@/components/ui/form-styles';
 
 export default function EditarTemaPage() {
     const params = useParams<{ id: string }>();
@@ -108,12 +103,7 @@ export default function EditarTemaPage() {
     return (
         <main className="mx-auto w-full min-w-0 max-w-3xl space-y-5 p-3 sm:p-6">
             <header>
-                <Link
-                    href="/docente/temas"
-                    className="text-sm font-medium text-primary hover:underline"
-                >
-                    ← Volver a temas
-                </Link>
+                <BotonVolver href="/docente/temas">Volver a temas</BotonVolver>
 
                 <h1 className="mt-3 text-2xl font-bold text-foreground">
                     Editar tema
@@ -127,7 +117,7 @@ export default function EditarTemaPage() {
             {tema && (
                 <form
                     onSubmit={handleSubmit}
-                    className="space-y-5 rounded-xl border border-gray-200 bg-white p-6"
+                    className="space-y-5 rounded-xl border border-gray-200 bg-card p-6"
                 >
                     <div>
                         <label
@@ -161,7 +151,7 @@ export default function EditarTemaPage() {
                             value={materiaId}
                             onChange={(event) => setMateriaId(event.target.value)}
                             required
-                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                            className="w-full rounded-lg border border-gray-300 bg-card px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                         >
                             <option value="">Selecciona una materia</option>
 
@@ -180,7 +170,7 @@ export default function EditarTemaPage() {
                     {error && (
                         <p
                             role="alert"
-                            className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                            className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300"
                         >
                             {error}
                         </p>
@@ -208,7 +198,7 @@ export default function EditarTemaPage() {
             {!tema && error && (
                 <p
                     role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                    className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300"
                 >
                     {error}
                 </p>
@@ -216,3 +206,5 @@ export default function EditarTemaPage() {
         </main>
     );
 }
+
+

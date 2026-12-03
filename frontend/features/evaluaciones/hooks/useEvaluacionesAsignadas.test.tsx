@@ -192,8 +192,12 @@ describe('useEvaluacionesAsignadas', () => {
 
         const { result } = renderHook(() => useEvaluacionesAsignadas());
 
+        // `cargandoEstados` empieza en false antes de la primera carga, así que se
+        // espera directamente el dato combinado (evita una condición de carrera).
+        await waitFor(() =>
+            expect(result.current.rendiciones[12]?.estado).toBe('enviada'),
+        );
         await waitFor(() => expect(result.current.cargandoEstados).toBe(false));
-        expect(result.current.rendiciones[12].estado).toBe('enviada');
         expect(result.current.datosIncompletos).toBe(false);
     });
 
@@ -208,3 +212,5 @@ describe('useEvaluacionesAsignadas', () => {
         expect(result.current.error).toBe('');
     });
 });
+
+

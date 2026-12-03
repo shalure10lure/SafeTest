@@ -162,10 +162,10 @@ function FormularioAsignacion({ datos }: { datos: AsignacionDisponible }) {
     return (
         <section className="max-w-2xl space-y-5">
             <header>
-                <h2 className="text-base font-semibold text-slate-900">Asignación</h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Asignación</h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     Solo aparecen tus paralelos de{' '}
-                    <strong className="font-semibold text-slate-900">
+                    <strong className="font-semibold text-slate-900 dark:text-slate-100">
                         {materiaNombre} · {gestion}
                     </strong>{' '}
                     y sus estudiantes activos.
@@ -173,11 +173,11 @@ function FormularioAsignacion({ datos }: { datos: AsignacionDisponible }) {
             </header>
 
             {datos.paralelos.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
+                <p className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 bg-card p-6 text-sm text-slate-600 dark:text-slate-400">
                     No tienes paralelos de {materiaNombre} en {gestion}. Crea uno en{' '}
                     <Link
                         href={ROUTES.docente.paralelos}
-                        className="font-medium text-blue-700 underline"
+                        className="font-medium text-blue-700 dark:text-blue-300 underline"
                     >
                         Mis paralelos
                     </Link>{' '}
@@ -210,8 +210,8 @@ function FormularioAsignacion({ datos }: { datos: AsignacionDisponible }) {
                         />
                     )}
 
-                    <p className="text-sm text-slate-600" aria-live="polite">
-                        <strong className="text-slate-900 tabular-nums">
+                    <p className="text-sm text-slate-600 dark:text-slate-400" aria-live="polite">
+                        <strong className="text-slate-900 dark:text-slate-100 tabular-nums">
                             {totalAsignados}
                         </strong>{' '}
                         {totalAsignados === 1
@@ -220,7 +220,7 @@ function FormularioAsignacion({ datos }: { datos: AsignacionDisponible }) {
                     </p>
 
                     {intento && mensajeFaltante && (
-                        <p className="text-sm text-red-600" role="alert">
+                        <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                             {mensajeFaltante}
                         </p>
                     )}
@@ -228,7 +228,7 @@ function FormularioAsignacion({ datos }: { datos: AsignacionDisponible }) {
             )}
 
             {errorGuardar && (
-                <p className="text-sm text-red-600" role="alert">
+                <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                     {errorGuardar}
                 </p>
             )}
@@ -282,7 +282,7 @@ export default function AsignacionEvaluacion({ examenId }: { examenId: number })
 
     if (cargando) {
         return (
-            <p className="text-sm text-slate-500" aria-live="polite">
+            <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
                 Cargando paralelos...
             </p>
         );
@@ -290,7 +290,7 @@ export default function AsignacionEvaluacion({ examenId }: { examenId: number })
 
     if (error || !datos) {
         return (
-            <p className="text-sm text-red-600" role="alert">
+            <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                 {error || 'No se pudo cargar la asignación de la evaluación.'}
             </p>
         );
@@ -298,7 +298,7 @@ export default function AsignacionEvaluacion({ examenId }: { examenId: number })
 
     if (datos.estado !== 'borrador') {
         return (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
                 Solo puedes cambiar la asignación de una evaluación en borrador.
             </p>
         );
@@ -306,3 +306,4 @@ export default function AsignacionEvaluacion({ examenId }: { examenId: number })
 
     return <FormularioAsignacion datos={datos} />;
 }
+

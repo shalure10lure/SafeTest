@@ -108,7 +108,7 @@ export default function PasoParalelos({ materias, paralelos, onCambiar }: PasoPa
                     Crear en todas las materias
                 </button>
                 <p className="basis-full text-xs text-muted-foreground sm:basis-auto">
-                    Genera «Paralelo A», «Paralelo B»… en cada materia. Luego puedes ajustar
+                    Genera «Paralelo 1», «Paralelo 2»… en cada materia. Luego puedes ajustar
                     cada una.
                 </p>
             </div>
@@ -163,7 +163,7 @@ export default function PasoParalelos({ materias, paralelos, onCambiar }: PasoPa
                             <div className="mt-3 flex flex-wrap gap-2">
                                 <input
                                     aria-label={`Nuevo paralelo de ${materia.nombre}`}
-                                    placeholder="Ej. Paralelo C"
+                                    placeholder="Ej. Paralelo 3"
                                     value={borradores[materia.clave] ?? ''}
                                     onChange={(e) =>
                                         setBorradores((prev) => ({
@@ -199,9 +199,9 @@ export default function PasoParalelos({ materias, paralelos, onCambiar }: PasoPa
                                         })
                                     }
                                     className={BOTON_SECUNDARIO}
-                                    title="Agrega el siguiente nombre libre: Paralelo A, B, C…"
+                                    title="Agrega el siguiente número libre: Paralelo 1, 2, 3…"
                                 >
-                                    + Siguiente letra
+                                    + Siguiente número
                                 </button>
                             </div>
                         </li>
@@ -211,3 +211,5 @@ export default function PasoParalelos({ materias, paralelos, onCambiar }: PasoPa
         </div>
     );
 }
+
+

@@ -117,7 +117,7 @@ export default function EstadoGeneracionPanel({
         return (
             <section
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700"
+                className="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-5 text-sm text-red-700 dark:text-red-300"
             >
                 <div className="flex items-start gap-3">
                     <AlertTriangle
@@ -147,9 +147,9 @@ export default function EstadoGeneracionPanel({
             className={cn(
                 'rounded-xl border p-3 shadow-sm sm:p-6',
                 estado === 'completada'
-                    ? 'border-emerald-200 bg-emerald-50/40'
+                    ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/40'
                     : estado === 'error'
-                      ? 'border-red-200 bg-red-50/40'
+                      ? 'border-red-200 dark:border-red-800 bg-red-50/40'
                       : 'border-border bg-card',
             )}
         >
@@ -239,7 +239,7 @@ export default function EstadoGeneracionPanel({
             )}
 
             {limiteAlcanzado && (
-                <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                <p className="mt-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-800 dark:text-amber-100">
                     La consulta automática se detuvo después de varios minutos.
                     Puedes actualizar el estado manualmente.
                 </p>
@@ -248,7 +248,7 @@ export default function EstadoGeneracionPanel({
             {errorSeguimiento && (
                 <p
                     role="alert"
-                    className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                    className="mt-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-700 dark:text-red-300"
                 >
                     {errorSeguimiento}
                 </p>
@@ -299,3 +299,5 @@ export default function EstadoGeneracionPanel({
         </section>
     );
 }
+
+

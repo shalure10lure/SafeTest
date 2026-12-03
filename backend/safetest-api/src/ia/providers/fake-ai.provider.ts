@@ -4,9 +4,12 @@ import type {
   PreguntaIa,
   ResultadoCorreccionRespuesta,
   ResultadoGeneracionIa,
+  ResultadoSugerenciaTemas,
   SolicitudCorreccionRespuesta,
   SolicitudGeneracionIa,
+  SolicitudSugerenciaTemas,
 } from '../ai.types';
+import { limpiarTemas } from './gemini-temas';
 import type { AiProvider } from './ai.provider';
 
 interface FakeAiProviderOptions {
@@ -111,6 +114,40 @@ export class FakeAiProvider implements AiProvider {
         salida: 120 * cantidad,
         total: 370 * cantidad,
       },
+    };
+  }
+
+  /**
+   * Sugerencia determinista de temas para desarrollo y pruebas: toma los
+   * renglones cortos del texto (títulos y subtítulos) y, si no hay, las
+   * palabras más frecuentes. Es siempre igual para el mismo texto.
+   */
+  async sugerirTemas(
+    solicitud: SolicitudSugerenciaTemas,
+  ): Promise<ResultadoSugerenciaTemas> {
+    const renglones = solicitud.texto
+      .split(/\r?\n/)
+      .map((renglon) => renglon.trim())
+      .filter((renglon) => renglon.length >= 3 && renglon.length <= 60);
+
+    let candidatos: string[] = renglones.filter((renglon) => !/[.!?]$/.test(renglon));
+
+    if (candidatos.length === 0) {
+      const frecuencias = new Map<string, number>();
+      for (const palabra of solicitud.texto.match(/\p{L}{5,}/gu) ?? []) {
+        const clave = palabra.toLowerCase();
+        frecuencias.set(clave, (frecuencias.get(clave) ?? 0) + 1);
+      }
+      candidatos = [...frecuencias.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .map(([palabra]) => palabra.charAt(0).toUpperCase() + palabra.slice(1));
+    }
+
+    return {
+      temas: limpiarTemas(candidatos, solicitud.max_temas),
+      proveedor: 'fake',
+      modelo: this.options.modelo ?? 'fake',
+      tokens: { entrada: solicitud.texto.length, salida: 40, total: solicitud.texto.length + 40 },
     };
   }
 
@@ -435,3 +472,5 @@ function normalizarTexto(texto: string): string {
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 }
+
+

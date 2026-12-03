@@ -53,6 +53,10 @@ export function ResumenDocenteProvider({
 
     useEffect(() => {
         void recargar();
+        // Se actualiza cada 2 minutos para que la campana muestre lo nuevo.
+        const temporizador = setInterval(() => void recargar(), 120_000);
+
+        return () => clearInterval(temporizador);
     }, [recargar]);
 
     return (
@@ -75,3 +79,5 @@ export function useResumenDocente() {
 
     return contexto;
 }
+
+

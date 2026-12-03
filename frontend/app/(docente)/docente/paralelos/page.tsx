@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -18,17 +17,8 @@ export default function ParalelosPage() {
     <main className="mx-auto w-full min-w-0 max-w-7xl space-y-5 p-3 sm:p-6">
 
       {/* Encabezado responsive */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-            Mis paralelos
-          </h1>
-
-          <p className="mt-1 text-sm text-muted-foreground">
-            Administra los grupos asociados a tus materias y periodos.
-          </p>
-        </div>
+      {/* El título ya aparece en la barra superior: aquí solo queda la acción. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
 
         <Link
           href="/docente/paralelos/nuevo"
@@ -50,3 +40,5 @@ export default function ParalelosPage() {
     </main>
   );
 }
+
+

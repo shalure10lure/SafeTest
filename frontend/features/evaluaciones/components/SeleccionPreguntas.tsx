@@ -265,10 +265,10 @@ function FormularioSeleccion({
     >
       <div className="min-w-0 space-y-5">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             Seleccionar preguntas
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Elige cómo se conformará la evaluación a partir de tu banco.
           </p>
         </div>
@@ -277,7 +277,7 @@ function FormularioSeleccion({
 
         {modo === "manual" ? (
           <>
-            <div className="flex gap-2.5 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800">
+            <div className="flex gap-2.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-3 text-xs text-blue-800 dark:text-blue-100">
               <Copy className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
               <p>
                 <strong>Reutilización:</strong> las preguntas se agregan como
@@ -294,14 +294,14 @@ function FormularioSeleccion({
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar en el banco..."
                 aria-label="Buscar en el banco"
-                className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-card px-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600"
               />
 
               <select
                 value={temaId ?? ""}
                 onChange={(e) => setTemaId(Number(e.target.value) || null)}
                 aria-label="Filtrar por tema"
-                className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 sm:w-48"
+                className="h-10 rounded-lg border border-slate-200 dark:border-slate-800 bg-card px-3 text-sm text-slate-900 dark:text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 sm:w-48"
               >
                 <option value="">Todos los temas</option>
                 {banco?.temas.map((tema) => (
@@ -312,19 +312,19 @@ function FormularioSeleccion({
               </select>
             </div>
 
-            <p className="text-xs text-slate-500" aria-live="polite">
+            <p className="text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
               {visibles.length} de {banco?.preguntas.length ?? 0} preguntas en
               tu banco
             </p>
 
             {cargando ? (
-              <p className="text-sm text-slate-500">Cargando preguntas...</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Cargando preguntas...</p>
             ) : error ? (
-              <p className="text-sm text-red-600" role="alert">
+              <p className="text-sm text-red-600 dark:text-red-400" role="alert">
                 {error}
               </p>
             ) : visibles.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+              <p className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 bg-card p-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 {banco && banco.preguntas.length === 0
                   ? "No tienes preguntas en esta materia todavía."
                   : "Ninguna pregunta coincide con la búsqueda."}
@@ -359,7 +359,7 @@ function FormularioSeleccion({
         )}
 
         {errorGuardar && (
-          <p className="text-sm text-red-600" role="alert">
+          <p className="text-sm text-red-600 dark:text-red-400" role="alert">
             {errorGuardar}
           </p>
         )}
@@ -403,7 +403,7 @@ export default function SeleccionPreguntas({ examenId }: { examenId: number }) {
 
   if (cargando) {
     return (
-      <p className="text-sm text-slate-500" aria-live="polite">
+      <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
         Cargando evaluación...
       </p>
     );
@@ -411,7 +411,7 @@ export default function SeleccionPreguntas({ examenId }: { examenId: number }) {
 
   if (error || !evaluacion) {
     return (
-      <p className="text-sm text-red-600" role="alert">
+      <p className="text-sm text-red-600 dark:text-red-400" role="alert">
         {error || "No se pudo cargar la evaluación."}
       </p>
     );
@@ -419,11 +419,11 @@ export default function SeleccionPreguntas({ examenId }: { examenId: number }) {
 
   if (evaluacion.estado !== "borrador") {
     return (
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-slate-600 dark:text-slate-400">
         Solo puedes cambiar las preguntas de una evaluación en borrador.{" "}
         <Link
           href={ROUTES.docente.evaluaciones}
-          className="font-medium text-blue-700 underline"
+          className="font-medium text-blue-700 dark:text-blue-300 underline"
         >
           Volver a Mis evaluaciones
         </Link>
@@ -433,3 +433,5 @@ export default function SeleccionPreguntas({ examenId }: { examenId: number }) {
 
   return <FormularioSeleccion evaluacion={evaluacion} />;
 }
+
+

@@ -49,19 +49,21 @@ export default function TarjetasResumen({
                 etiqueta="Nota máxima"
                 valor={formatoNumero(resumen.nota_maxima)}
                 sufijo={hayNotas ? '/100' : undefined}
-                color="text-emerald-600"
+                color="text-emerald-600 dark:text-emerald-400"
             />
             <Tarjeta
                 etiqueta="Nota mínima"
                 valor={formatoNumero(resumen.nota_minima)}
                 sufijo={hayNotas ? '/100' : undefined}
-                color="text-red-600"
+                color="text-red-600 dark:text-red-400"
             />
             <Tarjeta
                 etiqueta="Cantidad de estudiantes"
                 valor={String(resumen.total_estudiantes)}
-                color="text-blue-600"
+                color="text-blue-600 dark:text-blue-400"
             />
         </div>
     );
 }
+
+
