@@ -1,7 +1,7 @@
 'use client';
 
+import BotonVolver from '@/components/ui/BotonVolver';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Pencil } from 'lucide-react';
 
@@ -57,7 +57,7 @@ export default function EditarPreguntaPage() {
 
     if (cargando) {
         return (
-            <main className="mx-auto w-full min-w-0 max-w-5xl p-3 sm:p-6">
+            <main className="mx-auto w-full min-w-0 max-w-[1400px] p-3 sm:p-6">
                 <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
                     Cargando pregunta...
                 </p>
@@ -67,7 +67,7 @@ export default function EditarPreguntaPage() {
 
     if (!pregunta) {
         return (
-            <main className="mx-auto w-full min-w-0 max-w-5xl space-y-4 p-3 sm:p-6">
+            <main className="mx-auto w-full min-w-0 max-w-[1400px] space-y-4 p-3 sm:p-6">
                 <p
                     role="alert"
                     className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300"
@@ -75,18 +75,13 @@ export default function EditarPreguntaPage() {
                     {error || 'No se encontró la pregunta.'}
                 </p>
 
-                <Link
-                    href={ROUTES.docente.preguntas}
-                    className="text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                    ← Volver al banco de preguntas
-                </Link>
+                <BotonVolver href={ROUTES.docente.preguntas}>Volver al banco de preguntas</BotonVolver>
             </main>
         );
     }
 
     return (
-        <main className="mx-auto w-full min-w-0 max-w-5xl space-y-5 p-3 sm:p-6">
+        <main className="mx-auto w-full min-w-0 max-w-[1400px] space-y-5 p-3 sm:p-6">
             <Card className="flex items-start gap-4 p-5">
                 <span
                     className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"

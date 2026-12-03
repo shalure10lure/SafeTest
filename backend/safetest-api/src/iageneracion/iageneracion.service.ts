@@ -1,3 +1,7 @@
+import { randomUUID } from 'crypto';
+
+import { leerRecursosIa } from '../ia/recursos-ia';
+import { PreguntaRecurso } from '../preguntarecurso/entity/preguntarecurso.entity';
 import {
   BadRequestException,
   ConflictException,
@@ -162,7 +166,37 @@ export class IaGeneracionService implements AlmacenGeneraciones {
       order: { fecha: 'DESC', generacion_id: 'DESC' },
     });
 
+    // Cuántas propuestas siguen pendientes de revisar en cada generación.
+    const conteos = new Map<number, { pendientes: number; aceptadas: number }>();
+    if (generaciones.length > 0) {
+      const filas = await this.propuestaRepository
+        .createQueryBuilder('p')
+        .select('p.generacion_id', 'generacion_id')
+        .addSelect('p.estado', 'estado')
+        .addSelect('COUNT(*)', 'total')
+        .where('p.generacion_id IN (:...ids)', {
+          ids: generaciones.map((g) => g.generacion_id),
+        })
+        .groupBy('p.generacion_id')
+        .addGroupBy('p.estado')
+        .getRawMany<{ generacion_id: number; estado: string; total: string }>();
+
+      for (const fila of filas) {
+        const actual = conteos.get(Number(fila.generacion_id)) ?? {
+          pendientes: 0,
+          aceptadas: 0,
+        };
+        if (fila.estado === 'pendiente') actual.pendientes += Number(fila.total);
+        if (fila.estado === 'aceptada') actual.aceptadas += Number(fila.total);
+        conteos.set(Number(fila.generacion_id), actual);
+      }
+    }
+
     return generaciones.map((generacion) => ({
+      propuestas_pendientes:
+        conteos.get(generacion.generacion_id)?.pendientes ?? 0,
+      propuestas_aceptadas:
+        conteos.get(generacion.generacion_id)?.aceptadas ?? 0,
       generacion_id: generacion.generacion_id,
       estado: generacion.estado,
       tipo_respuesta: generacion.tipo_respuesta,
@@ -269,6 +303,14 @@ export class IaGeneracionService implements AlmacenGeneraciones {
     }
 
     const contenido = this.construirContenidoPropuesta(tipo, dto);
+
+    // La edición no toca fórmulas ni tablas: se conservan las que propuso la IA.
+    const recursosPrevios = leerRecursosIa(
+      (propuesta.contenido as { recursos?: unknown } | null)?.recursos,
+    );
+    if (recursosPrevios.length > 0) {
+      contenido.recursos = recursosPrevios;
+    }
 
     const resultado = await this.propuestaRepository.update(
       {
@@ -387,6 +429,26 @@ export class IaGeneracionService implements AlmacenGeneraciones {
         docenteId,
         'ia',
       );
+      // Fórmulas y tablas propuestas: se guardan como recursos de la pregunta.
+      const recursos = leerRecursosIa(
+        (propuesta.contenido as { recursos?: unknown } | null)?.recursos,
+      );
+      for (const recurso of recursos) {
+        await manager.save(
+          manager.create(PreguntaRecurso, {
+            pregunta_id: preguntaCreada.pregunta_id,
+            recurso: randomUUID(),
+            tipo: recurso.tipo,
+            contenido:
+              recurso.tipo === 'formula'
+                ? recurso.contenido
+                : JSON.stringify(recurso.contenido),
+            mime_type: null,
+            nombre_original: null,
+          }),
+        );
+      }
+
       const actualizacion = await manager.update(
         IaPropuestaPregunta,
         {
@@ -1018,3 +1080,5 @@ function describirMateriales(materiales: MaterialAcademico[]): string {
     .map((material) => `"${material.titulo}" (${material.material_id})`)
     .join(', ');
 }
+
+

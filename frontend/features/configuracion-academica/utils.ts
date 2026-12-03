@@ -91,24 +91,61 @@ export function parsearListaMaterias(
 /* Paralelos                                                           */
 /* ------------------------------------------------------------------ */
 
-const LETRAS = 'ABCDEFGHIJKLMNOPQRST';
-
 /**
- * Genera los siguientes nombres de paralelo que todavía no existen:
- * generarNombresParalelos(2, ['Paralelo A']) -> ['Paralelo B', 'Paralelo C']
+ * Genera los siguientes nombres de paralelo que todavía no existen, numerados:
+ * generarNombresParalelos(2, ['Paralelo 1']) -> ['Paralelo 2', 'Paralelo 3']
+ * Los paralelos antiguos con letra («Paralelo A») no ocupan números.
  */
 export function generarNombresParalelos(cantidad: number, existentes: string[]): string[] {
     const ocupados = new Set(existentes.map((nombre) => nombre.trim().toLowerCase()));
     const nuevos: string[] = [];
 
-    for (const letra of LETRAS) {
-        if (nuevos.length >= cantidad) break;
-
-        const nombre = `Paralelo ${letra}`;
+    for (let numero = 1; nuevos.length < cantidad && numero <= 99; numero += 1) {
+        const nombre = `Paralelo ${numero}`;
         if (!ocupados.has(nombre.toLowerCase())) nuevos.push(nombre);
     }
 
     return nuevos;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tipos de periodo (la fecha de fin se calcula sola)                  */
+/* ------------------------------------------------------------------ */
+
+export type TipoPeriodo = 'semestre' | 'trimestre' | 'anual' | 'vacacional' | 'personalizado';
+
+export const TIPOS_PERIODO: { valor: TipoPeriodo; etiqueta: string; detalle: string; meses: number }[] = [
+    { valor: 'semestre', etiqueta: 'Semestre', detalle: '6 meses', meses: 6 },
+    { valor: 'trimestre', etiqueta: 'Trimestre', detalle: '3 meses', meses: 3 },
+    { valor: 'anual', etiqueta: 'Anual', detalle: '12 meses', meses: 12 },
+    { valor: 'vacacional', etiqueta: 'Vacacional', detalle: '1 mes', meses: 1 },
+    { valor: 'personalizado', etiqueta: 'Otro', detalle: 'tú eliges el fin', meses: 0 },
+];
+
+/**
+ * Fecha de fin de un periodo: «inicio + N meses − 1 día».
+ * 2027-01-01 + 6 meses -> 2027-06-30. Devuelve '' si la fecha no es válida.
+ */
+export function calcularFechaFin(fechaInicio: string, tipo: TipoPeriodo): string {
+    const meses = TIPOS_PERIODO.find((t) => t.valor === tipo)?.meses ?? 0;
+    const coincide = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaInicio);
+    if (!meses || !coincide) return '';
+
+    const [, anio, mes, dia] = coincide;
+    const inicio = Date.UTC(Number(anio), Number(mes) - 1, Number(dia));
+    if (Number.isNaN(inicio)) return '';
+
+    const fin = new Date(inicio);
+    // Se fija el día 1 antes de sumar meses para que 31/08 + 6 meses no salte de mes.
+    fin.setUTCDate(1);
+    fin.setUTCMonth(fin.getUTCMonth() + meses);
+    const ultimoDia = new Date(
+        Date.UTC(fin.getUTCFullYear(), fin.getUTCMonth() + 1, 0),
+    ).getUTCDate();
+    fin.setUTCDate(Math.min(Number(dia), ultimoDia));
+    fin.setUTCDate(fin.getUTCDate() - 1);
+
+    return fin.toISOString().slice(0, 10);
 }
 
 /** pluralizar(2, 'paralelo', 'paralelos') -> "2 paralelos" */
@@ -128,17 +165,17 @@ export const claveNueva = (clave: string) => `n-${clave}`;
 export function validarPeriodo(datos: DatosPeriodo): Record<string, string> {
     const errores: Record<string, string> = {};
 
-    if (!datos.gestion.trim()) errores.gestion = 'La gestión es obligatoria';
+    if (!datos.gestion.trim()) errores.gestion = 'Escribe el nombre de la gestión, por ejemplo 2027-I.';
 
     const pruebas = Number(datos.nroPruebas);
     if (!Number.isInteger(pruebas) || pruebas < 1) {
-        errores.nroPruebas = 'Debe ser un entero mayor o igual a 1';
+        errores.nroPruebas = 'Indica cuántas pruebas habrá (mínimo 1).';
     }
 
-    if (!datos.fechaInicio) errores.fechaInicio = 'La fecha de inicio es obligatoria';
-    if (!datos.fechaFin) errores.fechaFin = 'La fecha de fin es obligatoria';
+    if (!datos.fechaInicio) errores.fechaInicio = 'Elige la fecha en que empieza el periodo.';
+    if (!datos.fechaFin) errores.fechaFin = 'Elige la fecha en que termina el periodo.';
     if (datos.fechaInicio && datos.fechaFin && datos.fechaFin < datos.fechaInicio) {
-        errores.fechaFin = 'La fecha de fin no puede ser anterior al inicio';
+        errores.fechaFin = 'La fecha de fin debe ser posterior a la de inicio.';
     }
 
     return errores;
@@ -205,7 +242,10 @@ export function validarMaterias(
  * poder marcar en pantalla la fila correcta si el servidor responde con
  * errores por posición.
  */
-export function construirPayload(estado: EstadoAsistente): {
+export function construirPayload(
+    estado: EstadoAsistente,
+    opciones: { activo?: boolean } = {},
+): {
     payload: ConfigurarPeriodoPayload;
     clavesEnviadas: string[];
 } {
@@ -230,6 +270,7 @@ export function construirPayload(estado: EstadoAsistente): {
                 nro_pruebas: Number(estado.periodo.nroPruebas),
                 fecha_inicio: estado.periodo.fechaInicio,
                 fecha_fin: estado.periodo.fechaFin,
+                ...(opciones.activo === false ? { activo: false } : {}),
             },
             materia_ids: estado.materiaIds,
             materias_nuevas: nuevasLlenas.map((fila) => ({
@@ -241,3 +282,5 @@ export function construirPayload(estado: EstadoAsistente): {
         clavesEnviadas: nuevasLlenas.map((fila) => fila.clave),
     };
 }
+
+

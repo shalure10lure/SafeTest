@@ -22,6 +22,7 @@ import {
   Invitacion,
 } from './entity/invitacion.entity';
 import { CreateInvitacionDto } from './dto/create-invitacion.dto';
+import { CreateInvitacionesLoteDto } from './dto/create-invitaciones-lote.dto';
 import { ConexionCorreoService } from '../conexion-correo/conexion-correo.service';
 
 @Injectable()
@@ -241,4 +242,96 @@ try {
       message: 'Invitación enviada correctamente.',
     };
   }
+
+  /**
+   * Invita a varios estudiantes con una sola acción.
+   * Cada correo lleva su propio enlace (por seguridad), pero el docente solo
+   * confirma una vez. Los correos repetidos, ya inscritos o con invitación
+   * pendiente no detienen el envío: se informan como «omitidos».
+   * Si Gmail no está conectado, se corta todo desde el primer correo.
+   */
+  async createLote(
+    paraleloId: number,
+    docenteId: number,
+    body: CreateInvitacionesLoteDto,
+  ) {
+    await this.validarParalelo(paraleloId, docenteId);
+
+    // Normaliza y quita repetidos conservando el orden.
+    const vistos = new Set<string>();
+    const correos: string[] = [];
+    for (const bruto of body.correos ?? []) {
+      const correo = bruto?.trim().toLowerCase();
+      if (!correo || vistos.has(correo)) continue;
+      vistos.add(correo);
+      correos.push(correo);
+    }
+
+    if (correos.length === 0) {
+      throw new BadRequestException('Agrega al menos un correo válido.');
+    }
+
+    const enviadas: string[] = [];
+    const omitidas: { correo: string; motivo: string }[] = [];
+
+    // Pocos envíos en paralelo: rápido, sin saturar a Gmail.
+    const SIMULTANEOS = 3;
+    for (let i = 0; i < correos.length; i += SIMULTANEOS) {
+      const grupo = correos.slice(i, i + SIMULTANEOS);
+      const resultados = await Promise.allSettled(
+        grupo.map((correo) =>
+          this.create(paraleloId, docenteId, {
+            correo_institucional: correo,
+          }),
+        ),
+      );
+
+      for (const [indice, resultado] of resultados.entries()) {
+        const correo = grupo[indice];
+        if (resultado.status === 'fulfilled') {
+          enviadas.push(correo);
+          continue;
+        }
+
+        const error = resultado.reason as unknown;
+        // Sin Gmail o sin frontend configurado no tiene sentido seguir.
+        if (
+          error instanceof ForbiddenException ||
+          (error instanceof ServiceUnavailableException &&
+            enviadas.length === 0 &&
+            omitidas.length === 0)
+        ) {
+          throw error;
+        }
+
+        omitidas.push({
+          correo,
+          motivo:
+            error instanceof HttpException
+              ? this.textoDeError(error)
+              : 'No se pudo enviar la invitación.',
+        });
+      }
+    }
+
+    return {
+      total: correos.length,
+      enviadas,
+      omitidas,
+      message:
+        omitidas.length === 0
+          ? `Se enviaron ${enviadas.length} invitaciones.`
+          : `Se enviaron ${enviadas.length} de ${correos.length} invitaciones.`,
+    };
+  }
+
+  private textoDeError(error: HttpException): string {
+    const respuesta = error.getResponse();
+    if (typeof respuesta === 'string') return respuesta;
+    const mensaje = (respuesta as { message?: string | string[] }).message;
+    if (Array.isArray(mensaje)) return mensaje.join(', ');
+    return mensaje ?? error.message;
+  }
 }
+
+

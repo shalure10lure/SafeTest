@@ -9,6 +9,13 @@ import {
   Users,
 } from "lucide-react";
 
+import {
+  FILA,
+  TABLA,
+  TABLA_HEAD,
+  TD,
+  TH,
+} from "@/components/ui/tabla-estilos";
 import { useParalelos } from "@/features/paralelos/hooks/useParalelos";
 
 import { paraleloEstudiantesService } from "@/features/paralelos/services/paralelo-estudiantes.service";
@@ -343,18 +350,18 @@ export default function MisEstudiantesPage() {
     border border-border bg-card shadow-sm
     @min-[700px]:block">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-border bg-muted">
-                <tr className="text-xs uppercase tracking-wide text-muted-foreground">
-                  <th className="px-5 py-4 font-semibold">
+            <table className={`${TABLA} min-w-[640px] table-fixed`}>
+              <thead className={TABLA_HEAD}>
+                <tr>
+                  <th className={`${TH} w-1/3`}>
                     Estudiante
                   </th>
 
-                  <th className="px-5 py-4 font-semibold">
+                  <th className={`${TH} w-1/3`}>
                     Correo
                   </th>
 
-                  <th className="px-5 py-4 font-semibold">
+                  <th className={`${TH} w-1/3`}>
                     Paralelo
                   </th>
                 </tr>
@@ -379,17 +386,17 @@ export default function MisEstudiantesPage() {
                     (estudiante) => (
                       <tr
                         key={`${estudiante.paralelo_id}-${estudiante.estudiante_id}`}
-                        className="transition hover:bg-muted"
+                        className={FILA}
                       >
-                        <td className="px-5 py-4 font-medium text-foreground">
+                        <td className={`${TD} break-words font-medium text-foreground`}>
                           {estudiante.nombre_completo}
                         </td>
 
-                        <td className="px-5 py-4 text-muted-foreground">
+                        <td className={`${TD} break-all text-muted-foreground`}>
                           {estudiante.correo_institucional}
                         </td>
 
-                        <td className="px-5 py-4 text-foreground">
+                        <td className={`${TD} break-words text-foreground`}>
                           {nombreCompletoParalelo(
                             estudiante.materia,
                             estudiante.nombre_paralelo,

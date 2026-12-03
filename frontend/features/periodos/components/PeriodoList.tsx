@@ -3,6 +3,19 @@
 import { useState } from 'react';
 import Link from 'next/link';
 
+import {
+    ACCIONES_FILA,
+    BTN_EDITAR,
+    BTN_NEUTRO,
+    BTN_PELIGRO,
+    FILA,
+    TABLA,
+    TABLA_HEAD,
+    TD,
+    TD_ACCIONES,
+    TH,
+    TH_ACCIONES,
+} from '@/components/ui/tabla-estilos';
 import Alerta from '@/components/ui/Alerta';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -18,7 +31,6 @@ interface Props {
     onCambio: () => void;
 }
 
-const ACCION = 'inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50';
 /** Cuántos códigos de materia se muestran antes de resumir con "+N". */
 const MAX_CODIGOS = 4;
 
@@ -122,41 +134,41 @@ export function PeriodoList({ periodos, onCambio }: Props) {
 
             {/* Pantallas medianas y grandes: tabla */}
             <div className="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-sm @min-[900px]:block">
-                <table className="w-full text-left text-sm">
-                    <thead className="border-b bg-muted text-xs uppercase text-muted-foreground">
+                <table className={TABLA}>
+                    <thead className={TABLA_HEAD}>
                         <tr>
-                            <th className="px-4 py-3">Gestión</th>
-                            <th className="px-4 py-3">Fechas</th>
-                            <th className="px-4 py-3">Pruebas</th>
-                            <th className="px-4 py-3">Materias</th>
-                            <th className="px-4 py-3">Estado</th>
-                            <th className="px-4 py-3">Acciones</th>
+                            <th className={TH}>Gestión</th>
+                            <th className={TH}>Fechas</th>
+                            <th className={TH}>Pruebas</th>
+                            <th className={TH}>Materias</th>
+                            <th className={TH}>Estado</th>
+                            <th className={TH_ACCIONES}>Acciones</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="divide-y divide-border">
                         {periodos.map((p) => (
-                            <tr key={p.semestre_id} className="border-b border-border last:border-0 hover:bg-muted/50">
-                                <td className="px-4 py-3 font-medium">{p.gestion}</td>
-                                <td className="px-4 py-3 text-xs text-muted-foreground">
+                            <tr key={p.semestre_id} className={FILA}>
+                                <td className={`${TD} font-medium`}>{p.gestion}</td>
+                                <td className={`${TD} text-xs text-muted-foreground`}>
                                     {formatearFecha(p.fecha_inicio)} → {formatearFecha(p.fecha_fin)}
                                 </td>
-                                <td className="px-4 py-3">{p.nro_pruebas}</td>
-                                <td className="px-4 py-3 text-xs"><Materias periodo={p} /></td>
-                                <td className="px-4 py-3"><Estado activo={p.activo} /></td>
-                                <td className="px-4 py-3">
-                                    <div className="flex flex-wrap gap-x-2 gap-y-1">
-                                        <Link href={`/docente/periodos/${p.semestre_id}/editar`} className={`${ACCION} text-primary`}>
+                                <td className={TD}>{p.nro_pruebas}</td>
+                                <td className={`${TD} text-xs`}><Materias periodo={p} /></td>
+                                <td className={TD}><Estado activo={p.activo} /></td>
+                                <td className={TD_ACCIONES}>
+                                    <div className={ACCIONES_FILA}>
+                                        <Link href={`/docente/periodos/${p.semestre_id}/editar`} className={BTN_EDITAR}>
                                             Editar
                                         </Link>
                                         <button
                                             type="button"
                                             onClick={() => void alternarEstado(p)}
                                             disabled={cambiando === p.semestre_id}
-                                            className={`${ACCION} text-muted-foreground`}
+                                            className={BTN_NEUTRO}
                                         >
                                             {p.activo ? 'Desactivar' : 'Activar'}
                                         </button>
-                                        <button type="button" onClick={() => eliminacion.pedir(p)} className={`${ACCION} text-red-600 dark:text-red-400`}>
+                                        <button type="button" onClick={() => eliminacion.pedir(p)} className={BTN_PELIGRO}>
                                             Eliminar
                                         </button>
                                     </div>
@@ -184,19 +196,19 @@ export function PeriodoList({ periodos, onCambio }: Props) {
                             <span className="text-muted-foreground">Materias: </span>
                             <Materias periodo={p} />
                         </p>
-                        <div className="mt-3 flex flex-wrap gap-x-2 gap-y-1 border-t pt-3">
-                            <Link href={`/docente/periodos/${p.semestre_id}/editar`} className={`${ACCION} text-primary`}>
+                        <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+                            <Link href={`/docente/periodos/${p.semestre_id}/editar`} className={BTN_EDITAR}>
                                 Editar
                             </Link>
                             <button
                                 type="button"
                                 onClick={() => void alternarEstado(p)}
                                 disabled={cambiando === p.semestre_id}
-                                className={`${ACCION} text-muted-foreground`}
+                                className={BTN_NEUTRO}
                             >
                                 {p.activo ? 'Desactivar' : 'Activar'}
                             </button>
-                            <button type="button" onClick={() => eliminacion.pedir(p)} className={`${ACCION} text-red-600 dark:text-red-400`}>
+                            <button type="button" onClick={() => eliminacion.pedir(p)} className={BTN_PELIGRO}>
                                 Eliminar
                             </button>
                         </div>

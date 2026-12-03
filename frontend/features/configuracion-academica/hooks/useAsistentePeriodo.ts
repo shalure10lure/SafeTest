@@ -72,12 +72,12 @@ export function useAsistentePeriodo() {
      * Envía todo al servidor. Devuelve el resultado si salió bien, o null si
      * falló (el motivo queda en `errorEnvio`).
      */
-    const enviar = useCallback(async (): Promise<ResultadoConfiguracion | null> => {
+    const enviar = useCallback(async (opciones: { activo?: boolean } = {}): Promise<ResultadoConfiguracion | null> => {
         setEnviando(true);
         setErrorEnvio(null);
         setErroresServidor({});
 
-        const { payload, clavesEnviadas } = construirPayload(estado);
+        const { payload, clavesEnviadas } = construirPayload(estado, opciones);
 
         try {
             return await configuracionAcademicaService.configurarPeriodo(payload);
@@ -122,3 +122,5 @@ export function useAsistentePeriodo() {
         enviar,
     };
 }
+
+

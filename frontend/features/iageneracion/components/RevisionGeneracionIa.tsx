@@ -1,5 +1,7 @@
 'use client';
 
+import FormulaRenderizada from '@/features/preguntas/components/FormulaRenderizada';
+import TablaRecurso from '@/features/preguntas/components/TablaRecurso';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     AlertTriangle,
@@ -64,7 +66,7 @@ function RespuestaCorrecta({
     ) {
         return (
             <ul className="mt-2 space-y-1 text-sm text-foreground">
-                {contenido.opciones.map((opcion, indice) => (
+                {contenido.opciones.map((opcion, indice) => ({ opcion, indice })).filter(({ opcion }) => opcion.es_correcta).map(({ opcion, indice }) => (
                     <li
                         key={`${indice}-${opcion.texto_opcion}`}
                         className="flex items-start gap-2"
@@ -75,11 +77,6 @@ function RespuestaCorrecta({
                                 : `${String.fromCharCode(65 + indice)}.`}
                         </span>
                         <span>{opcion.texto_opcion}</span>
-                        {opcion.es_correcta && (
-                            <span className="font-medium text-emerald-700 dark:text-emerald-300">
-                                Respuesta correcta
-                            </span>
-                        )}
                     </li>
                 ))}
             </ul>
@@ -183,6 +180,20 @@ function PropuestaCard({
                         tipo={tipo}
                         enunciado={contenido.enunciado}
                         opciones={opcionesVista}
+                        compacto
+                        recursos={
+                            contenido.recursos && contenido.recursos.length > 0 ? (
+                                <div className="my-3 space-y-3">
+                                    {contenido.recursos.map((recurso, indice) =>
+                                        recurso.tipo === 'formula' ? (
+                                            <FormulaRenderizada key={indice} latex={recurso.contenido} />
+                                        ) : (
+                                            <TablaRecurso key={indice} tabla={recurso.contenido} />
+                                        ),
+                                    )}
+                                </div>
+                            ) : undefined
+                        }
                     />
                     <section className="rounded-lg bg-muted p-3">
                         <h4 className="text-xs font-semibold text-foreground">

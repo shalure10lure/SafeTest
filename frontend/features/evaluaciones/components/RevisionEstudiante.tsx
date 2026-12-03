@@ -1,5 +1,6 @@
 'use client';
 
+import BotonVolver from '@/components/ui/BotonVolver';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -441,7 +442,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
             {!candidatos.some((e) => e.estudiante_id === estudianteId) && <option value={estudianteId}>{detalle?.nombre_completo ?? `Estudiante ${estudianteId}`}</option>}
             {candidatos.map((e) => <option key={e.estudiante_id} value={e.estudiante_id}>{e.nombre_completo}</option>)}
           </select>
-          <Link href={rutaGeneral} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900">← Revisión general</Link>
+          <BotonVolver href={rutaGeneral}>Revisión general</BotonVolver>
         </div>
       </header>
 
@@ -549,7 +550,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
               {/* De main: eventos de seguridad del estudiante */}
               <EventosSeguridadEstudiante examenId={examenId} estudianteId={estudianteId} />
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link href={rutaGeneral} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold hover:bg-slate-50 dark:border-slate-700">← Revisión general</Link>
+                <BotonVolver href={rutaGeneral}>Revisión general</BotonVolver>
                 {siguiente && <Link href={`${rutaGeneral}/${siguiente.estudiante_id}`} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Siguiente estudiante →</Link>}
               </div>
             </div>

@@ -1,3 +1,4 @@
+import type { ContenidoTabla } from '../preguntas/types';
 import type {
     DificultadPregunta,
     TipoRespuestaPregunta,
@@ -17,8 +18,14 @@ export interface OpcionPropuestaIa {
     es_correcta: boolean;
 }
 
+/** Fórmula (LaTeX) o tabla que la IA propone junto con la pregunta. */
+export type RecursoPropuestaIa =
+    | { tipo: 'formula'; contenido: string }
+    | { tipo: 'tabla'; contenido: ContenidoTabla };
+
 interface ContenidoPropuestaBase {
     enunciado: string;
+    recursos?: RecursoPropuestaIa[];
     dificultad: DificultadPregunta;
     /** Puntaje máximo del inciso que se crea al insertar esta propuesta. */
     puntaje_max: number;
@@ -125,4 +132,22 @@ export interface GeneracionIaDetalle {
     fecha: string;
     materiales: { material_id: number; titulo: string }[];
     propuestas: PropuestaGeneracionIa[];
+}
+
+
+
+/** Fila de `GET /ia/generaciones` (historial del docente). */
+export interface ResumenGeneracionIa {
+    generacion_id: number;
+    estado: EstadoGeneracionIa;
+    tipo_respuesta: TipoRespuestaPregunta | null;
+    dificultad: DificultadPregunta | null;
+    cantidad: number | null;
+    cantidad_generada: number | null;
+    materia: string | null;
+    tema: string | null;
+    error_mensaje: string | null;
+    fecha: string;
+    propuestas_pendientes: number;
+    propuestas_aceptadas: number;
 }

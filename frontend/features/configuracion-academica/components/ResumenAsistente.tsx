@@ -17,10 +17,10 @@ export default function ResumenAsistente({
     return (
         <section
             aria-label="Resumen de lo que se va a crear"
-            className="rounded-lg border border-primary/20 bg-secondary p-4 text-sm"
+            className="rounded-lg border border-primary/20 bg-secondary p-4 text-sm text-secondary-foreground"
         >
-            <p className="font-semibold text-primary">Listo para crear</p>
-            <ul className="mt-2 space-y-1 text-foreground">
+            <p className="font-semibold text-foreground">Listo para crear</p>
+            <ul className="mt-2 space-y-1.5 text-foreground">
                 <li>
                     • El periodo <strong>{gestion.trim() || '—'}</strong>
                 </li>
@@ -41,3 +41,5 @@ export default function ResumenAsistente({
         </section>
     );
 }
+
+

@@ -1,9 +1,8 @@
 'use client';
 
-import Link from 'next/link';
+import BotonVolver from '@/components/ui/BotonVolver';
 import {
     AlertTriangle,
-    ArrowLeft,
     CheckCircle2,
     FileText,
     Loader2,
@@ -75,13 +74,7 @@ export default function DetalleMaterial({
 
     return (
         <div className="space-y-4">
-            <Link
-                href={ROUTES.docente.materiales}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-            >
-                <ArrowLeft className="size-4" aria-hidden="true" />
-                Volver a materiales
-            </Link>
+            <BotonVolver href={ROUTES.docente.materiales}>Volver a materiales</BotonVolver>
 
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">

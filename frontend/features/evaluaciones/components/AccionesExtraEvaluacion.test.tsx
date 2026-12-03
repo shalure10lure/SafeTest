@@ -82,7 +82,7 @@ describe('AccionesExtraEvaluacion', () => {
         render(<AccionesExtraEvaluacion evaluacion={evaluacion()} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Ampliar tiempo' }));
-        fireEvent.change(screen.getByLabelText('Duración (minutos)'), { target: { value: '30' } });
+        fireEvent.change(screen.getByLabelText('Duración por estudiante (minutos)'), { target: { value: '30' } });
         // Hay dos botones con ese nombre: el de la fila y el de confirmar del modal.
         const botones = screen.getAllByRole('button', { name: 'Ampliar tiempo' });
         fireEvent.click(botones[botones.length - 1]);
@@ -102,7 +102,7 @@ describe('AccionesExtraEvaluacion', () => {
         render(<AccionesExtraEvaluacion evaluacion={evaluacion()} onCambio={onCambio} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Ampliar tiempo' }));
-        fireEvent.change(screen.getByLabelText('Duración (minutos)'), { target: { value: '90' } });
+        fireEvent.change(screen.getByLabelText('Duración por estudiante (minutos)'), { target: { value: '90' } });
         // El botón de confirmar del modal es el último con ese nombre.
         const botones = screen.getAllByRole('button', { name: 'Ampliar tiempo' });
         fireEvent.click(botones[botones.length - 1]);

@@ -1,5 +1,6 @@
 'use client';
 
+import BotonVolver from '@/components/ui/BotonVolver';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -303,7 +304,7 @@ export default function RevisionCalificaciones({ examenId }: { examenId: number 
           <p className="text-sm text-slate-500 dark:text-slate-400">{datos?.titulo ?? `Evaluación #${examenId}`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/docente/evaluaciones" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">← Mis evaluaciones</Link>
+          <BotonVolver href="/docente/evaluaciones">Mis evaluaciones</BotonVolver>
           <Link
             href={`/docente/evaluaciones/${examenId}/seguridad`}
             className="inline-flex items-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"

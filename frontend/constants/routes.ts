@@ -402,7 +402,6 @@ export const NAV_DOCENTE: NavSection[] = [
                 href: ROUTES.docente.evaluaciones,
                 icono: ClipboardList,
                 disponible: true,
-                badgeKey: 'evaluaciones',
                 topbar: {
                     titulo: 'Mis evaluaciones',
                     subtitulo: 'Gestión de todas tus evaluaciones',

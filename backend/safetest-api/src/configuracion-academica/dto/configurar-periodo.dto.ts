@@ -3,6 +3,7 @@ import {
     ArrayMaxSize,
     ArrayUnique,
     IsArray,
+    IsBoolean,
     IsDateString,
     IsInt,
     IsNotEmpty,
@@ -33,6 +34,11 @@ export class PeriodoAsistenteDto {
 
     @IsDateString({}, { message: 'La fecha de fin es obligatoria (AAAA-MM-DD)' })
     fecha_fin: string;
+
+    /** false = el periodo se crea inactivo (borrador). Por defecto true. */
+    @IsOptional()
+    @IsBoolean({ message: 'El estado del periodo debe ser verdadero o falso' })
+    activo?: boolean;
 }
 
 /**
@@ -85,3 +91,5 @@ export class ConfigurarPeriodoDto {
     @Type(() => ParalelosMateriaDto)
     paralelos?: ParalelosMateriaDto[];
 }
+
+

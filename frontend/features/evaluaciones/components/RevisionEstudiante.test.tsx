@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   detalle: vi.fn(),
   resumen: vi.fn(),
   valorar: vi.fn(),
+  valorarEnLote: vi.fn(),
   regenerar: vi.fn(),
   listarPorExamen: vi.fn(),
   obtenerDetalle: vi.fn(),
@@ -46,6 +47,7 @@ vi.mock('../services/calificaciones.service', () => ({
     detalle: mocks.detalle,
     resumen: mocks.resumen,
     valorar: mocks.valorar,
+    valorarEnLote: mocks.valorarEnLote,
   },
   mensajeErrorCalificaciones: (error: unknown) =>
     error instanceof Error ? error.message : 'Error de calificaciones',
@@ -212,6 +214,9 @@ beforeEach(() => {
   mocks.detalle.mockReset().mockResolvedValue(detalle());
   mocks.resumen.mockReset().mockResolvedValue(resumen());
   mocks.valorar.mockReset().mockResolvedValue({});
+  mocks.valorarEnLote
+    .mockReset()
+    .mockResolvedValue({ guardadas: 1, pendientes_revision: 0 });
   mocks.regenerar
     .mockReset()
     .mockResolvedValue({ propuesta_id: 78, estado: 'pendiente', intento: 2 });
@@ -281,13 +286,13 @@ describe('RevisionEstudiante — propuestas de corrección IA', () => {
     fireEvent.change(screen.getByLabelText('Puntaje asignado'), {
       target: { value: '4.00' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar revisión' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar todas las revisiones' }));
 
-    await screen.findByText('Puntaje guardado y calificación recalculada correctamente.');
-    expect(mocks.valorar).toHaveBeenCalledWith(12, 8, 31, 'a', {
-      puntaje: 4,
-      retroalimentacion: null,
-    });
+    await screen.findByText(/1 revisión\(es\) guardada\(s\)/);
+    // El guardado es por lote: una sola operación con todos los incisos cambiados.
+    expect(mocks.valorarEnLote).toHaveBeenCalledWith(12, 8, [
+      { pregunta_id: 31, letra: 'a', puntaje: 4, retroalimentacion: null },
+    ]);
   });
 
   it('muestra la propuesta generada y actualiza la nota oficial solo después de aceptarla', async () => {
@@ -588,3 +593,5 @@ describe('propuesta modificada', () => {
     expect(screen.getByRole('button', { name: 'Descartar' })).toBeDefined();
   });
 });
+
+

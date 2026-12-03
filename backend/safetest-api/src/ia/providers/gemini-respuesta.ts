@@ -1,3 +1,4 @@
+import { leerRecursosIa } from '../recursos-ia';
 import type { TipoRespuesta } from '../../pregunta/entity/dtos/create-pregunta.dto';
 import {
   validarConfiguracionRespuesta,
@@ -188,6 +189,11 @@ function normalizarPregunta(
     pregunta.solucion_referencia = configuracion.solucionReferencia;
   }
 
+  const recursos = leerRecursosIa(cruda.recursos);
+  if (recursos.length > 0) {
+    pregunta.recursos = recursos;
+  }
+
   return pregunta;
 }
 
@@ -263,3 +269,5 @@ function quitarCercas(texto: string): string {
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
+
+

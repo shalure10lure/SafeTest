@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import BotonVolver from "@/components/ui/BotonVolver";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Mail, Users } from "lucide-react";
+import { Mail, Users } from "lucide-react";
 
 import { useParalelos } from "@/features/paralelos/hooks/useParalelos";
 import InvitacionesParalelo from "@/features/invitacion/components/InvitacionesParalelo";
@@ -61,12 +62,7 @@ export default function DetalleParaleloPage() {
           {error}
         </p>
 
-        <Link
-          href="/docente/paralelos"
-          className="text-sm font-medium text-blue-600 dark:text-blue-400"
-        >
-          Volver a mis paralelos
-        </Link>
+        <BotonVolver href="/docente/paralelos">Volver a mis paralelos</BotonVolver>
       </main>
     );
   }
@@ -79,12 +75,7 @@ export default function DetalleParaleloPage() {
           No encontramos este paralelo entre tus paralelos.
         </p>
 
-        <Link
-          href="/docente/paralelos"
-          className="text-sm font-medium text-blue-600 dark:text-blue-400"
-        >
-          Volver a mis paralelos
-        </Link>
+        <BotonVolver href="/docente/paralelos">Volver a mis paralelos</BotonVolver>
       </main>
     );
   }
@@ -95,13 +86,7 @@ export default function DetalleParaleloPage() {
   return (
     <main className="min-h-full space-y-6 p-6">
       {/* VOLVER AL LISTADO */}
-      <Link
-        href="/docente/paralelos"
-        className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400 transition hover:text-violet-700"
-      >
-        <ArrowLeft size={16} />
-        Volver a mis paralelos
-      </Link>
+      <BotonVolver href="/docente/paralelos">Volver a mis paralelos</BotonVolver>
 
       {/* ENCABEZADO */}
       <div className="flex flex-wrap items-start justify-between gap-4">

@@ -29,6 +29,13 @@ export interface CrearInvitacionResponse {
   message: string;
 }
 
+export interface CrearInvitacionesLoteResponse {
+  total: number;
+  enviadas: string[];
+  omitidas: { correo: string; motivo: string }[];
+  message: string;
+}
+
 class InvitacionService extends BaseService {
   constructor() {
     super("/paralelos");
@@ -51,7 +58,20 @@ class InvitacionService extends BaseService {
       CrearInvitacionDto
     >(`/${paraleloId}/invitaciones`, datos);
   }
+
+  // POST /paralelos/:id/invitaciones/lote
+  crearLote(
+    paraleloId: number,
+    correos: string[],
+  ): Promise<CrearInvitacionesLoteResponse> {
+    return this.post<CrearInvitacionesLoteResponse, { correos: string[] }>(
+      `/${paraleloId}/invitaciones/lote`,
+      { correos },
+    );
+  }
 }
 
 export const invitacionService =
   new InvitacionService();
+
+

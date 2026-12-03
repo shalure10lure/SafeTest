@@ -2,6 +2,18 @@
 
 import Link from 'next/link';
 
+import {
+  ACCIONES_FILA,
+  BTN_EDITAR,
+  BTN_NEUTRO,
+  FILA,
+  TABLA,
+  TABLA_HEAD,
+  TD,
+  TD_ACCIONES,
+  TH,
+  TH_ACCIONES,
+} from '@/components/ui/tabla-estilos';
 import type { Paralelo } from '../types';
 
 interface Props {
@@ -52,22 +64,22 @@ export default function ParaleloList({
               <div><dt className="text-xs text-muted-foreground">Estudiantes</dt><dd>{paralelo.inscripciones?.length ?? '—'}</dd></div>
             </dl>
             <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
-              <Link href={`/docente/paralelos/${paralelo.paralelo_id}`} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground">Ver detalle</Link>
-              <Link href={`/docente/paralelos/${paralelo.paralelo_id}/editar`} className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium text-primary hover:bg-secondary">Editar</Link>
+              <Link href={`/docente/paralelos/${paralelo.paralelo_id}`} className={BTN_EDITAR}>Ver detalle</Link>
+              <Link href={`/docente/paralelos/${paralelo.paralelo_id}/editar`} className={BTN_NEUTRO}>Editar</Link>
             </div>
           </article>
         ))}
       </div>
       <div className="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-sm @min-[900px]:block">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-muted text-xs uppercase text-muted-foreground">
+        <table className={TABLA}>
+          <thead className={TABLA_HEAD}>
             <tr>
-              <th className="px-5 py-4">Paralelo</th>
-              <th className="px-5 py-4">Materia</th>
-              <th className="px-5 py-4">Periodo</th>
-              <th className="px-5 py-4">Estudiantes</th>
-              <th className="px-5 py-4">Estado</th>
-              <th className="px-5 py-4">Acciones</th>
+              <th className={TH}>Paralelo</th>
+              <th className={TH}>Materia</th>
+              <th className={TH}>Periodo</th>
+              <th className={TH}>Estudiantes</th>
+              <th className={TH}>Estado</th>
+              <th className={TH_ACCIONES}>Acciones</th>
             </tr>
           </thead>
 
@@ -75,43 +87,43 @@ export default function ParaleloList({
             {paralelos.map((paralelo) => (
               <tr
                 key={paralelo.paralelo_id}
-                className="hover:bg-muted"
+                className={FILA}
               >
-                <td className="px-5 py-4 font-medium text-foreground">
+                <td className={`${TD} font-medium text-foreground`}>
                   {paralelo.nombre_paralelo}
                 </td>
 
-                <td className="px-5 py-4 text-muted-foreground">
+                <td className={`${TD} text-muted-foreground`}>
                   {paralelo.materia?.nombre ?? 'Sin información'}
                 </td>
 
-                <td className="px-5 py-4 text-muted-foreground">
+                <td className={`${TD} text-muted-foreground`}>
                   {paralelo.semestre?.gestion ?? 'Sin información'}
                 </td>
 
-                <td className="px-5 py-4 text-muted-foreground">
+                <td className={`${TD} text-muted-foreground`}>
                   {paralelo.inscripciones?.length ?? '—'}
                 </td>
 
-                <td className="px-5 py-4">
+                <td className={TD}>
                   <span className="rounded-full bg-success-background px-3 py-1 text-xs font-medium text-success">
                     Registrado
                   </span>
                 </td>
 
 
-                <td className="px-5 py-4">
-                  <div className="flex flex-wrap items-center gap-3">
+                <td className={TD_ACCIONES}>
+                  <div className={ACCIONES_FILA}>
                     <Link
                       href={`/docente/paralelos/${paralelo.paralelo_id}`}
-                      className="font-medium text-primary hover:text-brand"
+                      className={BTN_EDITAR}
                     >
                       Ver detalle
                     </Link>
 
                     <Link
                       href={`/docente/paralelos/${paralelo.paralelo_id}/editar`}
-                      className="font-medium text-primary hover:text-brand"
+                      className={BTN_NEUTRO}
                     >
                       Editar
                     </Link>

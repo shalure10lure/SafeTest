@@ -38,6 +38,8 @@ export interface ResultadoSugerenciaTemas {
   tokens: TokensIa;
 }
 
+import type { RecursoIa } from './recursos-ia';
+
 export interface OpcionIa {
   texto_opcion: string;
   es_correcta: boolean;
@@ -60,6 +62,8 @@ export interface PreguntaIa {
   tolerancia?: number;
   solucion_referencia?: string;
   explicacion?: string;
+  /** Fórmulas (LaTeX) y tablas que acompañan al enunciado. */
+  recursos?: RecursoIa[];
 }
 
 export interface TokensIa {

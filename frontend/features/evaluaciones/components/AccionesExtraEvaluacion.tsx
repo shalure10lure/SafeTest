@@ -182,30 +182,89 @@ export default function AccionesExtraEvaluacion({
                 onConfirmar={() => void ampliar()}
             >
                 <p>
-                    Solo se puede <strong>aumentar</strong> el tiempo. Los estudiantes que ya empezaron
-                    reciben el tiempo extra sin reiniciar su intento.
+                    Solo se puede <strong>aumentar</strong> el tiempo. Los estudiantes que ya
+                    empezaron reciben el tiempo extra sin reiniciar su intento.
                 </p>
 
-                <label className="mt-3 block text-sm font-medium text-foreground">
-                    Duración (minutos)
+                <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs leading-relaxed">
+                    <p>
+                        <strong className="text-foreground">Duración</strong>: minutos que tiene cada
+                        estudiante para responder desde que entra.
+                    </p>
+                    <p className="mt-1">
+                        <strong className="text-foreground">Cierre</strong>: hasta cuándo se puede
+                        entrar. Nadie puede seguir rindiendo después del cierre, aunque le queden
+                        minutos de su duración.
+                    </p>
+                </div>
+
+                <div className="mt-3">
+                    <label htmlFor="ampliar-duracion" className="block text-sm font-medium text-foreground">
+                        Duración por estudiante (minutos)
+                    </label>
                     <input
+                        id="ampliar-duracion"
                         type="number"
                         min={evaluacion.duracion_min ?? 5}
                         value={duracion}
                         onChange={(evento) => setDuracion(evento.target.value)}
-                        className="mt-1 block min-h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                        className="mt-1 block min-h-11 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground"
                     />
-                </label>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                        {[5, 10, 15, 30].map((extra) => (
+                            <button
+                                key={extra}
+                                type="button"
+                                onClick={() =>
+                                    setDuracion(String((evaluacion.duracion_min ?? 0) + extra))
+                                }
+                                className={BOTON}
+                            >
+                                +{extra} min
+                            </button>
+                        ))}
+                    </div>
+                </div>
 
-                <label className="mt-3 block text-sm font-medium text-foreground">
-                    Cierre de la evaluación
+                <div className="mt-3">
+                    <label htmlFor="ampliar-cierre" className="block text-sm font-medium text-foreground">
+                        Cierre de la evaluación
+                    </label>
                     <input
+                        id="ampliar-cierre"
                         type="datetime-local"
                         value={cierre}
                         onChange={(evento) => setCierre(evento.target.value)}
-                        className="mt-1 block min-h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                        className="mt-1 block min-h-11 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground"
                     />
-                </label>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                        {[
+                            { etiqueta: '+15 min', minutos: 15 },
+                            { etiqueta: '+30 min', minutos: 30 },
+                            { etiqueta: '+1 hora', minutos: 60 },
+                            { etiqueta: '+1 día', minutos: 1440 },
+                        ].map(({ etiqueta, minutos }) => (
+                            <button
+                                key={etiqueta}
+                                type="button"
+                                onClick={() => {
+                                    const base = evaluacion.disponible_hasta
+                                        ? new Date(evaluacion.disponible_hasta)
+                                        : new Date(ahora);
+                                    base.setMinutes(base.getMinutes() + minutos);
+                                    setCierre(aInputLocal(base.toISOString()));
+                                }}
+                                className={BOTON}
+                            >
+                                {etiqueta}
+                            </button>
+                        ))}
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                        Si solo subes la duración, el cierre sigue igual: quien entre tarde tendrá
+                        menos minutos reales.
+                    </p>
+                </div>
 
                 {errorTiempo && (
                     <p role="alert" className="mt-3 rounded-md bg-red-50 p-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">

@@ -113,23 +113,6 @@ export default function PasosEvaluacion({
                 })}
             </ol>
 
-            {examenId && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs">
-                    <span className="text-muted-foreground">Ir a:</span>
-                    <Link
-                        href={`/docente/evaluaciones/${examenId}/seguridad`}
-                        className="rounded-full border border-border px-3 py-1 font-medium text-foreground hover:bg-muted"
-                    >
-                        Seguridad
-                    </Link>
-                    <Link
-                        href={`/docente/evaluaciones/${examenId}/calificaciones`}
-                        className="rounded-full border border-border px-3 py-1 font-medium text-foreground hover:bg-muted"
-                    >
-                        Resultados
-                    </Link>
-                </div>
-            )}
         </nav>
     );
 }

@@ -1,3 +1,4 @@
+import type { RecursoIa } from '../ia/recursos-ia';
 import type {
   DificultadIa,
   MaterialIa,
@@ -62,6 +63,8 @@ export interface ContenidoPropuesta {
   tolerancia?: number;
   solucion_referencia?: string;
   explicacion?: string;
+  /** Fórmulas y tablas que se crean junto con la pregunta al insertarla. */
+  recursos?: RecursoIa[];
 }
 
 /** Resultado que el worker persiste cuando la generación termina bien. */
@@ -103,3 +106,5 @@ export interface AlmacenGeneraciones {
   /** Devuelve a 'pendiente' las generaciones 'procesando' vencidas. */
   recuperarInterrumpidas(ahora: Date, antiguedadMs: number): Promise<number>;
 }
+
+

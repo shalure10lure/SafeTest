@@ -1,5 +1,6 @@
 'use client';
 
+import BotonVolver from '@/components/ui/BotonVolver';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -62,9 +63,7 @@ export default function NuevoTemaPage() {
     return (
         <main className="mx-auto w-full min-w-0 max-w-3xl space-y-5 p-3 sm:p-6">
             <header>
-                <Link href="/docente/temas" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
-                    ← Volver a temas
-                </Link>
+                <BotonVolver href="/docente/temas">Volver a temas</BotonVolver>
                 <h1 className="mt-3 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">Crear tema</h1>
                 <p className="mt-1 text-sm text-muted-foreground">Registra un tema y relaciónalo con una de tus materias activas.</p>
             </header>

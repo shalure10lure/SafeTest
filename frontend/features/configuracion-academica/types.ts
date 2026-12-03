@@ -8,6 +8,8 @@ export interface DatosPeriodo {
     nroPruebas: string;
     fechaInicio: string;
     fechaFin: string;
+    /** Tipo de duración elegido (solo ayuda a calcular la fecha de fin). */
+    tipo?: 'semestre' | 'trimestre' | 'anual' | 'vacacional' | 'personalizado';
 }
 
 /** Una fila de "materia nueva" del paso 2. */
@@ -43,6 +45,8 @@ export interface ConfigurarPeriodoPayload {
         nro_pruebas: number;
         fecha_inicio: string;
         fecha_fin: string;
+        /** false = el periodo se crea inactivo (borrador). */
+        activo?: boolean;
     };
     materia_ids: number[];
     materias_nuevas: { nombre: string; codigo: string }[];
@@ -58,3 +62,5 @@ export interface ResultadoConfiguracion {
     materias_creadas: number;
     paralelos_creados: number;
 }
+
+

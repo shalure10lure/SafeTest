@@ -29,7 +29,6 @@ function DocenteShell({ children }: { children: ReactNode }) {
             herramientas={<ToggleTema oscuro={oscuro} onAlternar={alternar} />}
             campana={<NotificacionesDocente />}
             badges={{
-                evaluaciones: resumen?.examenesActivos,
                 correccion: resumen?.evaluacionesPorCorregir,
             }}
         >

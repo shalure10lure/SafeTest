@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import BotonVolver from '@/components/ui/BotonVolver';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
@@ -74,10 +74,7 @@ export default function SeguridadEvaluacionDocentePage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href={`/docente/evaluaciones/${examenId}/calificaciones`}
-            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-card px-3 py-2 text-sm text-slate-700 dark:text-slate-300">
-            Volver al resumen
-          </Link>
+          <BotonVolver href={`/docente/evaluaciones/${examenId}/calificaciones`}>Volver al resumen</BotonVolver>
           <button type="button" onClick={() => void recargar()}
             className="rounded-lg border border-slate-200 dark:border-slate-800 bg-card px-3 py-2 text-sm text-slate-700 dark:text-slate-300">
             Actualizar

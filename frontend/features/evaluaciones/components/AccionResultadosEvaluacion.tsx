@@ -33,15 +33,14 @@ export default function AccionResultadosEvaluacion({ examenId, estado }: Props) 
 
   if (estado !== 'publicado') return null;
   if (entregas === null && !error) {
-    return <span className="inline-block text-xs text-slate-400">Consultando entregas…</span>;
+    return <span className="inline-block text-xs text-muted-foreground">…</span>;
   }
-  if (entregas === 0) {
-    return <span className="inline-flex rounded-md bg-slate-100 dark:bg-slate-900/50 px-2.5 py-1.5 text-xs text-slate-500 dark:text-slate-400">Sin entregas aún</span>;
-  }
+  // Sin entregas todavía no hay nada que revisar: no se muestra ningún botón.
+  if (entregas === 0) return null;
   return (
     <Link
       href={`/docente/evaluaciones/${examenId}/calificaciones`}
-      className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-200"
+      className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-success/30 bg-success-background px-3 text-xs font-semibold text-success transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring"
       title={entregas === null ? 'Consultar las calificaciones' : `${entregas} entregas para revisar`}
     >
       Ver resultados <span aria-hidden="true">↗</span>{entregas !== null && <span>({entregas})</span>}

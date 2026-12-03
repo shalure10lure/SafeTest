@@ -45,14 +45,14 @@ export default function EditarEvaluacionPage() {
     }, [examenId, valido]);
 
     return (
-        <main className="@container mx-auto w-full min-w-0 max-w-4xl space-y-6 p-3 sm:p-6">
+        <main className="@container mx-auto w-full min-w-0 max-w-[1400px] space-y-6 p-3 sm:p-6">
             <PasosEvaluacion pasoActual={1} examenId={valido ? examenId : undefined} />
 
-            <section className="max-w-xl">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <section>
+                <h2 className="text-base font-semibold text-foreground">
                     Información general
                 </h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-sm text-muted-foreground">
                     Edita los datos básicos de la evaluación. Solo se muestran tus
                     materias y paralelos.
                 </p>
@@ -63,7 +63,7 @@ export default function EditarEvaluacionPage() {
                             La evaluación no es válida.
                         </p>
                     ) : cargando ? (
-                        <p className="text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
+                        <p className="text-sm text-muted-foreground" aria-live="polite">
                             Cargando evaluación...
                         </p>
                     ) : error || !evaluacion ? (

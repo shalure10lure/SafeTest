@@ -128,7 +128,7 @@ export default function ParaleloForm({ id }: Props) {
           required
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
-          placeholder="Ej. Paralelo A"
+          placeholder="Ej. Paralelo 1"
           className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-4 py-3 text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
         />
       </div>

@@ -12,7 +12,7 @@ export default function NuevaMateriaPage() {
 
     return (
         <RoleGuard rolPermitido="docente">
-            <main className="mx-auto w-full min-w-0 max-w-4xl p-3 sm:p-6">
+            <main className="mx-auto w-full min-w-0 max-w-[1400px] p-3 sm:p-6">
                 <h1 className="mb-4 text-xl font-semibold">Nuevas materias</h1>
                 <MateriasLoteForm
                     onGuardado={(cantidad) => {
@@ -30,3 +30,5 @@ export default function NuevaMateriaPage() {
         </RoleGuard>
     );
 }
+
+

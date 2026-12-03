@@ -51,8 +51,11 @@ function ItemNav({
             <Icono className="size-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
             {badge !== undefined && badge > 0 && (
-                <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-sidebar-primary px-1 text-[10px] font-semibold text-sidebar-primary-foreground">
-                    {badge}
+                <span
+                    aria-label={`${badge} pendientes`}
+                    className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white"
+                >
+                    {badge > 99 ? '99+' : badge}
                 </span>
             )}
         </>
@@ -224,5 +227,7 @@ export default function Sidebar({
         </aside>
     );
 }
+
+
 
 

@@ -7,6 +7,7 @@ import type {
     GeneracionIaDetalle,
     ResultadoInsercionPropuestaIa,
     ResultadoPropuestaIa,
+    ResumenGeneracionIa,
 } from '../types';
 
 class IaGeneracionService extends BaseService {
@@ -17,6 +18,11 @@ class IaGeneracionService extends BaseService {
     /** Crea la solicitud; el backend responde 202 sin esperar al proveedor IA. */
     crear(dto: CrearGeneracionIaDto) {
         return this.post<CreacionGeneracionIa, CrearGeneracionIaDto>('', dto);
+    }
+
+    /** Historial de generaciones del docente (más recientes primero). */
+    listar() {
+        return this.get<ResumenGeneracionIa[]>('');
     }
 
     /** Seguimiento de una generación del docente autenticado. */
@@ -61,3 +67,5 @@ class IaGeneracionService extends BaseService {
 }
 
 export const iageneracionService = new IaGeneracionService();
+
+

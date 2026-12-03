@@ -7,7 +7,7 @@ import PreguntaForm from '@/features/preguntas/components/PreguntaForm';
 
 export default function NuevaPreguntaPage() {
     return (
-        <main className="mx-auto w-full min-w-0 max-w-5xl space-y-5 p-3 sm:p-6">
+        <main className="mx-auto w-full min-w-0 max-w-[1400px] space-y-5 p-3 sm:p-6">
             <Card className="flex items-start gap-4 p-5">
                 <span
                     className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"
@@ -31,3 +31,5 @@ export default function NuevaPreguntaPage() {
         </main>
     );
 }
+
+
