@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/features/auth/hooks/useAuth";
 import { ToastProvider } from "@/components/ui/ToastProvider";
+import AvisoSesionExpirada from "@/components/ui/AvisoSesionExpirada";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
      <body>
         <AuthProvider>
          <ToastProvider>{children}</ToastProvider>
+         <AvisoSesionExpirada />
         </AuthProvider>
      </body>
     </html>

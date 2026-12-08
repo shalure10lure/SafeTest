@@ -124,6 +124,10 @@ export class CorreccionIa {
   @Column({ type: 'jsonb', nullable: true })
   errores: unknown | null;
 
+  /** Lectura de la foto del procedimiento y su comparación con lo escrito. */
+  @Column({ name: 'analisis_foto', type: 'jsonb', nullable: true })
+  analisis_foto: unknown | null;
+
   @Column({ type: 'numeric', precision: 3, scale: 2, nullable: true })
   confianza: string | null;
 

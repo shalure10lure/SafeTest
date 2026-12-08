@@ -521,6 +521,7 @@ export class IaGeneracionService implements AlmacenGeneraciones {
         tolerancia: contenido.tolerancia,
         solucion_referencia: contenido.solucion_referencia,
         explicacion: contenido.explicacion,
+        requiere_procedimiento: contenido.requiere_procedimiento === true,
       },
       { enableImplicitConversion: true },
     );
@@ -650,6 +651,10 @@ export class IaGeneracionService implements AlmacenGeneraciones {
 
     if (explicacion) {
       contenido.explicacion = explicacion;
+    }
+
+    if (dto.requiere_procedimiento === true) {
+      contenido.requiere_procedimiento = true;
     }
 
     if (configuracion.opciones.length > 0) {
@@ -1080,5 +1085,7 @@ function describirMateriales(materiales: MaterialAcademico[]): string {
     .map((material) => `"${material.titulo}" (${material.material_id})`)
     .join(', ');
 }
+
+
 
 

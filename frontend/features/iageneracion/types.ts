@@ -26,6 +26,8 @@ export type RecursoPropuestaIa =
 interface ContenidoPropuestaBase {
     enunciado: string;
     recursos?: RecursoPropuestaIa[];
+    /** La IA sugiere (y el docente confirma) pedir foto del procedimiento. */
+    requiere_procedimiento?: boolean;
     dificultad: DificultadPregunta;
     /** Puntaje máximo del inciso que se crea al insertar esta propuesta. */
     puntaje_max: number;
@@ -90,6 +92,7 @@ export interface ActualizarPropuestaIaDto {
     tolerancia?: number;
     solucion_referencia?: string;
     explicacion?: string;
+    requiere_procedimiento?: boolean;
 }
 
 export interface ResultadoPropuestaIa {
@@ -151,3 +154,5 @@ export interface ResumenGeneracionIa {
     propuestas_pendientes: number;
     propuestas_aceptadas: number;
 }
+
+

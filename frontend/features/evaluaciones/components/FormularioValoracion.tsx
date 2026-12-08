@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 // Tipo del inciso que viene del backend
 import type { IncisoCalificacion } from '../calificaciones.types';
 
@@ -22,6 +23,7 @@ interface Props {
   onCambiar: (valoracion: BorradorValoracion) => void; // avisa al padre de cada cambio
   errorValidacion?: string; // error del campo calculado por el padre
   onSiguiente?: () => void; // salta al siguiente inciso pendiente
+  fotos?: ReactNode; // fotos del procedimiento del estudiante (si las hay)
 }
 
 // Etiquetas legibles para el estado de corrección del inciso
@@ -34,7 +36,7 @@ const etiquetas: Record<string, string> = {
 
 export default function FormularioValoracion({
   id, numeroPregunta, preguntaId, enunciadoPregunta, inciso, bloqueado, guardando,
-  borrador, onCambiar, errorValidacion, onSiguiente,
+  borrador, onCambiar, errorValidacion, onSiguiente, fotos,
 }: Props) {
   // Valores actuales del borrador
   const { puntaje, retroalimentacion } = borrador;
@@ -76,18 +78,8 @@ export default function FormularioValoracion({
               <div className={`${!sinTexto ? 'mt-2 ' : ''}space-y-1`}>
                 {opcionesElegidas.map((o) => <p key={o.nro_opcion} className="text-blue-700 dark:text-blue-300">{o.nro_opcion}. {o.texto_opcion}</p>)}
               </div>
-            ) : sinTexto && !inciso.procedimiento ? <span className="italic text-slate-400">El estudiante no registró una respuesta en este inciso.</span> : null}
-            {inciso.procedimiento && (
-              <div className="mt-2 space-y-1 border-t border-slate-200 pt-3 dark:border-slate-800">
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Procedimiento / modelo</p>
-                <p>Modelo: {inciso.procedimiento.modelo_id ?? 'Sin modelo'}</p>
-                {inciso.procedimiento.resultado_final && <p>Resultado: {inciso.procedimiento.resultado_final}</p>}
-                {inciso.procedimiento.formula_ids.length > 0 && <p>Fórmulas seleccionadas: {inciso.procedimiento.formula_ids.join(', ')}</p>}
-                {inciso.procedimiento.valores !== null && (
-                  <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-white p-2 text-xs dark:bg-slate-900">{JSON.stringify(inciso.procedimiento.valores, null, 2)}</pre>
-                )}
-              </div>
-            )}
+            ) : sinTexto ? <span className="italic text-slate-400">El estudiante no registró una respuesta en este inciso.</span> : null}
+            {fotos}
           </div>
         </div>
 
@@ -146,5 +138,7 @@ export default function FormularioValoracion({
     </article>
   );
 }
+
+
 
 

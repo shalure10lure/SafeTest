@@ -64,6 +64,8 @@ export interface PreguntaIa {
   explicacion?: string;
   /** Fórmulas (LaTeX) y tablas que acompañan al enunciado. */
   recursos?: RecursoIa[];
+  /** La IA sugiere pedir foto del procedimiento (ejercicios de cálculo). */
+  requiere_procedimiento?: boolean;
 }
 
 export interface TokensIa {
@@ -90,6 +92,13 @@ export interface CriterioCorreccionIa {
   solucion_referencia?: string;
 }
 
+/** Foto del procedimiento del estudiante que se envía al modelo. */
+export interface ImagenCorreccion {
+  mime: 'image/png' | 'image/jpeg' | 'image/webp';
+  /** Contenido en base64 (sin prefijo data:). */
+  base64: string;
+}
+
 /** Entrada del proveedor para corregir una respuesta abierta o cerrada. */
 export interface SolicitudCorreccionRespuesta {
   enunciado: string;
@@ -97,6 +106,8 @@ export interface SolicitudCorreccionRespuesta {
   respuesta_estudiante: string;
   criterio: CriterioCorreccionIa;
   puntaje_max: number;
+  /** Fotos del procedimiento (hasta 3). Son datos no confiables. */
+  imagenes?: ImagenCorreccion[];
 }
 
 export interface ErrorCorreccionRespuesta {
@@ -109,14 +120,55 @@ export interface ErrorCorreccionRespuesta {
  * Resultado crudo del proveedor. El worker lo normaliza (puntaje recortado y
  * redondeado) y lo valida antes de persistirlo.
  */
+/** Cómo se compara la respuesta escrita con lo que aparece en la foto. */
+export type CoincidenciaFoto =
+  | 'coincide'
+  | 'parcial'
+  | 'no_coincide'
+  | 'solo_foto'
+  | 'ilegible';
+
+export type EstadoProcedimientoFoto =
+  | 'correcto'
+  | 'incompleto'
+  | 'incorrecto'
+  | 'no_evaluable';
+
+/** Lo que la IA ve en la foto del procedimiento y cómo lo valora. */
+export interface AnalisisFotoCorreccion {
+  /** Resumen de lo que se lee en la foto: pasos y resultado final. */
+  lectura: string;
+  coincidencia: CoincidenciaFoto;
+  procedimiento: EstadoProcedimientoFoto;
+  comentario: string;
+}
+
+export const COINCIDENCIAS_FOTO: readonly CoincidenciaFoto[] = [
+  'coincide',
+  'parcial',
+  'no_coincide',
+  'solo_foto',
+  'ilegible',
+];
+export const ESTADOS_PROCEDIMIENTO_FOTO: readonly EstadoProcedimientoFoto[] = [
+  'correcto',
+  'incompleto',
+  'incorrecto',
+  'no_evaluable',
+];
+
 export interface ResultadoCorreccionRespuesta {
   puntaje_sugerido: number;
   valoracion: string;
   explicacion: string;
   errores: ErrorCorreccionRespuesta[];
   confianza: number | null;
+  /** Solo cuando hubo fotos adjuntas. */
+  analisis_foto?: AnalisisFotoCorreccion | null;
   proveedor: string;
   modelo: string | null;
 }
+
+
 
 

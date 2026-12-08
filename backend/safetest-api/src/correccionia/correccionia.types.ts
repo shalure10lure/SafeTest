@@ -1,4 +1,8 @@
 import type {
+  AnalisisFotoCorreccion,
+  ImagenCorreccion,
+} from '../ia/ai.types';
+import type {
   CriterioCorreccionIa,
   ErrorCorreccionRespuesta,
 } from '../ia/ai.types';
@@ -29,6 +33,8 @@ export interface ContextoCorreccionIa {
   criterio: CriterioCorreccionIa;
   criterio_fuente: FuenteCriterioCorreccionIa;
   puntaje_max: number;
+  /** Fotos del procedimiento del estudiante (vacío si no hay). */
+  imagenes?: ImagenCorreccion[];
 }
 
 /** Resultado validado y normalizado que se persiste en `correccion_ia`. */
@@ -38,6 +44,8 @@ export interface ResultadoCorreccionAlmacenado {
   explicacion: string;
   errores: ErrorCorreccionRespuesta[];
   confianza: number | null;
+  /** Lectura y valoración de la foto del procedimiento, si la hubo. */
+  analisis_foto?: AnalisisFotoCorreccion | null;
   proveedor: string;
   modelo: string | null;
   criterio_fuente: FuenteCriterioCorreccionIa;
@@ -85,5 +93,7 @@ export interface AlmacenCorreccionIa {
     maxIntentos: number,
   ): Promise<ResultadoRecuperacionCorreccionIa>;
 }
+
+
 
 

@@ -155,6 +155,7 @@ function PropuestaCard({
                             · {ETIQUETAS_DIFICULTAD[contenido.dificultad]} ·{' '}
                             Puntaje máximo del inciso:{' '}
                             {contenido.puntaje_max} pts
+                            {contenido.requiere_procedimiento && ' · Pide foto del procedimiento'}
                         </span>
                     </h3>
                 </div>
@@ -756,5 +757,7 @@ export default function RevisionGeneracionIa({
         </main>
     );
 }
+
+
 
 

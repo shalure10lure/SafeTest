@@ -65,6 +65,8 @@ export interface ContenidoPropuesta {
   explicacion?: string;
   /** Fórmulas y tablas que se crean junto con la pregunta al insertarla. */
   recursos?: RecursoIa[];
+  /** Si es true, el estudiante debe adjuntar foto de su procedimiento. */
+  requiere_procedimiento?: boolean;
 }
 
 /** Resultado que el worker persiste cuando la generación termina bien. */
@@ -106,5 +108,7 @@ export interface AlmacenGeneraciones {
   /** Devuelve a 'pendiente' las generaciones 'procesando' vencidas. */
   recuperarInterrumpidas(ahora: Date, antiguedadMs: number): Promise<number>;
 }
+
+
 
 

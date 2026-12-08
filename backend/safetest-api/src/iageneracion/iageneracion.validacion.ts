@@ -101,6 +101,10 @@ export function validarPropuesta(
     propuesta.solucion_referencia = configuracion.solucionReferencia;
   }
 
+  if (cruda.requiere_procedimiento === true) {
+    propuesta.requiere_procedimiento = true;
+  }
+
   const recursos = leerRecursosIa(cruda.recursos);
   if (recursos.length > 0) {
     propuesta.recursos = recursos;
@@ -192,5 +196,7 @@ function leerNumero(valor: unknown): number | undefined {
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
+
+
 
 

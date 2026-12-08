@@ -189,6 +189,10 @@ function normalizarPregunta(
     pregunta.solucion_referencia = configuracion.solucionReferencia;
   }
 
+  if (cruda.requiere_procedimiento === true) {
+    pregunta.requiere_procedimiento = true;
+  }
+
   const recursos = leerRecursosIa(cruda.recursos);
   if (recursos.length > 0) {
     pregunta.recursos = recursos;
@@ -269,5 +273,7 @@ function quitarCercas(texto: string): string {
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
+
+
 
 

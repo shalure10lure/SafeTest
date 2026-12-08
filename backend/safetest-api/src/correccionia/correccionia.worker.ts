@@ -15,6 +15,7 @@ import type {
 import { AI_CORRECCION_PROVIDER } from '../ia/providers/ai.provider';
 import type { AiProvider } from '../ia/providers/ai.provider';
 import { crearHashCriterio } from './correccionia.criterio';
+import { conReintentosTransitorios } from './correccionia.reintentos';
 import { CONFIANZA_MAXIMA_CRITERIO_PREDETERMINADO } from './correccionia.criterio-predeterminado';
 import {
   describirFalloCorreccion,
@@ -245,8 +246,16 @@ export class CorreccionIaWorker
 
       const solicitud = construirSolicitud(contexto);
       const hashCriterio = crearHashCriterio(contexto.criterio);
-      const resultado = await this.proveedor.corregirRespuesta(solicitud);
-      const normalizado = normalizarResultado(resultado, contexto.puntaje_max);
+      // Si Gemini está saturado (503/429) se reintenta unos segundos antes de
+      // dar la propuesta por fallida.
+      const resultado = await conReintentosTransitorios(() =>
+        this.proveedor.corregirRespuesta(solicitud),
+      );
+      const normalizado = normalizarResultado(
+        resultado,
+        contexto.puntaje_max,
+        (contexto.imagenes?.length ?? 0) > 0,
+      );
 
       // Sin rúbrica ni solución del docente la confianza del modelo no es
       // fiable: se limita para que la interfaz pida revisión cuidadosa.
@@ -358,12 +367,14 @@ function construirSolicitud(
     respuesta_estudiante: contexto.respuesta_estudiante,
     criterio: contexto.criterio,
     puntaje_max: contexto.puntaje_max,
+    ...((contexto.imagenes?.length ?? 0) > 0 ? { imagenes: contexto.imagenes } : {}),
   };
 }
 
 function normalizarResultado(
   resultado: ResultadoCorreccionRespuesta,
   puntajeMaximo: number,
+  conFotos = false,
 ): Omit<ResultadoCorreccionAlmacenado, 'criterio_fuente' | 'criterio_hash'> {
   if (typeof resultado !== 'object' || resultado === null) {
     throw new ErrorProcesamientoCorreccionIa(
@@ -436,6 +447,8 @@ function normalizarResultado(
     explicacion: resultado.explicacion,
     errores,
     confianza,
+    // Sin fotos no hay nada que comparar: se ignora lo que devuelva el modelo.
+    analisis_foto: conFotos ? (resultado.analisis_foto ?? null) : null,
     proveedor: resultado.proveedor,
     modelo: resultado.modelo ?? null,
   };
@@ -456,5 +469,7 @@ function esErrorCorreccionRespuesta(
 
   return error.ubicacion === undefined || typeof error.ubicacion === 'string';
 }
+
+
 
 

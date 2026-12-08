@@ -45,6 +45,8 @@ export class PreguntaRendicionEstudianteDto {
   pregunta_id: number;
   orden: number;
   enunciado: string;
+  /** El estudiante debe adjuntar foto de su procedimiento. */
+  requiere_procedimiento: boolean;
   tipo_respuesta: string | null;
   incisos: IncisoRendicionEstudianteDto[];
   estado_respuesta: EstadoRespuestaPregunta;
@@ -54,3 +56,5 @@ export class PreguntasRendicionEstudianteDto {
   examen_id: number;
   preguntas: PreguntaRendicionEstudianteDto[];
 }
+
+

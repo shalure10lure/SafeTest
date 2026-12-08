@@ -114,6 +114,8 @@ export interface PreguntaRendicionEstudiante {
     pregunta_id: number;
     orden: number;
     enunciado: string;
+    /** El docente pide foto del procedimiento en esta pregunta. */
+    requiere_procedimiento?: boolean;
     tipo_respuesta: string | null;
     incisos: IncisoRendicionEstudiante[];
     estado_respuesta: EstadoRespuestaPregunta;
@@ -550,4 +552,15 @@ export interface AmpliacionTiempoResultado {
 export interface EvaluacionDuplicada {
     examen_id: number;
     titulo: string;
+}
+
+
+
+/** Foto del procedimiento que el estudiante adjunta a un inciso. */
+export interface FotoProcedimiento {
+    imagen_id: string;
+    mime_type: string;
+    bytes: number;
+    /** ISO 8601. */
+    creada_en: string;
 }

@@ -30,6 +30,8 @@ export interface EntradaValidacionSolicitudCorreccionIa {
   tipo_respuesta: string;
   respuesta_texto: string | null;
   opciones_marcadas: number;
+  /** El estudiante adjuntó foto del procedimiento en este inciso. */
+  tiene_fotos?: boolean;
   puntaje_max: number | string;
   solucion_inciso?: Pick<SolucionInciso, 'valor_correcto' | 'rubrica'> | null;
   solucion_referencia?: Pick<IaSolucionReferencia, 'revisada_en'> | null;
@@ -62,12 +64,15 @@ export function validarSolicitudCorreccionIa(
     );
   }
 
+  // Una foto del procedimiento cuenta como respuesta: la IA la lee aunque el
+  // estudiante haya olvidado escribir el resultado.
   if (
     !incisoRespondido(
       entrada.tipo_respuesta,
       entrada.respuesta_texto,
       entrada.opciones_marcadas,
-    )
+    ) &&
+    !entrada.tiene_fotos
   ) {
     throw new ErrorValidacionCorreccionIa(
       'RESPUESTA_VACIA',

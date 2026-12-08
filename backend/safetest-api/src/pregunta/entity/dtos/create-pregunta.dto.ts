@@ -60,6 +60,11 @@ export class CreatePreguntaDto {
   })
   dificultad?: string;
 
+  /** Pide al estudiante una foto de su procedimiento. */
+  @IsOptional()
+  @IsBoolean({ message: 'Indica con verdadero o falso si se pide foto del procedimiento' })
+  requiere_procedimiento?: boolean;
+
   @IsString({ message: 'El tipo de pregunta debe ser texto' })
   @IsIn(TIPOS_RESPUESTA, {
     message: 'El tipo de pregunta no es válido',
@@ -114,3 +119,5 @@ export class CreatePreguntaDto {
   })
   explicacion?: string;
 }
+
+

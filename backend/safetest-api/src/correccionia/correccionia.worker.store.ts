@@ -1,3 +1,7 @@
+import { Optional } from '@nestjs/common';
+import { AlmacenImagenesRespuesta } from '../examen/almacen-imagenes-respuesta';
+import type { ImagenCorreccion } from '../ia/ai.types';
+import { RespuestaImagen } from '../respuestaimagen/entity/respuestaimagen.entity';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, IsNull, Not } from 'typeorm';
@@ -128,7 +132,40 @@ const SQL_AGOTAR = `
 
 @Injectable()
 export class CorreccionIaWorkerStore implements AlmacenCorreccionIa {
-  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly dataSource: DataSource,
+    @Optional() private readonly almacenFotos?: AlmacenImagenesRespuesta,
+  ) {}
+
+  /** Lee las fotos del procedimiento del inciso; una foto ilegible se omite. */
+  private async cargarFotos(clave: {
+    examen_id: number;
+    estudiante_id: number;
+    pregunta_id: number;
+    letra: string;
+  }): Promise<ImagenCorreccion[]> {
+    if (!this.almacenFotos) return [];
+
+    const filas = await this.dataSource.getRepository(RespuestaImagen).find({
+      where: clave,
+      order: { creada_en: 'ASC' },
+      take: 3,
+    });
+
+    const imagenes: ImagenCorreccion[] = [];
+    for (const fila of filas) {
+      try {
+        const contenido = await this.almacenFotos.leer(fila.clave);
+        imagenes.push({
+          mime: fila.mime_type as ImagenCorreccion['mime'],
+          base64: contenido.toString('base64'),
+        });
+      } catch {
+        // Si el archivo falta se corrige con el resto de la información.
+      }
+    }
+    return imagenes;
+  }
 
   async reclamar(ahora: Date): Promise<number | null> {
     const filas = extraerFilas(
@@ -254,6 +291,7 @@ export class CorreccionIaWorkerStore implements AlmacenCorreccionIa {
       criterio,
       criterio_fuente: fuente,
       puntaje_max: puntajeMaximo,
+      imagenes: await this.cargarFotos(claveRespuesta),
     };
   }
 
@@ -306,6 +344,7 @@ export class CorreccionIaWorkerStore implements AlmacenCorreccionIa {
       propuesta.valoracion = resultado.valoracion;
       propuesta.explicacion = resultado.explicacion;
       propuesta.errores = resultado.errores;
+      propuesta.analisis_foto = resultado.analisis_foto ?? null;
       propuesta.confianza =
         resultado.confianza === null ? null : resultado.confianza.toFixed(2);
       propuesta.proveedor = resultado.proveedor;
@@ -503,5 +542,7 @@ function textoDesdeContenido(contenido: unknown): string {
 
   return partes.join('\n');
 }
+
+
 
 

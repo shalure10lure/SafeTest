@@ -111,6 +111,7 @@ export const INSTRUCCION_SISTEMA = [
   'Redacta enunciados claros, sin ambigüedades y sin datos personales.',
   'No repitas preguntas ni opciones dentro de la misma respuesta.',
   'Si el tipo de pregunta es numérica, indica unidades en el enunciado.',
+  'Marca "requiere_procedimiento" en true solo en ejercicios de cálculo o desarrollo matemático donde el estudiante deba mostrar sus pasos; déjalo en false en preguntas conceptuales, de verdadero o falso y de opción múltiple de teoría.',
   'Escribe en español correcto, con tildes, eñes y los signos de apertura ¿ y ¡.',
   'Cuando el ejercicio parta de una expresión matemática (por ejemplo una función como x(t) = 4.0t + 2.0t^2, una ecuación dada o un sistema), pon esa expresión del ejercicio en "recursos" como fórmula LaTeX en lugar de escribirla con ^ o / en el enunciado.',
   'NUNCA pongas en "recursos", en el enunciado ni en las opciones la fórmula o el método con el que se resuelve el ejercicio (por ejemplo la derivada, el teorema o la fórmula del producto punto): el estudiante debe saber qué usar. Esa fórmula de resolución va solo en "explicacion" y en "solucion_referencia".',
@@ -237,6 +238,11 @@ export function construirEsquemaRespuesta(): unknown {
               type: 'string',
               description: 'Justificación breve de la respuesta correcta.',
             },
+            requiere_procedimiento: {
+              type: 'boolean',
+              description:
+                'true si el ejercicio exige mostrar el procedimiento (cálculo o desarrollo matemático).',
+            },
             recursos: {
               type: 'array',
               description:
@@ -274,6 +280,7 @@ export function construirEsquemaRespuesta(): unknown {
             'solucion_referencia',
             'explicacion',
             'recursos',
+            'requiere_procedimiento',
           ],
         },
       },
@@ -324,5 +331,7 @@ function neutralizarDelimitadores(texto: string): string {
     .replace(/<\s*\/?\s*materiales\s*>/gi, '[etiqueta-materiales]')
     .trim();
 }
+
+
 
 

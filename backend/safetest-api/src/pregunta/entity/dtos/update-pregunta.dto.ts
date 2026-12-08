@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
+  IsBoolean,
   IsArray,
   IsIn,
   IsInt,
@@ -20,6 +21,10 @@ import {
 } from './create-pregunta.dto';
 
 export class UpdatePreguntaDto {
+  @IsOptional()
+  @IsBoolean({ message: 'Indica con verdadero o falso si se pide foto del procedimiento' })
+  requiere_procedimiento?: boolean;
+
   @IsOptional()
   @IsString()
   @IsNotEmpty({ message: 'El enunciado no puede estar vacío' })
@@ -93,3 +98,4 @@ export class UpdatePreguntaDto {
   @IsString({ message: 'La solución de referencia debe ser texto' })
   solucion_referencia?: string;
 }
+

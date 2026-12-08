@@ -16,6 +16,8 @@ export interface RespuestaGemini {
 export interface PeticionGemini {
   modelo: string;
   contenido: string;
+  /** Imágenes adjuntas al mismo mensaje (p. ej. foto del procedimiento). */
+  imagenes?: { mime: string; base64: string }[];
   instruccionSistema: string;
   esquemaJson: unknown;
   maxOutputTokens: number;
@@ -46,7 +48,20 @@ export function crearClienteGeminiSdk(
     async generarContenido(peticion) {
       const respuesta = await sdk.models.generateContent({
         model: peticion.modelo,
-        contents: peticion.contenido,
+        contents:
+          peticion.imagenes && peticion.imagenes.length > 0
+            ? [
+                {
+                  role: 'user',
+                  parts: [
+                    { text: peticion.contenido },
+                    ...peticion.imagenes.map((imagen) => ({
+                      inlineData: { mimeType: imagen.mime, data: imagen.base64 },
+                    })),
+                  ],
+                },
+              ]
+            : peticion.contenido,
         config: {
           systemInstruction: peticion.instruccionSistema,
           responseMimeType: 'application/json',
@@ -72,3 +87,5 @@ export function crearClienteGeminiSdk(
     },
   };
 }
+
+

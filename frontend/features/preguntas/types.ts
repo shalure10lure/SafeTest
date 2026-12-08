@@ -33,6 +33,8 @@ export interface Pregunta {
     enunciado: string;
     tema_id: number;
     dificultad: DificultadPregunta | null;
+    /** El estudiante debe adjuntar foto de su procedimiento. */
+    requiere_procedimiento?: boolean;
     origen: string;
     activo: boolean;
     /** ISO 8601. */
@@ -84,6 +86,7 @@ export interface CrearPreguntaDto {
      */
     puntaje_max: number;
     dificultad?: DificultadPregunta;
+    requiere_procedimiento?: boolean;
     opciones?: OpcionPreguntaDto[];
     valor_correcto?: number;
     tolerancia?: number;
@@ -95,6 +98,7 @@ export interface ActualizarPreguntaDto {
     materia_id?: number;
     tema_id?: number;
     dificultad?: DificultadPregunta;
+    requiere_procedimiento?: boolean;
     // Configuración de respuesta: si se envía el tipo, se reemplaza completa.
     tipo_respuesta?: TipoRespuestaPregunta;
     /** Puntaje máximo del inciso configurado por este formulario. */
@@ -130,6 +134,8 @@ export interface PreguntaDetalle {
     enunciado: string;
     tema_id: number;
     dificultad: DificultadPregunta | null;
+    /** El estudiante debe adjuntar foto de su procedimiento. */
+    requiere_procedimiento?: boolean;
     origen: string;
     activo: boolean;
     /** ISO 8601. */
@@ -179,3 +185,4 @@ export interface RecursoPregunta {
 export type CrearRecursoEscritoDto =
     | { tipo: 'formula'; contenido: string }
     | { tipo: 'tabla'; contenido: ContenidoTabla };
+

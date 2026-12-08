@@ -1,5 +1,6 @@
 'use client';
 
+import AnalisisFotoCorreccion from './AnalisisFotoCorreccion';
 import { useEffect, useState, type FormEvent } from 'react';
 
 import type {
@@ -309,6 +310,9 @@ export default function PropuestaCorreccionIa({
           <p className="whitespace-pre-wrap sm:col-span-2">
             <strong>Explicación:</strong> {propuesta.explicacion ?? '—'}
           </p>
+          {propuesta.analisis_foto && (
+            <AnalisisFotoCorreccion analisis={propuesta.analisis_foto} />
+          )}
           <div className="sm:col-span-2">
             <strong>Errores detectados:</strong>
             {propuesta.errores && propuesta.errores.length > 0 ? (

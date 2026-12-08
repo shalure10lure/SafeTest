@@ -44,6 +44,10 @@ export class Pregunta {
   @Column({ type: 'varchar', length: 10, default: 'manual' })
   origen: string;
 
+  // El estudiante debe adjuntar foto de su procedimiento (cálculo, física…).
+  @Column({ name: 'requiere_procedimiento', type: 'boolean', default: false })
+  requiere_procedimiento: boolean;
+
   // Baja lógica: no borrar físicamente preguntas usadas en exámenes.
   @Column({ type: 'boolean', default: true })
   activo: boolean;
@@ -92,3 +96,5 @@ export class Pregunta {
   )
   asignaciones: AsignacionPregunta[];
 }
+
+

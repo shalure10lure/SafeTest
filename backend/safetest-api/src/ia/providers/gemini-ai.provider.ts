@@ -294,6 +294,9 @@ export class GeminiAiProvider implements AiProvider {
         solicitud,
         config.maxCaracteresTotales,
       ),
+      ...(solicitud.imagenes && solicitud.imagenes.length > 0
+        ? { imagenes: solicitud.imagenes }
+        : {}),
       instruccionSistema: INSTRUCCION_SISTEMA_CORRECCION,
       esquemaJson: construirEsquemaCorreccion(),
       maxOutputTokens: config.maxOutputTokens,
@@ -455,6 +458,8 @@ function describirError(error: unknown): string {
       .trim() || 'error desconocido'
   );
 }
+
+
 
 
 
