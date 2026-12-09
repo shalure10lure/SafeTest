@@ -8,6 +8,7 @@ class ExamenPregunta {}
 class ExamenPoolSnapshotPregunta {}
 class Inciso {}
 class OpcionMarcada {}
+class RespuestaImagen {}
 class RespuestaInciso {}
 class SolucionInciso {}
 class SolucionOpcion {}
@@ -36,6 +37,10 @@ beforeAll(async () => {
   jest.unstable_mockModule(
     '../opcionmarcada/entity/opcionmarcada.entity',
     () => ({ OpcionMarcada }),
+  );
+  jest.unstable_mockModule(
+    '../respuestaimagen/entity/respuestaimagen.entity',
+    () => ({ RespuestaImagen }),
   );
   jest.unstable_mockModule(
     '../respuestainciso/entity/respuestainciso.entity',
@@ -81,6 +86,7 @@ interface FilaInciso {
   tipo_respuesta: string;
   puntaje_max: string;
   pregunta: {
+    requiere_procedimiento?: boolean;
     tema: {
       materia: { docente_id: number | null } | null;
     } | null;
@@ -146,6 +152,8 @@ interface Escenario {
   reglas?: FilaRegla[];
   puntajesEvaluacion?: FilaPuntajePreguntaEvaluacion[];
   puntajesInstantanea?: FilaPuntajePreguntaInstantanea[];
+  /** Fotos de procedimiento adjuntas (pregunta_id + letra). */
+  fotos?: { pregunta_id: number; letra: string }[];
 }
 
 interface RepoSimulado {
@@ -160,6 +168,7 @@ function inciso(
   tipo: TipoRespuesta,
   puntajeMax: number,
   docenteId: number | null = 1,
+  requiereProcedimiento = false,
 ): FilaInciso {
   return {
     pregunta_id: preguntaId,
@@ -167,6 +176,7 @@ function inciso(
     tipo_respuesta: tipo,
     puntaje_max: puntajeMax.toString(),
     pregunta: {
+      requiere_procedimiento: requiereProcedimiento,
       tema: {
         materia: docenteId === null ? null : { docente_id: docenteId },
       },
@@ -263,6 +273,7 @@ function montar(escenario: Escenario) {
     [SolucionInciso, repo(escenario.solucionesInciso ?? [])],
     [SolucionOpcion, repo(escenario.solucionesOpcion ?? [])],
     [ReglaCorreccion, repo(escenario.reglas ?? [])],
+    [RespuestaImagen, repo(escenario.fotos ?? [])],
   ]);
 
   const manager = {
@@ -958,6 +969,83 @@ describe('CorreccionRendicionService', () => {
       },
     });
   });
+
+  describe('procedimiento exigido por el docente', () => {
+    it('sin foto, una opción única correcta vale el 60 % y deja aviso', async () => {
+      const respuestas = [respuesta(30, 'a')];
+      const { servicio, manager } = montar({
+        asignaciones: [{ pregunta_id: 30 }],
+        incisos: [inciso(30, 'a', 'opcion_unica', 10, 1, true)],
+        respuestas,
+        opciones: [marcada(30, 'a', 1)],
+        solucionesOpcion: [solucionOpcion(30, 'a', 1)],
+        reglas: [regla(1, 'opcion_unica')],
+      });
+
+      const resultado = await servicio.corregirRendicion(manager, EXAMEN_ID, ESTUDIANTE_ID);
+
+      expect(resultado.notaFinal).toBe('6.00');
+      expect(respuestas[0]).toMatchObject({
+        puntaje_obtenido: '6.00',
+        estado_correccion: 'automatica',
+      });
+      expect(String((respuestas[0] as unknown as { retroalimentacion?: string }).retroalimentacion)).toContain('procedimiento');
+    });
+
+    it('con foto, la misma respuesta correcta vale el puntaje completo', async () => {
+      const respuestas = [respuesta(30, 'a')];
+      const { servicio, manager } = montar({
+        asignaciones: [{ pregunta_id: 30 }],
+        incisos: [inciso(30, 'a', 'opcion_unica', 10, 1, true)],
+        respuestas,
+        opciones: [marcada(30, 'a', 1)],
+        solucionesOpcion: [solucionOpcion(30, 'a', 1)],
+        reglas: [regla(1, 'opcion_unica')],
+        fotos: [{ pregunta_id: 30, letra: 'a' }],
+      });
+
+      const resultado = await servicio.corregirRendicion(manager, EXAMEN_ID, ESTUDIANTE_ID);
+
+      expect(resultado.notaFinal).toBe('10.00');
+      expect(respuestas[0].puntaje_obtenido).toBe('10.00');
+    });
+
+    it('numérica correcta sin foto vale el 60 %', async () => {
+      const respuestas = [respuesta(31, 'a', '8')];
+      const { servicio, manager } = montar({
+        asignaciones: [{ pregunta_id: 31 }],
+        incisos: [inciso(31, 'a', 'numerica', 10, 1, true)],
+        respuestas,
+        solucionesInciso: [solucionInciso(31, 'a', 8)],
+        reglas: [regla(1, 'numerica')],
+      });
+
+      const resultado = await servicio.corregirRendicion(manager, EXAMEN_ID, ESTUDIANTE_ID);
+
+      expect(resultado.notaFinal).toBe('6.00');
+      expect(respuestas[0].puntaje_obtenido).toBe('6.00');
+    });
+
+    it('numérica con foto queda pendiente para valorar respuesta y procedimiento', async () => {
+      const respuestas = [respuesta(31, 'a', '8')];
+      const { servicio, manager } = montar({
+        asignaciones: [{ pregunta_id: 31 }],
+        incisos: [inciso(31, 'a', 'numerica', 10, 1, true)],
+        respuestas,
+        solucionesInciso: [solucionInciso(31, 'a', 8)],
+        reglas: [regla(1, 'numerica')],
+        fotos: [{ pregunta_id: 31, letra: 'a' }],
+      });
+
+      const resultado = await servicio.corregirRendicion(manager, EXAMEN_ID, ESTUDIANTE_ID);
+
+      expect(resultado).toMatchObject({ pendientesRevision: 1, completa: false, notaFinal: null });
+      expect(respuestas[0]).toMatchObject({ puntaje_obtenido: null, estado_correccion: 'pendiente' });
+    });
+  });
 });
+
+
+
 
 

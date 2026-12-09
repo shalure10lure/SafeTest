@@ -509,7 +509,14 @@ export const NAV_DOCENTE: NavSection[] = [
                 label: 'Resultados',
                 href: ROUTES.docente.resultados,
                 icono: TrendingUp,
-                disponible: false,
+                disponible: true,
+                topbar: {
+                    seccion: 'Resultados',
+                    migaFinal: 'Revisión general',
+                    titulo: 'Revisión general de resultados',
+                    subtitulo:
+                        'Revisa, confirma y publica las notas de tus evaluaciones',
+                },
             },
             {
                 label: 'Estadísticas',
@@ -705,6 +712,9 @@ export function obtenerTopbar(
 
     return extra?.topbar ?? item?.topbar;
 }
+
+
+
 
 
 

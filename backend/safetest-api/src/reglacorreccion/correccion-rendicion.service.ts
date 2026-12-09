@@ -10,6 +10,7 @@ import {
   TIPOS_RESPUESTA,
   type TipoRespuesta,
 } from '../pregunta/entity/dtos/create-pregunta.dto';
+import { RespuestaImagen } from '../respuestaimagen/entity/respuestaimagen.entity';
 import { RespuestaInciso } from '../respuestainciso/entity/respuestainciso.entity';
 import { SolucionInciso } from '../solucioninciso/entity/solucioninciso.entity';
 import { SolucionOpcion } from '../solucionopcion/entity/solucionopcion.entity';
@@ -19,6 +20,8 @@ import {
   puntajeNumerico,
   puntajeSeleccionMultiple,
   puntajeSeleccionUnica,
+  puntajeSinProcedimiento,
+  PESO_PROCEDIMIENTO,
 } from './correccion-puntaje';
 import { ReglaCorreccion } from './entity/reglacorreccion.entity';
 
@@ -35,6 +38,8 @@ interface IncisoConPropietario {
   tipo_respuesta: string;
   puntaje_max: string;
   pregunta?: {
+    /** La pregunta pide foto del procedimiento (HU de fotos de procedimiento). */
+    requiere_procedimiento?: boolean;
     tema?: {
       materia?: { docente_id: number | null } | null;
     } | null;
@@ -219,6 +224,23 @@ export class CorreccionRendicionService {
       reglasPorDocenteTipo.set(clave, acumuladas);
     }
 
+    // Incisos (pregunta:letra) donde el estudiante adjuntó foto del procedimiento.
+    // Solo se consulta cuando alguna pregunta lo exige.
+    const incisosConFoto = new Set<string>();
+    if (incisos.some((fila) => fila.pregunta?.requiere_procedimiento === true)) {
+      const fotos = await manager.getRepository(RespuestaImagen).find({
+        where: {
+          examen_id: examenId,
+          estudiante_id: estudianteId,
+          pregunta_id: In(preguntaIds),
+        },
+        select: { pregunta_id: true, letra: true },
+      });
+      for (const foto of fotos) {
+        incisosConFoto.add(claveInciso(foto.pregunta_id, foto.letra));
+      }
+    }
+
     const cambios: RespuestaInciso[] = [];
     let respuestasAutomaticas = 0;
     let pendientesRevision = 0;
@@ -295,6 +317,20 @@ export class CorreccionRendicionService {
         continue;
       }
 
+      // Procedimiento exigido por el docente.
+      const exigeProcedimiento =
+        inciso.pregunta?.requiere_procedimiento === true;
+      const tieneFoto = incisosConFoto.has(clave);
+
+      // Numérica con foto: hay que valorar la respuesta Y el procedimiento
+      // (también cuando la respuesta escrita está vacía y el resultado solo
+      // aparece en la foto). Queda pendiente para la revisión con IA o manual.
+      if (exigeProcedimiento && tieneFoto && tipo === 'numerica') {
+        pendientesRevision += 1;
+        this.marcarPendiente(respuesta, cambios);
+        continue;
+      }
+
       // La respuesta vacía nunca es correcta y solo puede calificarse con 0
       // cuando existe una regla válida y compatible; si falta la regla, el
       // inciso queda pendiente igual que cualquier otra respuesta.
@@ -321,13 +357,27 @@ export class CorreccionRendicionService {
         continue;
       }
 
+      // Sin foto del procedimiento, la respuesta correcta no alcanza el máximo:
+      // quien sí lo adjunta siempre puede obtener más.
+      const sinProcedimiento = exigeProcedimiento && !tieneFoto;
+      const puntajeFinal = sinProcedimiento
+        ? puntajeSinProcedimiento(puntaje)
+        : puntaje;
+
       respuestasAutomaticas += 1;
       puntajesObtenidosPorPregunta.set(
         inciso.pregunta_id,
         (puntajesObtenidosPorPregunta.get(inciso.pregunta_id) ?? 0) +
-          puntaje,
+          puntajeFinal,
       );
-      this.marcarAutomatica(respuesta, puntaje, cambios);
+      this.marcarAutomatica(
+        respuesta,
+        puntajeFinal,
+        cambios,
+        sinProcedimiento
+          ? `No se adjuntó la foto del procedimiento: sin ella solo se puede obtener el ${Math.round((1 - PESO_PROCEDIMIENTO) * 100)} % del puntaje.`
+          : undefined,
+      );
     }
 
     if (cambios.length > 0) {
@@ -551,13 +601,18 @@ export class CorreccionRendicionService {
     respuesta: RespuestaInciso | undefined,
     puntaje: number,
     cambios: RespuestaInciso[],
+    retroalimentacion?: string,
   ): void {
     if (!respuesta) return;
 
     respuesta.puntaje_obtenido = formatearPuntaje(puntaje);
     respuesta.estado_correccion = 'automatica';
+    if (retroalimentacion) respuesta.retroalimentacion = retroalimentacion;
     cambios.push(respuesta);
   }
 }
+
+
+
 
 

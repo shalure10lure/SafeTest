@@ -1,6 +1,6 @@
 'use client';
 
-import BotonVolver from '@/components/ui/BotonVolver';
+import PaginaFormulario, { PanelAyuda } from '@/components/layout/PaginaFormulario';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -61,12 +61,21 @@ export default function NuevoTemaPage() {
     }
 
     return (
-        <main className="mx-auto w-full min-w-0 max-w-3xl space-y-5 p-3 sm:p-6">
-            <header>
-                <BotonVolver href="/docente/temas">Volver a temas</BotonVolver>
-                <h1 className="mt-3 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">Crear tema</h1>
-                <p className="mt-1 text-sm text-muted-foreground">Registra un tema y relaciónalo con una de tus materias activas.</p>
-            </header>
+        <PaginaFormulario
+            titulo="Crear tema"
+            descripcion="Registra un tema y relaciónalo con una de tus materias activas."
+            volverHref="/docente/temas"
+            volverTexto="Volver a temas"
+            panelLateral={
+                <PanelAyuda
+                    items={[
+                        'Un tema agrupa preguntas dentro de una materia.',
+                        'El nombre no puede repetirse dentro de la misma materia.',
+                        'Luego podrás filtrar el banco de preguntas por tema.',
+                    ]}
+                />
+            }
+        >
             <form onSubmit={handleSubmit} className="@container min-w-0 space-y-5 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6">
                 <div>
                     <label htmlFor="nombreTema" className="mb-2 block text-sm font-medium text-foreground">Nombre del tema</label>
@@ -87,8 +96,11 @@ export default function NuevoTemaPage() {
                     <button type="submit" disabled={guardando || cargandoMaterias || materias.length === 0} className={FORM_PRIMARY}>{guardando ? 'Guardando...' : 'Guardar tema'}</button>
                 </div>
             </form>
-        </main>
+        </PaginaFormulario>
     );
 }
+
+
+
 
 
