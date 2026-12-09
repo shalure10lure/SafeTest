@@ -17,8 +17,8 @@ const PREGUNTA: PreguntaBanco = {
 
 afterEach(cleanup);
 
-describe('PreguntaBancoItem — puntaje de la pregunta', () => {
-    it('presenta el puntaje derivado con una etiqueta explícita', () => {
+describe('PreguntaBancoItem — sin puntaje de banco', () => {
+    it('no presenta un puntaje para la pregunta del banco', () => {
         render(
             <PreguntaBancoItem
                 pregunta={PREGUNTA}
@@ -27,9 +27,7 @@ describe('PreguntaBancoItem — puntaje de la pregunta', () => {
             />,
         );
 
-        const puntaje = screen.getByText(/Puntaje de la pregunta:/);
-        expect(puntaje.textContent?.replace(/\s+/g, ' ')).toContain(
-            'Puntaje de la pregunta: 7.5 pts',
-        );
+        expect(screen.queryByText(/Puntaje de la pregunta:/)).toBeNull();
+        expect(screen.queryByText(/7\.5 pts/)).toBeNull();
     });
 });

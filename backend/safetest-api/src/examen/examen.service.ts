@@ -25,7 +25,14 @@ import { GuardarAsignacionDto } from './dto/guardar-asignacion.dto';
 import { GuardarConfiguracionDto } from './dto/guardar-configuracion.dto';
 import { GuardarPuntajesDto } from './dto/guardar-puntajes.dto';
 import { GuardarSeleccionDto } from './dto/guardar-seleccion.dto';
+import type { PuntajePreguntaDto } from './dto/guardar-seleccion.dto';
 import { UpdateExamenDto } from './dto/update-examen.dto';
+import {
+    normalizarPesosIncisos,
+    repartirIgual,
+    repartirProporcional,
+} from './puntajes-incisos';
+import type { PesosIncisos } from './puntajes-incisos';
 import { calcularDistribucionPuntajes } from './puntajes-resumen';
 import {
     calcularPuntajesAleatorioBorrador,
@@ -366,18 +373,6 @@ export class ExamenService {
     // GUARDAR LA CONFIGURACIÓN (paso 3)
 
     async guardarConfiguracion(examenId: number, dto: GuardarConfiguracionDto, docenteId: number) {
-        const examen = await this.examenRepository.findOne({
-            where: { examen_id: examenId, docente_id: docenteId },
-        });
-
-        if (!examen) {
-            throw new NotFoundException('La evaluación no existe.');
-        }
-
-        if (examen.estado !== 'borrador') {
-            throw new BadRequestException('Solo se puede configurar una evaluación en borrador.');
-        }
-
         const desde = new Date(dto.disponible_desde);
         const hasta = new Date(dto.disponible_hasta);
 
@@ -397,23 +392,150 @@ export class ExamenService {
             );
         }
 
-        await this.examenRepository.update(
-            { examen_id: examenId },
-            {
-                orden_preguntas: dto.orden_preguntas,
-                duracion_min: dto.duracion_min,
-                disponible_desde: desde,
-                disponible_hasta: hasta,
-                modo_entrega_nota: dto.modo_entrega_nota,
-                // La columna `numeric` se persiste como texto, igual que otros
-                // puntajes del modelo.
-                puntaje_total: String(dto.puntaje_total),
-                bloquear_primer_cambio_pestana:
-                    dto.bloquear_primer_cambio_pestana ?? examen.bloquear_primer_cambio_pestana,
-            },
-        );
+        await this.dataSource.transaction(async (manager) => {
+            const examen = await manager
+                .getRepository(Examen)
+                .createQueryBuilder('examen')
+                .where('examen.examen_id = :examenId', { examenId })
+                .andWhere('examen.docente_id = :docenteId', { docenteId })
+                .setLock('pessimistic_write')
+                .getOne();
+
+            if (!examen) {
+                throw new NotFoundException('La evaluación no existe.');
+            }
+
+            if (examen.estado !== 'borrador') {
+                throw new BadRequestException('Solo se puede configurar una evaluación en borrador.');
+            }
+
+            await manager.update(
+                Examen,
+                { examen_id: examenId },
+                {
+                    orden_preguntas: dto.orden_preguntas,
+                    duracion_min: dto.duracion_min,
+                    disponible_desde: desde,
+                    disponible_hasta: hasta,
+                    modo_entrega_nota: dto.modo_entrega_nota,
+                    // La columna `numeric` se persiste como texto, igual que otros
+                    // puntajes del modelo.
+                    puntaje_total: String(dto.puntaje_total),
+                    bloquear_primer_cambio_pestana:
+                        dto.bloquear_primer_cambio_pestana ?? examen.bloquear_primer_cambio_pestana,
+                },
+            );
+
+            const totalAnterior = parsearPuntajeDecimal(examen.puntaje_total);
+            const totalNuevo = parsearPuntajeDecimal(dto.puntaje_total);
+
+            if (
+                examen.modo_seleccion === 'manual' &&
+                totalNuevo !== null &&
+                (totalAnterior === null ||
+                    !puntajesDecimalesIguales(totalAnterior, totalNuevo))
+            ) {
+                await this.redistribuirPuntajesManual(
+                    manager,
+                    examenId,
+                    puntajeDecimalANumero(totalNuevo),
+                );
+            }
+        });
 
         return this.findOne(examenId, docenteId);
+    }
+
+    /**
+     * Al definir el total en el paso 3 se reparte en partes iguales entre las
+     * preguntas ya seleccionadas. Los desgloses por inciso se reescalan en la
+     * misma proporción para que su suma siga coincidiendo con la pregunta.
+     */
+    private async redistribuirPuntajesManual(
+        manager: EntityManager,
+        examenId: number,
+        total: number,
+    ) {
+        const filas = await manager.getRepository(ExamenPregunta).find({
+            where: { examen_id: examenId },
+            order: { orden: 'ASC' },
+            lock: { mode: 'pessimistic_write' },
+        });
+
+        if (filas.length === 0) return;
+
+        const reparto = repartirIgual(total, filas.length);
+
+        if (reparto.some((valor) => valor <= 0)) {
+            throw new BadRequestException(
+                'El puntaje total es demasiado pequeño para la cantidad de preguntas seleccionadas.',
+            );
+        }
+
+        for (const [indice, fila] of filas.entries()) {
+            const puntaje = reparto[indice] ?? 0;
+            const pesos = this.escalarPesosIncisos(
+                fila.puntajes_incisos,
+                fila.puntaje,
+                puntaje,
+            );
+
+            await manager.update(
+                ExamenPregunta,
+                { examen_id: examenId, pregunta_id: fila.pregunta_id },
+                {
+                    puntaje: this.textoPuntaje(puntaje),
+                    puntajes_incisos: pesos,
+                },
+            );
+        }
+    }
+
+    /**
+     * Reescala un desglose previo al nuevo puntaje de la pregunta. Devuelve
+     * `null` cuando el desglose no era válido para el puntaje anterior; en ese
+     * caso el cálculo cae al reparto proporcional del banco.
+     */
+    private escalarPesosIncisos(
+        pesos: unknown,
+        puntajeAnterior: string | null,
+        puntajeNuevo: number,
+    ): PesosIncisos | null {
+        if (
+            typeof pesos !== 'object' ||
+            pesos === null ||
+            Array.isArray(pesos)
+        ) {
+            return null;
+        }
+
+        const entradas = Object.entries(pesos as Record<string, unknown>);
+
+        if (entradas.length === 0) return null;
+
+        const valores = entradas.map(([, valor]) => Number(valor));
+
+        if (valores.some((valor) => !Number.isFinite(valor) || valor <= 0)) {
+            return null;
+        }
+
+        const anterior = Number(puntajeAnterior);
+        const sumaAnterior = valores.reduce((suma, valor) => suma + valor, 0);
+
+        if (
+            !Number.isFinite(anterior) ||
+            Math.round(sumaAnterior * 100) !== Math.round(anterior * 100)
+        ) {
+            return null;
+        }
+
+        const reparto = repartirProporcional(puntajeNuevo, valores);
+
+        if (reparto.some((valor) => valor <= 0)) return null;
+
+        return Object.fromEntries(
+            entradas.map(([letra], indice) => [letra, reparto[indice]]),
+        );
     }
 
     // PARALELOS Y ESTUDIANTES DISPONIBLES PARA ASIGNAR (paso 4)
@@ -726,6 +848,7 @@ export class ExamenService {
             // Borrador: cálculo previo aplicando las reglas de T3.2.
             puntajes = await this.calcularPuntajesBorradorAleatorio(
                 criteriosBase,
+                examen.puntaje_total,
             );
             criterios = criteriosBase.map((criterio) => ({
                 tema_id: criterio.tema_id,
@@ -767,6 +890,7 @@ export class ExamenService {
      */
     private async calcularPuntajesBorradorAleatorio(
         criterios: CriterioPuntajeResumen[],
+        puntajeTotal: string | number | null,
     ): Promise<ResumenPuntajes> {
         if (criterios.length === 0) {
             return calcularPuntajesAleatorioBorrador([], []);
@@ -882,7 +1006,15 @@ export class ExamenService {
             },
         );
 
-        return calcularPuntajesAleatorioBorrador(criterios, calculadas);
+        const totalConfigurado = parsearPuntajeDecimal(puntajeTotal);
+
+        return calcularPuntajesAleatorioBorrador(
+            criterios,
+            calculadas,
+            totalConfigurado
+                ? puntajeDecimalANumero(totalConfigurado)
+                : null,
+        );
     }
 
     /**
@@ -1382,57 +1514,143 @@ export class ExamenService {
             cantidad_candidatas: number;
             puntaje_maximo_tema: string;
         }[] = [];
-        const puntajesTemas: PuntajeDecimal[] = [];
+        const puntajesSnapshotPorPregunta = new Map<number, string>();
+        const totalConfigurado = parsearPuntajeDecimal(examen.puntaje_total);
+        let puntajeTotal: PuntajeDecimal;
+
+        if (totalConfigurado) {
+            const totalPreguntas = criterios.reduce(
+                (total, criterio) => total + Number(criterio.cantidad),
+                0,
+            );
+            const reparto = repartirIgual(
+                puntajeDecimalANumero(totalConfigurado),
+                totalPreguntas,
+            );
+
+            if (
+                reparto.length !== totalPreguntas ||
+                reparto.some((valor) => valor <= 0)
+            ) {
+                throw new BadRequestException(
+                    'El puntaje total configurado es demasiado pequeño para la cantidad de preguntas aleatorias.',
+                );
+            }
+
+            let cursor = 0;
+
+            for (const criterio of criterios) {
+                const cantidad = Number(criterio.cantidad);
+                const tramo = reparto.slice(cursor, cursor + cantidad);
+                cursor += cantidad;
+                const candidatas =
+                    preguntasPorTema.get(criterio.tema_id) ?? [];
+                const puntajeTema = tramo.reduce(
+                    (suma, valor) => suma + valor,
+                    0,
+                );
+
+                if (cantidad === candidatas.length) {
+                    // Pool completo: cada candidata recibe su parte exacta.
+                    candidatas.forEach((pregunta, indice) => {
+                        puntajesSnapshotPorPregunta.set(
+                            pregunta.pregunta_id,
+                            this.textoPuntaje(tramo[indice] ?? 0),
+                        );
+                    });
+                } else {
+                    // Pool parcial: todas las candidatas deben valer lo mismo
+                    // para que cualquier selección sume el puntaje del tema.
+                    const porPregunta = puntajeTema / cantidad;
+                    const texto = this.textoPuntajeAlto(porPregunta);
+
+                    for (const pregunta of candidatas) {
+                        puntajesSnapshotPorPregunta.set(
+                            pregunta.pregunta_id,
+                            texto,
+                        );
+                    }
+                }
+
+                temasSnapshot.push({
+                    examen_id: examen.examen_id,
+                    tema_id: criterio.tema_id,
+                    cantidad_seleccionada: cantidad,
+                    cantidad_candidatas: candidatas.length,
+                    puntaje_maximo_tema: this.textoPuntaje(puntajeTema),
+                });
+            }
+
+            // El total configurado es la garantía de la evaluación. El reparto
+            // por pregunta se aproxima a centavos cuando no es divisible.
+            puntajeTotal = totalConfigurado;
+        } else {
+            // Sin total configurado se conserva el cálculo anterior basado en
+            // los puntajes del banco, solo para no romper borradores antiguos.
+            const puntajesTemas: PuntajeDecimal[] = [];
+
+            for (const criterio of criterios) {
+                const candidatas =
+                    preguntasPorTema.get(criterio.tema_id) ?? [];
+                const puntajes = candidatas.map((pregunta) =>
+                    obtenerPuntajePregunta(pregunta.pregunta_id),
+                );
+                const cantidad = Number(criterio.cantidad);
+                let puntajeTema: PuntajeDecimal;
+
+                if (cantidad === candidatas.length) {
+                    puntajeTema = sumarPuntajesDecimales(puntajes);
+                } else {
+                    const puntajeComun = puntajes[0];
+                    const uniforme = puntajes.every((puntaje) =>
+                        puntajesDecimalesIguales(puntaje, puntajeComun),
+                    );
+
+                    if (!uniforme) {
+                        const tema = temaPorId.get(criterio.tema_id);
+                        throw new BadRequestException(
+                            `El tema "${tema?.nombre_tema}" contiene preguntas con puntajes máximos diferentes; solo se puede seleccionar una parte de un pool con puntajes uniformes.`,
+                        );
+                    }
+
+                    puntajeTema = multiplicarPuntajeDecimal(
+                        puntajeComun,
+                        cantidad,
+                    );
+                }
+
+                puntajesTemas.push(puntajeTema);
+                temasSnapshot.push({
+                    examen_id: examen.examen_id,
+                    tema_id: criterio.tema_id,
+                    cantidad_seleccionada: cantidad,
+                    cantidad_candidatas: candidatas.length,
+                    puntaje_maximo_tema: puntajeDecimalATexto(puntajeTema),
+                });
+            }
+
+            for (const pregunta of preguntasActivas) {
+                puntajesSnapshotPorPregunta.set(
+                    pregunta.pregunta_id,
+                    puntajeDecimalATexto(
+                        obtenerPuntajePregunta(pregunta.pregunta_id),
+                    ),
+                );
+            }
+
+            puntajeTotal = sumarPuntajesDecimales(puntajesTemas);
+        }
+
         const preguntasSnapshot = preguntasActivas.map((pregunta) => ({
             examen_id: examen.examen_id,
             tema_id: pregunta.tema_id,
             pregunta_id: pregunta.pregunta_id,
-            puntaje_maximo_pregunta: puntajeDecimalATexto(
-                obtenerPuntajePregunta(pregunta.pregunta_id),
-            ),
+            puntaje_maximo_pregunta:
+                puntajesSnapshotPorPregunta.get(pregunta.pregunta_id) ??
+                puntajeDecimalATexto(
+                    obtenerPuntajePregunta(pregunta.pregunta_id),
+                ),
         }));
-
-        for (const criterio of criterios) {
-            const candidatas =
-                preguntasPorTema.get(criterio.tema_id) ?? [];
-            const puntajes = candidatas.map((pregunta) =>
-                obtenerPuntajePregunta(pregunta.pregunta_id),
-            );
-            const cantidad = Number(criterio.cantidad);
-            let puntajeTema: PuntajeDecimal;
-
-            if (cantidad === candidatas.length) {
-                puntajeTema = sumarPuntajesDecimales(puntajes);
-            } else {
-                const puntajeComun = puntajes[0];
-                const uniforme = puntajes.every((puntaje) =>
-                    puntajesDecimalesIguales(puntaje, puntajeComun),
-                );
-
-                if (!uniforme) {
-                    const tema = temaPorId.get(criterio.tema_id);
-                    throw new BadRequestException(
-                        `El tema "${tema?.nombre_tema}" contiene preguntas con puntajes máximos diferentes; solo se puede seleccionar una parte de un pool con puntajes uniformes.`,
-                    );
-                }
-
-                puntajeTema = multiplicarPuntajeDecimal(
-                    puntajeComun,
-                    cantidad,
-                );
-            }
-
-            puntajesTemas.push(puntajeTema);
-            temasSnapshot.push({
-                examen_id: examen.examen_id,
-                tema_id: criterio.tema_id,
-                cantidad_seleccionada: cantidad,
-                cantidad_candidatas: candidatas.length,
-                puntaje_maximo_tema: puntajeDecimalATexto(puntajeTema),
-            });
-        }
-
-        const puntajeTotal = sumarPuntajesDecimales(puntajesTemas);
 
         if (
             !Number.isFinite(puntajeDecimalANumero(puntajeTotal)) ||
@@ -1908,35 +2126,99 @@ export class ExamenService {
 
         const usosPorPregunta = new Map(filasUsos.map((fila) => [Number(fila.pregunta_id), Number(fila.total)]));
 
-        const porId = new Map(
-            filas.map((fila) => [
-                Number(fila.pregunta_id),
-                {
-                    pregunta_id: Number(fila.pregunta_id),
-                    enunciado: fila.enunciado,
-                    dificultad: fila.dificultad,
-                    tipo_respuesta: fila.tipo_respuesta,
-                    puntos: Number(fila.puntos),
-                    // Puntaje propio de esta evaluación; `null` = aún no se ha
-                    // inicializado (evaluaciones anteriores a esta columna).
-                    puntaje:
-                        fila.puntaje === null || fila.puntaje === undefined
-                            ? null
-                            : Number(fila.puntaje),
-                    total_incisos: Number(fila.total_incisos),
-                    incisos_sin_puntaje: Number(fila.incisos_sin_puntaje),
-                    usada_en: usosPorPregunta.get(Number(fila.pregunta_id)) ?? 0,
-                    activo: fila.activo,
-                    tema: {
-                        tema_id: Number(fila.tema_id),
-                        nombre_tema: fila.nombre_tema,
-                    },
-                    materia: {
-                        materia_id: Number(fila.materia_id),
-                        nombre: fila.materia_nombre,
-                    },
-                },
+        const [filasExamen, incisosBanco] = await Promise.all([
+            manager.getRepository(ExamenPregunta).find({
+                where: { examen_id: examenId, pregunta_id: In(ids) },
+            }),
+            this.obtenerIncisosBanco(ids, manager),
+        ]);
+
+        const pesosPorPregunta = new Map(
+            filasExamen.map((fila) => [
+                fila.pregunta_id,
+                fila.puntajes_incisos ?? null,
             ]),
+        );
+
+        const porId = new Map(
+            filas.map((fila) => {
+                const preguntaId = Number(fila.pregunta_id);
+                const puntaje =
+                    fila.puntaje === null || fila.puntaje === undefined
+                        ? null
+                        : Number(fila.puntaje);
+                const incisosPregunta = (incisosBanco.get(preguntaId) ?? []).map(
+                    (inciso) => ({
+                        letra: inciso.letra,
+                        puntaje_max: Number(inciso.puntaje_max),
+                    }),
+                );
+                const totalBanco = incisosPregunta.reduce(
+                    (total, inciso) =>
+                        total +
+                        (Number.isFinite(inciso.puntaje_max) &&
+                        inciso.puntaje_max > 0
+                            ? inciso.puntaje_max
+                            : 0),
+                    0,
+                );
+                const totalEvaluacion = puntaje ?? totalBanco;
+                const pesosGuardados = pesosPorPregunta.get(preguntaId) ?? null;
+                const reparto = repartirProporcional(
+                    totalEvaluacion,
+                    incisosPregunta.map((inciso) => inciso.puntaje_max),
+                );
+                const pesos =
+                    normalizarPesosIncisos(
+                        pesosGuardados,
+                        incisosPregunta,
+                        totalEvaluacion,
+                    ) ??
+                    new Map(
+                        incisosPregunta.map((inciso, indice) => [
+                            inciso.letra,
+                            reparto[indice] ?? 0,
+                        ]),
+                    );
+
+                return [
+                    preguntaId,
+                    {
+                        pregunta_id: preguntaId,
+                        enunciado: fila.enunciado,
+                        dificultad: fila.dificultad,
+                        tipo_respuesta: fila.tipo_respuesta,
+                        puntos: Number(fila.puntos),
+                        // Puntaje propio de esta evaluación; `null` = aún no se ha
+                        // inicializado (evaluaciones anteriores a esta columna).
+                        puntaje,
+                        // Pesos guardados de la evaluación (puede ser `null`).
+                        puntajes_incisos: pesosGuardados,
+                        // Incisos con su máximo en el banco y el peso efectivo en
+                        // la escala de esta evaluación.
+                        incisos: incisosPregunta.map((inciso) => ({
+                            letra: inciso.letra,
+                            puntaje_max: inciso.puntaje_max,
+                            puntaje:
+                                pesos.get(inciso.letra) ??
+                                inciso.puntaje_max,
+                        })),
+                        total_incisos: Number(fila.total_incisos),
+                        incisos_sin_puntaje: Number(fila.incisos_sin_puntaje),
+                        usada_en:
+                            usosPorPregunta.get(preguntaId) ?? 0,
+                        activo: fila.activo,
+                        tema: {
+                            tema_id: Number(fila.tema_id),
+                            nombre_tema: fila.nombre_tema,
+                        },
+                        materia: {
+                            materia_id: Number(fila.materia_id),
+                            nombre: fila.materia_nombre,
+                        },
+                    },
+                ];
+            }),
         );
 
         // Se conserva el orden de la selección guardada.
@@ -2043,6 +2325,11 @@ export class ExamenService {
             order: { nombre_tema: 'ASC' },
         });
 
+        const incisosBanco = await this.obtenerIncisosBanco(
+            preguntasMateria.map((fila) => Number(fila.pregunta_id)),
+            this.dataSource.manager,
+        );
+
         return {
             materia_id: materiaId,
             // Total de preguntas del docente, de todas sus materias.
@@ -2054,6 +2341,12 @@ export class ExamenService {
                 tipo_respuesta: fila.tipo_respuesta,
                 puntos: Number(fila.puntos),
                 usada_en: usosPorPregunta.get(Number(fila.pregunta_id)) ?? 0,
+                incisos: (
+                    incisosBanco.get(Number(fila.pregunta_id)) ?? []
+                ).map((inciso) => ({
+                    letra: inciso.letra,
+                    puntaje_max: Number(inciso.puntaje_max),
+                })),
                 tema: {
                     tema_id: Number(fila.tema_id),
                     nombre_tema: fila.nombre_tema,
@@ -2123,7 +2416,7 @@ export class ExamenService {
                 const puntajesSolicitados = new Map(
                     (dto.puntajes ?? []).map((fila) => [
                         fila.pregunta_id,
-                        fila.puntaje,
+                        fila,
                     ]),
                 );
                 const fueraDeSeleccion = [...puntajesSolicitados.keys()].filter(
@@ -2146,6 +2439,16 @@ export class ExamenService {
                     ids,
                     manager,
                 );
+                const incisosBanco = await this.obtenerIncisosBanco(
+                    ids,
+                    manager,
+                );
+                const filasPrevias = await manager
+                    .getRepository(ExamenPregunta)
+                    .find({ where: { examen_id: examenId } });
+                const previasPorId = new Map(
+                    filasPrevias.map((fila) => [fila.pregunta_id, fila]),
+                );
 
                 await manager.delete(ExamenPregunta, { examen_id: examenId });
                 await manager.delete(ExamenTema, { examen_id: examenId });
@@ -2153,20 +2456,33 @@ export class ExamenService {
                 if (ids.length > 0) {
                     await manager.insert(
                         ExamenPregunta,
-                        ids.map((pregunta_id, indice) => ({
-                            examen_id: examenId,
-                            pregunta_id,
-                            orden: indice + 1,
-                            // Sin un puntaje explícito, se conserva el valor
-                            // inicial del banco.
-                            puntaje:
-                                puntajesSolicitados.get(pregunta_id) !==
-                                undefined
-                                    ? String(
-                                        puntajesSolicitados.get(pregunta_id),
-                                    )
-                                    : (puntajesBanco.get(pregunta_id) ?? null),
-                        })),
+                        ids.map((pregunta_id, indice) => {
+                            const solicitado =
+                                puntajesSolicitados.get(pregunta_id);
+                            const puntajeTexto =
+                                solicitado !== undefined
+                                    ? this.textoPuntaje(solicitado.puntaje)
+                                    : (puntajesBanco.get(pregunta_id) ?? null);
+                            const pesos = this.resolverPesosIncisos(
+                                pregunta_id,
+                                solicitado,
+                                incisosBanco.get(pregunta_id) ?? [],
+                                parsearPuntajeDecimal(puntajeTexto),
+                                previasPorId.get(pregunta_id),
+                            );
+
+                            return {
+                                examen_id: examenId,
+                                pregunta_id,
+                                orden: indice + 1,
+                                // Sin un puntaje explícito, se conserva el
+                                // valor inicial del banco.
+                                puntaje: puntajeTexto,
+                                ...(pesos !== null
+                                    ? { puntajes_incisos: pesos }
+                                    : {}),
+                            };
+                        }),
                     );
                 }
 
@@ -2350,14 +2666,55 @@ export class ExamenService {
                 );
             }
 
+            const itemsConIncisos = dto.puntajes.filter(
+                (item) => item.incisos !== undefined,
+            );
+            const incisosBanco =
+                itemsConIncisos.length > 0
+                    ? await this.obtenerIncisosBanco(
+                        itemsConIncisos.map((item) => item.pregunta_id),
+                        manager,
+                    )
+                    : new Map<number, { letra: string; puntaje_max: string }[]>();
+
             for (const item of dto.puntajes) {
+                const fila = preguntasPorId.get(item.pregunta_id)!;
+                const puntajeTexto = this.textoPuntaje(item.puntaje);
+                const actualizacion: {
+                    puntaje: string;
+                    puntajes_incisos?: PesosIncisos | null;
+                } = { puntaje: puntajeTexto };
+
+                if (item.incisos !== undefined) {
+                    actualizacion.puntajes_incisos =
+                        this.validarPesosIncisos(
+                            item,
+                            incisosBanco.get(item.pregunta_id) ?? [],
+                            parsearPuntajeDecimal(puntajeTexto),
+                        );
+                } else if (fila.puntajes_incisos != null) {
+                    // Si cambia el total sin un nuevo desglose, los pesos
+                    // anteriores dejan de ser válidos y se vuelve al reparto
+                    // proporcional del banco.
+                    const anterior = parsearPuntajeDecimal(fila.puntaje);
+                    const nuevo = solicitados.get(item.pregunta_id);
+
+                    if (
+                        !anterior ||
+                        !nuevo ||
+                        !puntajesDecimalesIguales(anterior, nuevo)
+                    ) {
+                        actualizacion.puntajes_incisos = null;
+                    }
+                }
+
                 await manager.update(
                     ExamenPregunta,
                     {
                         examen_id: examenId,
                         pregunta_id: item.pregunta_id,
                     },
-                    { puntaje: String(item.puntaje) },
+                    actualizacion,
                 );
             }
         });
@@ -2397,6 +2754,173 @@ export class ExamenService {
         }
 
         return puntajes;
+    }
+
+    private textoPuntaje(valor: number): string {
+        const puntaje = parsearPuntajeDecimal(valor);
+
+        return puntaje ? puntajeDecimalATexto(puntaje) : String(valor);
+    }
+
+    /** Conserva hasta seis decimales para repartos no divisibles. */
+    private textoPuntajeAlto(valor: number): string {
+        if (!Number.isFinite(valor)) return '0';
+
+        return String(Math.round(valor * 1_000_000) / 1_000_000);
+    }
+
+    // Incisos del banco de cada pregunta, ordenados por letra. La consulta se
+    // usa para validar y para devolver el desglose al frontend.
+    private async obtenerIncisosBanco(
+        ids: number[],
+        manager: EntityManager,
+    ): Promise<Map<number, { letra: string; puntaje_max: string }[]>> {
+        if (ids.length === 0) return new Map();
+
+        const filas = await manager
+            .getRepository(Inciso)
+            .createQueryBuilder('inciso')
+            .select('inciso.pregunta_id', 'pregunta_id')
+            .addSelect('inciso.letra', 'letra')
+            .addSelect('inciso.puntaje_max', 'puntaje_max')
+            .where('inciso.pregunta_id IN (:...ids)', { ids })
+            .orderBy('inciso.pregunta_id', 'ASC')
+            .addOrderBy('inciso.letra', 'ASC')
+            .getRawMany<{
+                pregunta_id: number;
+                letra: string;
+                puntaje_max: string;
+            }>();
+
+        const incisos = new Map<
+            number,
+            { letra: string; puntaje_max: string }[]
+        >();
+
+        for (const fila of filas) {
+            const preguntaId = Number(fila.pregunta_id);
+            const lista = incisos.get(preguntaId) ?? [];
+
+            lista.push({ letra: fila.letra, puntaje_max: fila.puntaje_max });
+            incisos.set(preguntaId, lista);
+        }
+
+        return incisos;
+    }
+
+    /**
+     * Valida los pesos enviados para una pregunta y los devuelve listos para
+     * guardar. La suma debe coincidir exactamente con el puntaje de la
+     * pregunta y deben estar todos los incisos del banco.
+     */
+    private validarPesosIncisos(
+        item: PuntajePreguntaDto,
+        incisosBanco: { letra: string; puntaje_max: string }[],
+        puntaje: PuntajeDecimal | null,
+    ): PesosIncisos {
+        const solicitados = item.incisos ?? [];
+
+        if (solicitados.length === 0) {
+            throw new BadRequestException(
+                `La pregunta #${item.pregunta_id} debe indicar el puntaje de sus incisos.`,
+            );
+        }
+
+        if (!puntaje) {
+            throw new BadRequestException(
+                `La pregunta #${item.pregunta_id} debe tener un puntaje mayor que cero.`,
+            );
+        }
+
+        if (incisosBanco.length === 0) {
+            throw new BadRequestException(
+                `La pregunta #${item.pregunta_id} no tiene incisos para desglosar.`,
+            );
+        }
+
+        const letrasBanco = new Set(incisosBanco.map((inciso) => inciso.letra));
+
+        if (letrasBanco.size !== solicitados.length) {
+            throw new BadRequestException(
+                `La pregunta #${item.pregunta_id} debe indicar el puntaje de todos sus incisos.`,
+            );
+        }
+
+        const pesos: PesosIncisos = {};
+        const valores: PuntajeDecimal[] = [];
+
+        for (const inciso of solicitados) {
+            if (!letrasBanco.has(inciso.letra)) {
+                throw new BadRequestException(
+                    `El inciso "${inciso.letra}" no pertenece a la pregunta #${item.pregunta_id}.`,
+                );
+            }
+
+            const valor = parsearPuntajeDecimal(inciso.puntaje);
+
+            if (!valor) {
+                throw new BadRequestException(
+                    `El puntaje del inciso "${inciso.letra}" de la pregunta #${item.pregunta_id} debe ser un número mayor que cero con un máximo de 2 decimales.`,
+                );
+            }
+
+            pesos[inciso.letra] = puntajeDecimalANumero(valor);
+            valores.push(valor);
+        }
+
+        const suma = sumarPuntajesDecimales(valores);
+
+        if (!puntajesDecimalesIguales(suma, puntaje)) {
+            throw new BadRequestException(
+                `La suma de los incisos de la pregunta #${item.pregunta_id} (${puntajeDecimalATexto(suma)}) debe coincidir con su puntaje (${puntajeDecimalATexto(puntaje)}).`,
+            );
+        }
+
+        return pesos;
+    }
+
+    /**
+     * Decide qué pesos guardar al reemplazar la selección. Si el cliente no
+     * envía el desglose, se conservan los pesos anteriores solo cuando el
+     * puntaje de la pregunta no cambió.
+     */
+    private resolverPesosIncisos(
+        preguntaId: number,
+        item: PuntajePreguntaDto | undefined,
+        incisosBanco: { letra: string; puntaje_max: string }[],
+        puntaje: PuntajeDecimal | null,
+        previa: ExamenPregunta | undefined,
+    ): PesosIncisos | null {
+        if (item?.incisos !== undefined) {
+            return this.validarPesosIncisos(item, incisosBanco, puntaje);
+        }
+
+        if (
+            previa?.puntajes_incisos != null &&
+            puntaje !== null
+        ) {
+            const anterior = parsearPuntajeDecimal(previa.puntaje);
+
+            if (
+                anterior !== null &&
+                puntajesDecimalesIguales(anterior, puntaje)
+            ) {
+                const normalizados = normalizarPesosIncisos(
+                    previa.puntajes_incisos,
+                    incisosBanco.map((inciso) => ({
+                        letra: inciso.letra,
+                        puntaje_max: Number(inciso.puntaje_max),
+                    })),
+                    puntajeDecimalANumero(puntaje),
+                );
+
+                if (normalizados) {
+                    return Object.fromEntries(normalizados);
+                }
+            }
+        }
+
+        return null;
     }
 
     // Las preguntas deben existir, estar activas y ser del docente.

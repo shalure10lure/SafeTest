@@ -33,6 +33,12 @@ import {
 const LETRA_INCISO = 'a';
 
 /**
+ * Puntaje técnico del banco cuando el formulario no envía uno. El puntaje
+ * real de una pregunta se asigna al configurar cada evaluación.
+ */
+const PUNTAJE_BANCO_POR_DEFECTO = 1;
+
+/**
  * Origen interno de la pregunta. El cliente nunca lo envía: el controlador
  * usa 'manual' y la aceptación de propuestas generadas por IA usa 'ia'.
  */
@@ -505,7 +511,7 @@ export class PreguntaService {
       letra: LETRA_INCISO,
       enunciado_inciso: enunciado,
       tipo_respuesta: dto.tipo_respuesta,
-      puntaje_max: dto.puntaje_max.toString(),
+      puntaje_max: (dto.puntaje_max ?? PUNTAJE_BANCO_POR_DEFECTO).toString(),
     });
 
     await manager.save(inciso);
@@ -698,18 +704,14 @@ export class PreguntaService {
           }),
         });
       } else {
-        if (dto.puntaje_max === undefined) {
-          throw new BadRequestException(
-            'Indica el puntaje máximo del inciso',
-          );
-        }
-
         await manager.save(
           manager.create(Inciso, {
             ...clave,
             enunciado_inciso: enunciadoInciso,
             tipo_respuesta: tipo,
-            puntaje_max: dto.puntaje_max.toString(),
+            puntaje_max: (
+              dto.puntaje_max ?? PUNTAJE_BANCO_POR_DEFECTO
+            ).toString(),
           }),
         );
       }

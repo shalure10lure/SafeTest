@@ -429,6 +429,70 @@ describe('calcularPuntajesAleatorioBorrador', () => {
     ]);
   });
 
+  it('reparte el total configurado en partes iguales e ignora los puntajes del banco', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [{ ...criterio, cantidad: 2 }],
+      [
+        candidata({ pregunta_id: 1, puntaje: decimal(3) }),
+        candidata({ pregunta_id: 2, puntaje: decimal(7) }),
+      ],
+      100,
+    );
+
+    expect(resultado).toMatchObject({
+      disponible: true,
+      puntaje_total: 100,
+      motivo: null,
+    });
+    expect(resultado.temas[0]).toMatchObject({
+      cantidad_seleccionada: 2,
+      cantidad_candidatas: 2,
+      puntaje_maximo: 100,
+      garantizado: true,
+    });
+    expect(resultado.preguntas.map((pregunta) => pregunta.puntaje_maximo)).toEqual([
+      50, 50,
+    ]);
+  });
+
+  it('usa un valor uniforme en un pool parcial con total configurado', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [criterio],
+      [
+        candidata({ pregunta_id: 1, puntaje: decimal(3) }),
+        candidata({ pregunta_id: 2, puntaje: decimal(7) }),
+      ],
+      100,
+    );
+
+    expect(resultado.disponible).toBe(true);
+    expect(resultado.puntaje_total).toBe(100);
+    expect(resultado.temas[0].puntaje_maximo).toBe(100);
+    expect(resultado.preguntas.map((pregunta) => pregunta.puntaje_maximo)).toEqual([
+      100, 100,
+    ]);
+  });
+
+  it('sigue detectando candidatas sin incisos aunque haya total configurado', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [{ ...criterio, cantidad: 2 }],
+      [
+        candidata({ pregunta_id: 1 }),
+        candidata({
+          pregunta_id: 2,
+          puntaje: null,
+          motivo: 'sin_incisos',
+          incisos: [],
+        }),
+      ],
+      100,
+    );
+
+    expect(resultado.disponible).toBe(false);
+    expect(resultado.puntaje_total).toBeNull();
+    expect(resultado.motivo).toBe('pregunta_sin_puntaje');
+  });
+
   it('explica que no hay criterios cuando el pool está vacío', () => {
     const resultado = calcularPuntajesAleatorioBorrador([], []);
 

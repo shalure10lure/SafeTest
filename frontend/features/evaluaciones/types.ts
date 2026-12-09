@@ -239,6 +239,18 @@ export interface EvaluacionDetalle extends Evaluacion {
     criterios: CriterioTema[];
 }
 
+/** Inciso del banco con su puntaje máximo. */
+export interface IncisoBanco {
+    letra: string;
+    puntaje_max: number;
+}
+
+/** Inciso con el peso que tiene dentro de una evaluación concreta. */
+export interface IncisoPuntajeEvaluacion extends IncisoBanco {
+    /** Peso del inciso en la escala de la evaluación. */
+    puntaje: number;
+}
+
 export interface PreguntaBanco {
     pregunta_id: number;
     enunciado: string;
@@ -249,6 +261,8 @@ export interface PreguntaBanco {
     puntos: number;
     /** En cuántas otras evaluaciones ya se usó. */
     usada_en: number;
+    /** Incisos del banco; se usa para desglosar el puntaje de la evaluación. */
+    incisos?: IncisoBanco[];
     tema: {
         tema_id: number;
         nombre_tema: string;
@@ -265,10 +279,13 @@ export interface PreguntaSeleccionada extends PreguntaBanco {
     activo: boolean;
     /**
      * Puntaje propio de la pregunta en esta evaluación. `null` en evaluaciones
-     * guardadas antes de que existiera esta columna; en ese caso se usa
-     * `puntos` (el valor del banco).
+     * antiguas; en ese caso se propone un reparto equitativo del total.
      */
     puntaje: number | null;
+    /** Pesos por inciso guardados en esta evaluación; `null` si no hay desglose. */
+    puntajes_incisos?: Record<string, number> | null;
+    /** Incisos con su máximo de banco y el peso efectivo en la evaluación. */
+    incisos?: IncisoPuntajeEvaluacion[];
     /** Cantidad de incisos de la pregunta (lo devuelve `GET /examenes/:id/resumen`). */
     total_incisos?: number;
     /** Incisos cuyo `puntaje_max` no es mayor que 0. */
@@ -295,13 +312,25 @@ export interface PuntajePreguntaSeleccion {
     pregunta_id: number;
     /** Número positivo con un máximo de 2 decimales. */
     puntaje: number;
+    /**
+     * Desglose del puntaje entre los incisos. Solo se envía para preguntas con
+     * más de un inciso; la suma debe coincidir con `puntaje`.
+     */
+    incisos?: IncisoPuntajeSeleccion[];
+}
+
+/** Peso que recibe un inciso dentro del puntaje de su pregunta. */
+export interface IncisoPuntajeSeleccion {
+    letra: string;
+    /** Número positivo con un máximo de 2 decimales. */
+    puntaje: number;
 }
 
 export type GuardarSeleccionDto =
     | {
         modo_seleccion: 'manual';
         pregunta_ids: number[];
-        /** Si falta una pregunta, el backend usa el puntaje del banco. */
+        /** Puntaje asignado a cada pregunta; el paso 3 lo redistribuye. */
         puntajes?: PuntajePreguntaSeleccion[];
     }
     | { modo_seleccion: 'aleatorio'; criterios: CriterioTema[] };

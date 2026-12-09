@@ -26,6 +26,13 @@ async function erroresDe(
 }
 
 describe('CreatePreguntaDto — contrato de puntaje', () => {
+  it('acepta la creación sin puntaje_max: el banco ya no lo exige', async () => {
+    const instancia = plainToInstance(CreatePreguntaDto, PREGUNTA_BASE);
+
+    expect(instancia.puntaje_max).toBeUndefined();
+    await expect(validate(instancia)).resolves.toHaveLength(0);
+  });
+
   it('acepta puntaje_max y lo convierte a número', async () => {
     const instancia = plainToInstance(CreatePreguntaDto, {
       ...PREGUNTA_BASE,

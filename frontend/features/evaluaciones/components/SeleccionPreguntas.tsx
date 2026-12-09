@@ -9,7 +9,14 @@ import LinkButton from "@/components/ui/LinkButton";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 
-import { formatearPuntos, parsearPuntaje, sumarPuntos } from "../formato";
+import {
+  formatearPuntos,
+  parsearPuntaje,
+  puntajesIguales,
+  repartirIgual,
+  repartirProporcional,
+  sumarPuntos,
+} from "../formato";
 import { useBancoPreguntas } from "../hooks/useBancoPreguntas";
 import { useEvaluacion } from "../hooks/useEvaluacion";
 import { mensajeDeError } from "../mensaje-error";
@@ -54,6 +61,13 @@ function FormularioSeleccion({
    * muestra su puntaje guardado o, al agregarla, el del banco.
    */
   const [puntajes, setPuntajes] = useState<Record<number, string>>({});
+  /**
+   * Ediciones del puntaje por inciso. Solo se usan para preguntas con más de
+   * un inciso; si falta una letra se muestra el peso guardado o el del banco.
+   */
+  const [incisos, setIncisos] = useState<
+    Record<number, Record<string, string>>
+  >({});
   const [temaId, setTemaId] = useState<number | null>(null);
   const [busqueda, setBusqueda] = useState("");
 
@@ -105,15 +119,170 @@ function FormularioSeleccion({
 
     if (!pregunta) return "";
 
-    // Puntaje guardado en la evaluación o, al agregarla, el del banco.
-    return String(pregunta.puntaje ?? pregunta.puntos);
+    // Puntaje guardado en esta evaluación o, al agregarla, un reparto
+    // equitativo del total configurado. El banco ya no define puntajes.
+    if (pregunta.puntaje !== null && pregunta.puntaje !== undefined) {
+      return String(pregunta.puntaje);
+    }
+
+    if (evaluacion.puntaje_total !== null && seleccionIds.length > 0) {
+      return formatearPuntos(
+        evaluacion.puntaje_total / seleccionIds.length,
+      );
+    }
+
+    return "1";
   }
 
-  const items = seleccionIds.map((id) => ({
-    id,
-    pregunta: conocidas[id],
-    puntaje: textoPuntaje(id),
-  }));
+  const items = seleccionIds.map((id) => {
+    const lista = incisosDe(id);
+
+    return {
+      id,
+      pregunta: conocidas[id],
+      puntaje: textoPuntaje(id),
+      incisos:
+        lista.length > 1
+          ? lista.map((inciso) => ({
+              letra: inciso.letra,
+              puntaje: textoInciso(id, inciso.letra),
+            }))
+          : undefined,
+    };
+  });
+
+  function incisosDe(id: number) {
+    return conocidas[id]?.incisos ?? [];
+  }
+
+  function textoInciso(id: number, letra: string): string {
+    const editado = incisos[id]?.[letra];
+
+    if (editado !== undefined) return editado;
+
+    const lista = incisosDe(id);
+    const indice = lista.findIndex((item) => item.letra === letra);
+
+    if (indice < 0) return "";
+
+    const inciso = lista[indice];
+    const totalPregunta = parsearPuntaje(textoPuntaje(id));
+    const sumaActual = sumarPuntos(lista.map((item) => item.puntaje));
+
+    // Si los pesos guardados ya suman el puntaje de la pregunta, se usan tal
+    // cual. Si no (pregunta nueva o total redistribuido), se escalan desde el
+    // banco para que el desglose siempre cierre.
+    if (
+      totalPregunta === null ||
+      puntajesIguales(sumaActual, totalPregunta)
+    ) {
+      return formatearPuntos(inciso.puntaje);
+    }
+
+    const reparto = repartirProporcional(
+      totalPregunta,
+      lista.map((item) => item.puntaje),
+    );
+
+    return formatearPuntos(reparto[indice] ?? 0);
+  }
+
+  /** Pesos actuales de los incisos, incluidas las ediciones válidas. */
+  function pesosIncisosActuales(id: number): number[] | null {
+    const lista = incisosDe(id);
+
+    if (lista.length === 0) return null;
+
+    const editados = incisos[id];
+
+    if (editados) {
+      const valores = lista.map((inciso) =>
+        parsearPuntaje(
+          editados[inciso.letra] ?? textoInciso(id, inciso.letra),
+        ),
+      );
+
+      if (valores.every((valor): valor is number => valor !== null)) {
+        return valores;
+      }
+    }
+
+    return lista.map((inciso) => inciso.puntaje);
+  }
+
+  /** Aplica nuevos totales por pregunta y reparte cada desglose interno. */
+  function aplicarPuntajes(nuevos: Record<number, number>) {
+    setPuntajes((actual) => {
+      const siguientes = { ...actual };
+
+      for (const [clave, total] of Object.entries(nuevos)) {
+        siguientes[Number(clave)] = formatearPuntos(total);
+      }
+
+      return siguientes;
+    });
+
+    setIncisos((actual) => {
+      const siguientes = { ...actual };
+
+      for (const [clave, total] of Object.entries(nuevos)) {
+        const id = Number(clave);
+        const actuales = pesosIncisosActuales(id);
+
+        if (!actuales || actuales.length <= 1) continue;
+
+        const reparto = repartirProporcional(total, actuales);
+
+        siguientes[id] = Object.fromEntries(
+          incisosDe(id).map((inciso, indice) => [
+            inciso.letra,
+            formatearPuntos(reparto[indice] ?? 0),
+          ]),
+        );
+      }
+
+      return siguientes;
+    });
+  }
+
+  function sumaPuntajesActuales(): number | null {
+    const valores = seleccionIds.map((id) => parsearPuntaje(textoPuntaje(id)));
+
+    if (valores.some((valor) => valor === null)) return null;
+
+    return sumarPuntos(valores.filter((valor): valor is number => valor !== null));
+  }
+
+  function repartirIgualPreguntas() {
+    if (seleccionIds.length === 0) return;
+
+    const total = evaluacion.puntaje_total ?? sumaPuntajesActuales();
+
+    if (total === null || total <= 0) return;
+
+    const reparto = repartirIgual(total, seleccionIds.length);
+
+    aplicarPuntajes(
+      Object.fromEntries(
+        seleccionIds.map((id, indice) => [id, reparto[indice] ?? 0]),
+      ),
+    );
+  }
+
+  function repartirProporcionalPreguntas(total: number) {
+    if (seleccionIds.length === 0 || total <= 0) return;
+
+    const partes = seleccionIds.map(
+      (id) => parsearPuntaje(textoPuntaje(id)) ?? 0,
+    );
+    const reparto = repartirProporcional(total, partes);
+
+    aplicarPuntajes(
+      Object.fromEntries(
+        seleccionIds.map((id, indice) => [id, reparto[indice] ?? 0]),
+      ),
+    );
+  }
 
   function alternar(id: number) {
     const quitar = seleccionIds.includes(id);
@@ -129,11 +298,45 @@ function FormularioSeleccion({
         delete siguientes[id];
         return siguientes;
       });
+      setIncisos((actual) => {
+        const siguientes = { ...actual };
+        delete siguientes[id];
+        return siguientes;
+      });
     }
   }
 
   function cambiarPuntaje(id: number, valor: string) {
     setPuntajes((actual) => ({ ...actual, [id]: valor }));
+
+    const nuevo = parsearPuntaje(valor);
+    const actuales = pesosIncisosActuales(id);
+
+    // Al cambiar el total de la pregunta, el desglose interno se reescala
+    // proporcionalmente para que siga sumando el nuevo puntaje.
+    if (nuevo !== null && actuales && actuales.length > 1) {
+      const reparto = repartirProporcional(nuevo, actuales);
+
+      setIncisos((actual) => ({
+        ...actual,
+        [id]: Object.fromEntries(
+          incisosDe(id).map((inciso, indice) => [
+            inciso.letra,
+            formatearPuntos(reparto[indice] ?? 0),
+          ]),
+        ),
+      }));
+    }
+  }
+
+  function cambiarInciso(id: number, letra: string, valor: string) {
+    setIncisos((actual) => ({
+      ...actual,
+      [id]: {
+        ...(actual[id] ?? {}),
+        [letra]: valor,
+      },
+    }));
   }
 
   function cambiarTema(clave: number, temaId: number | null) {
@@ -202,7 +405,41 @@ function FormularioSeleccion({
           return;
         }
 
-        puntajesSeleccionados.push({ pregunta_id: id, puntaje });
+        const item: PuntajePreguntaSeleccion = { pregunta_id: id, puntaje };
+        const listaIncisos = incisosDe(id);
+
+        // El desglose solo se envía para preguntas con varios incisos.
+        if (listaIncisos.length > 1) {
+          const valores = listaIncisos.map((inciso) =>
+            parsearPuntaje(textoInciso(id, inciso.letra)),
+          );
+
+          if (valores.some((valor) => valor === null)) {
+            setErrorGuardar(
+              "Cada inciso debe tener un puntaje mayor que cero con un máximo de 2 decimales.",
+            );
+            return;
+          }
+
+          const numeros = valores.filter(
+            (valor): valor is number => valor !== null,
+          );
+          const sumaIncisos = sumarPuntos(numeros);
+
+          if (!puntajesIguales(sumaIncisos, puntaje)) {
+            setErrorGuardar(
+              `La suma de los incisos de la pregunta #${id} (${formatearPuntos(sumaIncisos)} pts) debe coincidir con su puntaje (${formatearPuntos(puntaje)} pts).`,
+            );
+            return;
+          }
+
+          item.incisos = listaIncisos.map((inciso, indice) => ({
+            letra: inciso.letra,
+            puntaje: numeros[indice],
+          }));
+        }
+
+        puntajesSeleccionados.push(item);
       }
 
       const suma = sumarPuntos(
@@ -391,6 +628,9 @@ function FormularioSeleccion({
           items={items}
           onQuitar={alternar}
           onCambiarPuntaje={cambiarPuntaje}
+          onCambiarInciso={cambiarInciso}
+          onRepartirIgual={repartirIgualPreguntas}
+          onRepartirProporcional={repartirProporcionalPreguntas}
           puntajeTotal={evaluacion.puntaje_total}
         />
       )}

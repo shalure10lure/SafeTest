@@ -10,7 +10,6 @@ export interface DatosFormularioPregunta {
     temaId: string;
     temasDeMateria: { tema_id: number }[];
     tipo: TipoRespuestaPregunta;
-    puntaje: string;
     enunciado: string;
     opciones: OpcionFormulario[];
     respuestaBooleana: 'verdadero' | 'falso' | '';
@@ -23,7 +22,6 @@ export interface ResultadoValidacionFormulario {
     erroresGenerales: Record<string, string>;
     erroresConfiguracion: ErroresConfiguracion;
     hayErrores: boolean;
-    puntajeNumero: number;
 }
 
 export function normalizarOpcion(texto: string): string {
@@ -37,12 +35,6 @@ export function aNumero(valor: string): number {
 export function validarFormulario(
     datos: DatosFormularioPregunta,
 ): ResultadoValidacionFormulario {
-    const puntajeNumero = aNumero(datos.puntaje);
-    const puntajeValido =
-        datos.puntaje.trim() !== '' &&
-        Number.isFinite(puntajeNumero) &&
-        puntajeNumero > 0;
-
     const temaPerteneceAMateria = datos.temasDeMateria.some(
         (tema) => String(tema.tema_id) === datos.temaId,
     );
@@ -59,9 +51,6 @@ export function validarFormulario(
         enunciado: datos.enunciado.trim()
             ? ''
             : 'Escribe el enunciado de la pregunta.',
-        puntaje: puntajeValido
-            ? ''
-            : 'El puntaje debe ser un número mayor que 0.',
     };
 
     const erroresConfiguracion: ErroresConfiguracion = {};
@@ -140,19 +129,16 @@ export function validarFormulario(
         hayErrores:
             Object.values(erroresGenerales).some(Boolean) ||
             Object.values(erroresConfiguracion).some(Boolean),
-        puntajeNumero,
     };
 }
 
 export function construirDto(
     datos: DatosFormularioPregunta,
-    puntajeNumero: number,
 ): CrearPreguntaDto {
     const dto: CrearPreguntaDto = {
         materia_id: Number(datos.materiaId),
         tema_id: Number(datos.temaId),
         tipo_respuesta: datos.tipo,
-        puntaje_max: puntajeNumero,
         enunciado: datos.enunciado.trim(),
     };
 

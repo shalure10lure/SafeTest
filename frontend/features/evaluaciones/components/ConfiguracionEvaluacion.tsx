@@ -17,6 +17,7 @@ import {
     parsearPuntajeTotal,
 } from '../configuracion';
 import { useEvaluacion } from '../hooks/useEvaluacion';
+import { formatearPuntos } from '../formato';
 import { mensajeDeError } from '../mensaje-error';
 import { evaluacionesService } from '../services/evaluaciones.service';
 import type {
@@ -135,6 +136,12 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
             : puntajeTotalNumero === null
               ? 'Debe ser un número mayor que cero con un máximo de 2 decimales.'
               : '';
+
+    const totalPreguntas = evaluacion.total_preguntas;
+    const repartoPorPregunta =
+        puntajeTotalNumero !== null && totalPreguntas > 0
+            ? puntajeTotalNumero / totalPreguntas
+            : null;
 
     const hayErrores =
         errorDuracion !== '' ||
@@ -340,6 +347,18 @@ function FormularioConfiguracion({ evaluacion }: { evaluacion: EvaluacionDetalle
                     {intento && errorPuntajeTotal && (
                         <p className="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">
                             {errorPuntajeTotal}
+                        </p>
+                    )}
+                    {repartoPorPregunta !== null && (
+                        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                            Se repartirá automáticamente entre{' '}
+                            {totalPreguntas === 1
+                                ? 'la pregunta seleccionada'
+                                : `las ${totalPreguntas} preguntas seleccionadas`}
+                            : {formatearPuntos(repartoPorPregunta)} pts por
+                            pregunta.
+                            {evaluacion.modo_seleccion === 'manual' &&
+                                ' Después podrás ajustar cada una.'}
                         </p>
                     )}
                 </div>

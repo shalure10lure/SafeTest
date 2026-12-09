@@ -18,6 +18,74 @@ export function puntajesIguales(primero: number, segundo: number): boolean {
     return Number(primero.toFixed(2)) === Number(segundo.toFixed(2));
 }
 
+const CENTIMOS = 100;
+
+/**
+ * Reparte un total en partes iguales con 2 decimales y suma exacta. Los
+ * centésimos sobrantes se asignan a las primeras partes.
+ */
+export function repartirIgual(total: number, cantidad: number): number[] {
+    if (!Number.isInteger(cantidad) || cantidad <= 0) return [];
+
+    const centimos = Math.max(
+        0,
+        Math.round((total + Number.EPSILON) * CENTIMOS),
+    );
+    const base = Math.floor(centimos / cantidad);
+    const resto = centimos - base * cantidad;
+
+    return Array.from(
+        { length: cantidad },
+        (_, indice) => (base + (indice < resto ? 1 : 0)) / CENTIMOS,
+    );
+}
+
+/**
+ * Reparte un total de forma proporcional a `partes`, con 2 decimales y suma
+ * exacta. Los centésimos sobrantes se asignan a las mayores fracciones. Si
+ * todas las partes son cero, reparte en partes iguales.
+ */
+export function repartirProporcional(
+    total: number,
+    partes: number[],
+): number[] {
+    if (partes.length === 0) return [];
+
+    const centimos = Math.max(
+        0,
+        Math.round((total + Number.EPSILON) * CENTIMOS),
+    );
+    const pesos = partes.map((parte) =>
+        Number.isFinite(parte) && parte > 0 ? parte : 0,
+    );
+    const suma = pesos.reduce((acumulado, peso) => acumulado + peso, 0);
+
+    if (suma <= 0) return repartirIgual(total, partes.length);
+
+    const exactos = pesos.map((peso) => (centimos * peso) / suma);
+    const asignados = exactos.map((valor) => Math.floor(valor));
+    const resto =
+        centimos -
+        asignados.reduce((acumulado, valor) => acumulado + valor, 0);
+
+    const orden = exactos
+        .map((valor, indice) => ({
+            indice,
+            fraccion: valor - Math.floor(valor),
+        }))
+        .sort(
+            (primero, segundo) =>
+                segundo.fraccion - primero.fraccion ||
+                primero.indice - segundo.indice,
+        );
+
+    for (let sobrante = 0; sobrante < resto; sobrante += 1) {
+        asignados[orden[sobrante % orden.length].indice] += 1;
+    }
+
+    return asignados.map((valor) => valor / CENTIMOS);
+}
+
 /**
  * Texto de un campo de puntaje -> número, o `null` si no cumple el contrato:
  * número positivo con un máximo de 2 decimales. Acepta coma o punto.

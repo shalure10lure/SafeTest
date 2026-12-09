@@ -16,7 +16,8 @@ import { OpcionMarcada } from '../opcionmarcada/entity/opcionmarcada.entity';
 import { Rendicion } from '../rendicion/entity/rendicion.entity';
 import { RespuestaInciso } from '../respuestainciso/entity/respuestainciso.entity';
 import { RespuestaModelo } from '../respuestamodelo/entity/respuestamodelo.entity';
-import { escalarPuntajeProporcional, formatearPuntaje } from '../reglacorreccion/correccion-puntaje';
+import { formatearPuntaje } from '../reglacorreccion/correccion-puntaje';
+import { calcularAportePregunta } from './puntajes-incisos';
 import { Examen } from './entity/examen.entity';
 
 const ESTADOS_CORREGIDOS = new Set(['automatica', 'manual', 'revisada']);
@@ -578,8 +579,19 @@ export class RevisionCalificacionesService {
     const respuestasPorClave = new Map(respuestas.map((r) => [`${r.pregunta_id}:${r.letra}`, r]));
     const puntajesMaximosExamen = this.puntajesPorPregunta(snapshots, manuales);
     const maximosBanco = new Map<number, number>();
-    const obtenidos = new Map<number, number>();
+    const incisosBancoPorPregunta = new Map<
+      number,
+      { letra: string; puntaje_max: number }[]
+    >();
+    const obtenidosPorInciso = new Map<string, number>();
+    const pesosPorPregunta = new Map<number, unknown>();
     let pendientes = 0;
+
+    for (const fila of manuales) {
+      if (fila.puntajes_incisos !== null && fila.puntajes_incisos !== undefined) {
+        pesosPorPregunta.set(fila.pregunta_id, fila.puntajes_incisos);
+      }
+    }
 
     for (const inciso of incisos) {
       const max = Number(inciso.puntaje_max);
@@ -587,6 +599,9 @@ export class RevisionCalificacionesService {
         throw new ConflictException('Hay incisos con puntajes máximos inválidos.');
       }
       maximosBanco.set(inciso.pregunta_id, (maximosBanco.get(inciso.pregunta_id) ?? 0) + max);
+      const lista = incisosBancoPorPregunta.get(inciso.pregunta_id) ?? [];
+      lista.push({ letra: inciso.letra, puntaje_max: max });
+      incisosBancoPorPregunta.set(inciso.pregunta_id, lista);
       const respuesta = respuestasPorClave.get(`${inciso.pregunta_id}:${inciso.letra}`);
       if (this.esPendiente(respuesta, rendicion)) {
         pendientes += 1;
@@ -597,7 +612,10 @@ export class RevisionCalificacionesService {
       if (!Number.isFinite(obtenido) || obtenido < 0 || obtenido > max + 1e-7) {
         throw new ConflictException('Se encontró una calificación almacenada inválida.');
       }
-      obtenidos.set(inciso.pregunta_id, (obtenidos.get(inciso.pregunta_id) ?? 0) + obtenido);
+      obtenidosPorInciso.set(
+        `${inciso.pregunta_id}:${inciso.letra}`,
+        obtenido,
+      );
     }
 
     // Validar que cada pregunta asignada tiene incisos.
@@ -611,12 +629,18 @@ export class RevisionCalificacionesService {
     } else {
       let nota = 0;
       for (const id of ids) {
-        const obtenido = obtenidos.get(id) ?? 0;
-        const maxBanco = maximosBanco.get(id)!;
-        const maxEvaluacion = puntajesMaximosExamen.get(id);
-        nota += maxEvaluacion !== undefined && maxEvaluacion !== maxBanco
-          ? escalarPuntajeProporcional(obtenido, maxEvaluacion, maxBanco)
-          : obtenido;
+        const incisosBanco = incisosBancoPorPregunta.get(id) ?? [];
+
+        nota += calcularAportePregunta(
+          incisosBanco,
+          incisosBanco.map((inciso) => ({
+            letra: inciso.letra,
+            puntaje_obtenido:
+              obtenidosPorInciso.get(`${id}:${inciso.letra}`) ?? 0,
+          })),
+          puntajesMaximosExamen.get(id),
+          pesosPorPregunta.get(id),
+        );
       }
       rendicion.nota_final = formatearPuntaje(nota);
       rendicion.estado = 'corregida';
