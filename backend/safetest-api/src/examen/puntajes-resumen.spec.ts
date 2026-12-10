@@ -473,6 +473,59 @@ describe('calcularPuntajesAleatorioBorrador', () => {
     ]);
   });
 
+  it('usa el puntaje uniforme guardado por el docente para cada tema', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [
+        { ...criterio, cantidad: 2, puntaje_por_pregunta: 4 },
+        {
+          tema_id: 2,
+          nombre_tema: 'Geometria',
+          cantidad: 1,
+          puntaje_por_pregunta: 2,
+        },
+      ],
+      [
+        candidata({ pregunta_id: 1, tema_id: 1 }),
+        candidata({ pregunta_id: 2, tema_id: 1 }),
+        candidata({ pregunta_id: 3, tema_id: 2 }),
+      ],
+      10,
+    );
+
+    expect(resultado.disponible).toBe(true);
+    expect(resultado.puntaje_total).toBe(10);
+    expect(resultado.temas).toEqual([
+      expect.objectContaining({
+        tema_id: 1,
+        puntaje_maximo: 8,
+        puntaje_por_pregunta: 4,
+      }),
+      expect.objectContaining({
+        tema_id: 2,
+        puntaje_maximo: 2,
+        puntaje_por_pregunta: 2,
+      }),
+    ]);
+    expect(
+      resultado.preguntas.map((pregunta) => pregunta.puntaje_maximo),
+    ).toEqual([4, 4, 2]);
+  });
+
+  it('garantiza el total con valores guardados aunque no haya total configurado', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [{ ...criterio, cantidad: 2, puntaje_por_pregunta: 3.5 }],
+      [candidata({ pregunta_id: 1 }), candidata({ pregunta_id: 2 })],
+      null,
+    );
+
+    expect(resultado.disponible).toBe(true);
+    expect(resultado.puntaje_total).toBe(7);
+    expect(resultado.temas[0]).toMatchObject({
+      puntaje_maximo: 7,
+      puntaje_por_pregunta: 3.5,
+    });
+  });
+
   it('sigue detectando candidatas sin incisos aunque haya total configurado', () => {
     const resultado = calcularPuntajesAleatorioBorrador(
       [{ ...criterio, cantidad: 2 }],
@@ -544,6 +597,7 @@ describe('calcularPuntajesInstantanea', () => {
       garantizado: true,
       motivo: null,
       detalle: null,
+      puntaje_por_pregunta: 9,
     });
     expect(resultado.preguntas).toEqual([
       {

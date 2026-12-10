@@ -335,6 +335,34 @@ export type GuardarSeleccionDto =
     }
     | { modo_seleccion: 'aleatorio'; criterios: CriterioTema[] };
 
+/** Puntaje uniforme que recibe cada pregunta de un tema aleatorio. */
+export interface PuntajeTemaSeleccion {
+    tema_id: number;
+    /** Número positivo con un máximo de 6 decimales. */
+    puntaje: number;
+}
+
+/**
+ * Puntajes propios de las preguntas ya seleccionadas (paso 2 y paso 5).
+ * En modo manual se envían los puntajes por pregunta; en aleatorio, el valor
+ * uniforme de cada tema.
+ */
+export type GuardarPuntajesDto =
+    | {
+        /**
+         * Lista de puntajes. Las preguntas omitidas conservan su valor
+         * guardado; la suma resultante no puede superar el total configurado.
+         */
+        puntajes: PuntajePreguntaSeleccion[];
+    }
+    | {
+        /**
+         * Puntaje de cada pregunta por tema. Debe incluir todos los temas y la
+         * suma de los totales por tema debe coincidir con el total configurado.
+         */
+        puntajes_temas: PuntajeTemaSeleccion[];
+    };
+
 export interface SeleccionGuardada {
     modo_seleccion: ModoSeleccion;
     pregunta_ids: number[];
@@ -470,6 +498,11 @@ export interface TemaPuntajeResumen {
     garantizado: boolean;
     motivo: MotivoPuntajeNoGarantizado | null;
     detalle: string | null;
+    /**
+     * Puntaje uniforme de cada pregunta del tema. En modo aleatorio se puede
+     * editar en el paso 5; en manual es `null`.
+     */
+    puntaje_por_pregunta?: number | null;
 }
 
 export interface ResumenPuntajes {

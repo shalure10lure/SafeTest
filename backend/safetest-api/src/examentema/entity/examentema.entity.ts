@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   Entity,
   JoinColumn,
@@ -10,6 +11,10 @@ import type { Relation } from 'typeorm';
 import { Examen } from '../../examen/entity/examen.entity';
 import { Tema } from '../../tema/entity/tema.entity';
 
+@Check(
+  'CHK_examen_tema_puntaje_por_pregunta',
+  '"puntaje_por_pregunta" IS NULL OR "puntaje_por_pregunta" > 0',
+)
 @Entity('examen_tema')
 export class ExamenTema {
   @PrimaryColumn({ name: 'examen_id', type: 'int' })
@@ -20,6 +25,18 @@ export class ExamenTema {
 
   @Column({ type: 'int' })
   cantidad: number;
+
+  /**
+   * Puntaje uniforme que recibe cada pregunta del tema en una evaluación
+   * aleatoria. `NULL` significa que se calcula repartiendo el total
+   * configurado entre todas las preguntas seleccionadas.
+   */
+  @Column({
+    name: 'puntaje_por_pregunta',
+    type: 'numeric',
+    nullable: true,
+  })
+  puntaje_por_pregunta: string | null;
 
   @ManyToOne(() => Examen, (examen) => examen.temas, {
     nullable: false,

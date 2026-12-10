@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ResumenPublicacion from './ResumenPublicacion';
@@ -6,6 +6,7 @@ import type { ResumenEvaluacion, ResumenPuntajes } from '../types';
 
 const mocks = vi.hoisted(() => ({
     getResumen: vi.fn(),
+    guardarPuntajes: vi.fn(),
     push: vi.fn(),
 }));
 
@@ -16,6 +17,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('../services/evaluaciones.service', () => ({
     evaluacionesService: {
         getResumen: mocks.getResumen,
+        guardarPuntajes: mocks.guardarPuntajes,
         publicar: vi.fn(),
         publicarRespuestas: vi.fn(),
     },
@@ -91,6 +93,7 @@ function resumen(sobrescribir: Partial<ResumenEvaluacion> = {}): ResumenEvaluaci
 
 beforeEach(() => {
     mocks.getResumen.mockReset();
+    mocks.guardarPuntajes.mockReset();
     mocks.push.mockReset();
 });
 
@@ -127,7 +130,7 @@ describe('ResumenPublicacion — puntajes de evaluaciones manuales', () => {
         expect(screen.getAllByText('15 pts')).toHaveLength(2);
     });
 
-    it('muestra el puntaje de cada pregunta y si coincide con el total configurado', async () => {
+    it('muestra el puntaje editable de cada pregunta y si coincide con el total configurado', async () => {
         await renderizar(
             resumen({
                 puntaje_total: 16,
@@ -154,14 +157,19 @@ describe('ResumenPublicacion — puntajes de evaluaciones manuales', () => {
 
         expect(screen.getByText('Puntaje por pregunta')).toBeDefined();
         expect(
-            screen.getByText('Pregunta sobre álgebra').parentElement?.textContent,
-        ).toContain('10 pts');
+            (screen.getByLabelText('Puntaje de la pregunta 1') as HTMLInputElement)
+                .value,
+        ).toBe('10');
         expect(
-            screen.getByText('Pregunta sobre geometría').parentElement?.textContent,
-        ).toContain('5 pts');
+            (screen.getByLabelText('Puntaje de la pregunta 2') as HTMLInputElement)
+                .value,
+        ).toBe('5');
         expect(screen.getByText('Puntaje total configurado')).toBeDefined();
         expect(screen.getByText('16 pts')).toBeDefined();
         expect(screen.getByText('La suma no coincide')).toBeDefined();
+        expect(
+            screen.getByText('Falta 1 punto para llegar al total configurado.'),
+        ).toBeDefined();
     });
 
     it('informa las preguntas sin puntaje válido y su motivo', async () => {
@@ -185,6 +193,205 @@ describe('ResumenPublicacion — puntajes de evaluaciones manuales', () => {
         expect(alerta.textContent).toContain('Pregunta sin incisos');
         expect(alerta.textContent).toContain('No tiene incisos.');
         expect(screen.getByText('1 pregunta')).toBeDefined();
+    });
+});
+
+describe('ResumenPublicacion — edición de puntajes en el paso 5', () => {
+    function resumenEditable(): ResumenEvaluacion {
+        return resumen({
+            puntaje_total: 20,
+            puntajes: puntajes({
+                puntaje_total: 20,
+                preguntas: [
+                    {
+                        pregunta_id: 1,
+                        tema_id: 1,
+                        enunciado: 'Pregunta A',
+                        puntaje_maximo: 10,
+                        incisos: [],
+                    },
+                    {
+                        pregunta_id: 2,
+                        tema_id: 1,
+                        enunciado: 'Pregunta B',
+                        puntaje_maximo: 10,
+                        incisos: [],
+                    },
+                ],
+            }),
+        });
+    }
+
+    function cambiar(indice: number, valor: string) {
+        fireEvent.change(
+            screen.getByLabelText(`Puntaje de la pregunta ${indice}`),
+            { target: { value: valor } },
+        );
+    }
+
+    it('solo habilita el guardado cuando la suma coincide con el total', async () => {
+        await renderizar(resumenEditable());
+
+        const boton = screen.getByRole('button', {
+            name: 'Guardar puntajes',
+        }) as HTMLButtonElement;
+
+        expect(boton.disabled).toBe(true);
+
+        cambiar(1, '11');
+        expect(boton.disabled).toBe(true);
+        expect(
+            screen.getByText(/supera el puntaje total configurado/),
+        ).toBeDefined();
+
+        cambiar(1, '9');
+        expect(boton.disabled).toBe(true);
+        expect(
+            screen.getByText(
+                'Falta 1 punto para llegar al total configurado.',
+            ),
+        ).toBeDefined();
+
+        cambiar(1, '12');
+        cambiar(2, '8');
+        expect(boton.disabled).toBe(false);
+        expect(
+            screen.getByText(
+                'La suma coincide con el puntaje total configurado.',
+            ),
+        ).toBeDefined();
+    });
+
+    it('guarda los puntajes editados y refresca el resumen', async () => {
+        const actualizado = resumen({
+            puntaje_total: 20,
+            puntajes: puntajes({
+                puntaje_total: 20,
+                preguntas: [
+                    {
+                        pregunta_id: 1,
+                        tema_id: 1,
+                        enunciado: 'Pregunta A',
+                        puntaje_maximo: 12,
+                        incisos: [],
+                    },
+                    {
+                        pregunta_id: 2,
+                        tema_id: 1,
+                        enunciado: 'Pregunta B',
+                        puntaje_maximo: 8,
+                        incisos: [],
+                    },
+                ],
+            }),
+        });
+
+        mocks.getResumen
+            .mockResolvedValueOnce(resumenEditable())
+            .mockResolvedValueOnce(actualizado);
+        mocks.guardarPuntajes.mockResolvedValueOnce({ examen_id: 24 });
+
+        render(<ResumenPublicacion examenId={24} />);
+        await screen.findByRole('heading', {
+            name: /Resumen de la evaluación/,
+        });
+
+        cambiar(1, '12');
+        cambiar(2, '8');
+
+        const boton = screen.getByRole('button', {
+            name: 'Guardar puntajes',
+        }) as HTMLButtonElement;
+        expect(boton.disabled).toBe(false);
+        fireEvent.click(boton);
+
+        await waitFor(() => {
+            expect(mocks.guardarPuntajes).toHaveBeenCalledWith(24, {
+                puntajes: [
+                    { pregunta_id: 1, puntaje: 12 },
+                    { pregunta_id: 2, puntaje: 8 },
+                ],
+            });
+        });
+        expect(await screen.findByText('Puntajes guardados.')).toBeDefined();
+        expect(mocks.getResumen).toHaveBeenCalledTimes(2);
+        expect(
+            (
+                screen.getByLabelText(
+                    'Puntaje de la pregunta 1',
+                ) as HTMLInputElement
+            ).value,
+        ).toBe('12');
+    });
+
+    it('ofrece edición por tema en un borrador aleatorio pero no si está publicada', async () => {
+        await renderizar(
+            resumen({
+                modo_seleccion: 'aleatorio',
+                total_preguntas: 2,
+                criterios: [
+                    { tema_id: 1, nombre_tema: 'Álgebra', cantidad: 2 },
+                ],
+                puntaje_total: 20,
+                puntajes: puntajes({
+                    origen: 'calculo_previo',
+                    puntaje_total: 20,
+                    temas: [
+                        {
+                            tema_id: 1,
+                            nombre_tema: 'Álgebra',
+                            cantidad_candidatas: 4,
+                            cantidad_seleccionada: 2,
+                            puntaje_maximo: 20,
+                            garantizado: true,
+                            motivo: null,
+                            detalle: null,
+                        },
+                    ],
+                }),
+            }),
+        );
+
+        expect(
+            (
+                screen.getByLabelText(
+                    'Puntaje de cada pregunta de Álgebra',
+                ) as HTMLInputElement
+            ).value,
+        ).toBe('10');
+
+        cleanup();
+
+        await renderizar(
+            resumen({
+                estado: 'publicado',
+                total_preguntas: 2,
+                criterios: [
+                    { tema_id: 1, nombre_tema: 'Álgebra', cantidad: 2 },
+                ],
+                puntaje_total: 20,
+                puntajes: puntajes({
+                    origen: 'instantanea',
+                    puntaje_total: 20,
+                    temas: [
+                        {
+                            tema_id: 1,
+                            nombre_tema: 'Álgebra',
+                            cantidad_candidatas: 4,
+                            cantidad_seleccionada: 2,
+                            puntaje_maximo: 20,
+                            garantizado: true,
+                            motivo: null,
+                            detalle: null,
+                        },
+                    ],
+                }),
+            }),
+        );
+
+        expect(
+            screen.queryByLabelText('Puntaje de cada pregunta de Álgebra'),
+        ).toBeNull();
     });
 });
 
@@ -226,6 +433,179 @@ describe('ResumenPublicacion — borradores aleatorios', () => {
         expect(
             screen.queryByText('No determinable antes de iniciar'),
         ).toBeNull();
+    });
+
+    it('permite editar cada pregunta y sincroniza el valor de su tema', async () => {
+        await renderizar(
+            resumen({
+                modo_seleccion: 'aleatorio',
+                total_preguntas: 2,
+                pregunta_ids: [],
+                criterios: [
+                    { tema_id: 1, nombre_tema: 'Álgebra', cantidad: 2 },
+                ],
+                puntaje_total: 20,
+                puntajes: puntajes({
+                    origen: 'calculo_previo',
+                    puntaje_total: 10,
+                    temas: [
+                        {
+                            tema_id: 1,
+                            nombre_tema: 'Álgebra',
+                            cantidad_candidatas: 2,
+                            cantidad_seleccionada: 2,
+                            puntaje_maximo: 10,
+                            garantizado: true,
+                            motivo: null,
+                            detalle: null,
+                        },
+                    ],
+                    preguntas: [
+                        {
+                            pregunta_id: 1,
+                            tema_id: 1,
+                            enunciado: 'Pregunta A',
+                            puntaje_maximo: 5,
+                            incisos: [],
+                        },
+                        {
+                            pregunta_id: 2,
+                            tema_id: 1,
+                            enunciado: 'Pregunta B',
+                            puntaje_maximo: 5,
+                            incisos: [],
+                        },
+                    ],
+                }),
+            }),
+        );
+
+        const primera = screen.getByLabelText(
+            'Puntaje de la pregunta 1 de Álgebra',
+        ) as HTMLInputElement;
+        const segunda = screen.getByLabelText(
+            'Puntaje de la pregunta 2 de Álgebra',
+        ) as HTMLInputElement;
+
+        expect(primera.value).toBe('5');
+        expect(segunda.value).toBe('5');
+
+        fireEvent.change(primera, { target: { value: '7' } });
+
+        expect(segunda.value).toBe('7');
+    });
+
+    it('valida la suma y guarda el puntaje uniforme de cada tema', async () => {
+        function datosAleatorios(
+            valores: { algebra: number; geometria: number },
+            guardados: boolean,
+        ): ResumenEvaluacion {
+            return resumen({
+                modo_seleccion: 'aleatorio',
+                total_preguntas: 4,
+                pregunta_ids: [],
+                criterios: [
+                    { tema_id: 1, nombre_tema: 'Álgebra', cantidad: 2 },
+                    { tema_id: 2, nombre_tema: 'Geometría', cantidad: 2 },
+                ],
+                puntaje_total: 20,
+                puntajes: puntajes({
+                    origen: 'calculo_previo',
+                    puntaje_total: 20,
+                    temas: [
+                        {
+                            tema_id: 1,
+                            nombre_tema: 'Álgebra',
+                            cantidad_candidatas: 4,
+                            cantidad_seleccionada: 2,
+                            puntaje_maximo: valores.algebra * 2,
+                            garantizado: true,
+                            motivo: null,
+                            detalle: null,
+                            ...(guardados
+                                ? { puntaje_por_pregunta: valores.algebra }
+                                : {}),
+                        },
+                        {
+                            tema_id: 2,
+                            nombre_tema: 'Geometría',
+                            cantidad_candidatas: 4,
+                            cantidad_seleccionada: 2,
+                            puntaje_maximo: valores.geometria * 2,
+                            garantizado: true,
+                            motivo: null,
+                            detalle: null,
+                            ...(guardados
+                                ? { puntaje_por_pregunta: valores.geometria }
+                                : {}),
+                        },
+                    ],
+                }),
+            });
+        }
+
+        mocks.getResumen
+            .mockResolvedValueOnce(
+                datosAleatorios({ algebra: 5, geometria: 5 }, false),
+            )
+            .mockResolvedValueOnce(
+                datosAleatorios({ algebra: 4, geometria: 6 }, true),
+            );
+        mocks.guardarPuntajes.mockResolvedValueOnce({ examen_id: 24 });
+
+        render(<ResumenPublicacion examenId={24} />);
+        await screen.findByRole('heading', {
+            name: /Resumen de la evaluación/,
+        });
+
+        const algebra = screen.getByLabelText(
+            'Puntaje de cada pregunta de Álgebra',
+        ) as HTMLInputElement;
+        const geometria = screen.getByLabelText(
+            'Puntaje de cada pregunta de Geometría',
+        ) as HTMLInputElement;
+        const boton = screen.getByRole('button', {
+            name: 'Guardar puntajes',
+        }) as HTMLButtonElement;
+
+        expect(algebra.value).toBe('5');
+        expect(geometria.value).toBe('5');
+        expect(boton.disabled).toBe(true);
+
+        fireEvent.change(algebra, { target: { value: '6' } });
+        expect(boton.disabled).toBe(true);
+        expect(
+            screen.getByText(/supera el puntaje total configurado/),
+        ).toBeDefined();
+
+        fireEvent.change(algebra, { target: { value: '4' } });
+        fireEvent.change(geometria, { target: { value: '6' } });
+        expect(
+            screen.getByText(
+                'La suma coincide con el puntaje total configurado.',
+            ),
+        ).toBeDefined();
+        expect(boton.disabled).toBe(false);
+
+        fireEvent.click(boton);
+
+        await waitFor(() => {
+            expect(mocks.guardarPuntajes).toHaveBeenCalledWith(24, {
+                puntajes_temas: [
+                    { tema_id: 1, puntaje: 4 },
+                    { tema_id: 2, puntaje: 6 },
+                ],
+            });
+        });
+        expect(await screen.findByText('Puntajes guardados.')).toBeDefined();
+        expect(mocks.getResumen).toHaveBeenCalledTimes(2);
+        expect(
+            (
+                screen.getByLabelText(
+                    'Puntaje de cada pregunta de Álgebra',
+                ) as HTMLInputElement
+            ).value,
+        ).toBe('4');
     });
 
     it('advierte y no muestra un total cuando no puede garantizarse', async () => {

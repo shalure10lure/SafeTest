@@ -18,6 +18,36 @@ export function puntajesIguales(primero: number, segundo: number): boolean {
     return Number(primero.toFixed(2)) === Number(segundo.toFixed(2));
 }
 
+/**
+ * Formatea un puntaje uniforme por pregunta. En modo aleatorio el reparto
+ * puede no ser divisible a centavos, por eso se conservan hasta 6 decimales.
+ */
+export function formatearPuntajeUniforme(valor: number): string {
+    return String(Number(valor.toFixed(6)));
+}
+
+/** Compara puntajes uniformes con la precisión con la que se guardan. */
+export function puntajesUniformesIguales(
+    primero: number,
+    segundo: number,
+): boolean {
+    return Number(primero.toFixed(6)) === Number(segundo.toFixed(6));
+}
+
+/**
+ * Texto de un puntaje uniforme -> número, o `null` si no cumple el contrato:
+ * número positivo con un máximo de 6 decimales. Acepta coma o punto.
+ */
+export function parsearPuntajeUniforme(valor: string): number | null {
+    const texto = valor.trim().replace(',', '.');
+
+    if (!/^\d+(?:\.\d{1,6})?$/.test(texto)) return null;
+
+    const numero = Number(texto);
+
+    return Number.isFinite(numero) && numero > 0 ? numero : null;
+}
+
 const CENTIMOS = 100;
 
 /**

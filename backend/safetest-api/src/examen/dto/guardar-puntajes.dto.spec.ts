@@ -39,8 +39,8 @@ describe('GuardarPuntajesDto — contrato de puntajes por pregunta', () => {
       puntajes: [{ pregunta_id: '3', puntaje: '4.5' }],
     });
 
-    expect(instancia.puntajes[0].pregunta_id).toBe(3);
-    expect(instancia.puntajes[0].puntaje).toBe(4.5);
+    expect(instancia.puntajes![0].pregunta_id).toBe(3);
+    expect(instancia.puntajes![0].puntaje).toBe(4.5);
     await expect(validate(instancia)).resolves.toHaveLength(0);
   });
 
@@ -87,5 +87,81 @@ describe('GuardarPuntajesDto — contrato de puntajes por pregunta', () => {
     expect(
       await erroresDe({ puntajes: [{ pregunta_id: 'abc', puntaje: 2 }] }),
     ).toContain('El identificador de la pregunta debe ser un número entero');
+  });
+});
+
+describe('GuardarPuntajesDto — contrato de puntajes uniformes por tema', () => {
+  it('acepta un valor positivo con hasta 6 decimales por tema', async () => {
+    await expect(
+      validate(
+        plainToInstance(GuardarPuntajesDto, {
+          puntajes_temas: [
+            { tema_id: 1, puntaje: 3.333333 },
+            { tema_id: 2, puntaje: 5 },
+          ],
+        }),
+      ),
+    ).resolves.toHaveLength(0);
+  });
+
+  it('convierte el tema y el puntaje recibidos como texto', async () => {
+    const instancia = plainToInstance(GuardarPuntajesDto, {
+      puntajes_temas: [{ tema_id: '4', puntaje: '4.5' }],
+    });
+
+    expect(instancia.puntajes_temas![0].tema_id).toBe(4);
+    expect(instancia.puntajes_temas![0].puntaje).toBe(4.5);
+    await expect(validate(instancia)).resolves.toHaveLength(0);
+  });
+
+  it('exige al menos un tema', async () => {
+    expect(await erroresDe({ puntajes_temas: [] })).toContain(
+      'Debe indicar al menos un tema',
+    );
+  });
+
+  it('rechaza el mismo tema repetido', async () => {
+    expect(
+      await erroresDe({
+        puntajes_temas: [
+          { tema_id: 1, puntaje: 2 },
+          { tema_id: 1, puntaje: 3 },
+        ],
+      }),
+    ).toContain('No se puede repetir un tema en los puntajes');
+  });
+
+  it('rechaza un puntaje por tema cero o negativo', async () => {
+    expect(
+      await erroresDe({ puntajes_temas: [{ tema_id: 1, puntaje: 0 }] }),
+    ).toContain(
+      'El puntaje por pregunta del tema debe ser mayor que cero',
+    );
+
+    expect(
+      await erroresDe({ puntajes_temas: [{ tema_id: 1, puntaje: -2 }] }),
+    ).toContain(
+      'El puntaje por pregunta del tema debe ser mayor que cero',
+    );
+  });
+
+  it('rechaza más de 6 decimales por tema', async () => {
+    expect(
+      await erroresDe({
+        puntajes_temas: [{ tema_id: 1, puntaje: 0.1234567 }],
+      }),
+    ).toContain(
+      'El puntaje por pregunta del tema debe ser un número con un máximo de 6 decimales',
+    );
+  });
+
+  it('rechaza un identificador de tema inválido', async () => {
+    expect(
+      await erroresDe({ puntajes_temas: [{ tema_id: 0, puntaje: 2 }] }),
+    ).toContain('El identificador del tema debe ser mayor que cero');
+
+    expect(
+      await erroresDe({ puntajes_temas: [{ tema_id: 'abc', puntaje: 2 }] }),
+    ).toContain('El identificador del tema debe ser un número entero');
   });
 });

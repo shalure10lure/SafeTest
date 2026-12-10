@@ -17,6 +17,7 @@ import type {
     GuardarAsignacionDto,
     GuardarConfiguracionDto,
     GuardarProcedimientoRendicion,
+    GuardarPuntajesDto,
     GuardarSeleccionDto,
     RespuestaEventoSeguridad,
     ResumenSeguridadDocente,
@@ -175,6 +176,14 @@ class EvaluacionesService extends BaseService {
     guardarSeleccion(id: number, data: GuardarSeleccionDto) {
         return this.put<SeleccionGuardada, GuardarSeleccionDto>(
             `/${id}/preguntas`,
+            data,
+        );
+    }
+
+    /** Actualiza los puntajes de preguntas ya seleccionadas (paso 2 o paso 5). */
+    guardarPuntajes(id: number, data: GuardarPuntajesDto) {
+        return this.put<EvaluacionDetalle, GuardarPuntajesDto>(
+            `/${id}/puntajes`,
             data,
         );
     }
