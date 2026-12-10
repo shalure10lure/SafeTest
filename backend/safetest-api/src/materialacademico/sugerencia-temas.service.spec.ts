@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import {
   BadGatewayException,
   ConflictException,
@@ -126,3 +127,6 @@ describe('SugerenciaTemasService', () => {
     await expect(caido.servicio.sugerir(9, 4)).rejects.toBeInstanceOf(BadGatewayException);
   });
 });
+
+
+

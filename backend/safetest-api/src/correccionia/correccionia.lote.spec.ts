@@ -8,6 +8,7 @@ import { Inciso } from '../inciso/entity/inciso.entity';
 import { IaSolucionReferencia } from '../iasolucionreferencia/entity/iasolucionreferencia.entity';
 import { OpcionMarcada } from '../opcionmarcada/entity/opcionmarcada.entity';
 import { Rendicion } from '../rendicion/entity/rendicion.entity';
+import { RespuestaImagen } from '../respuestaimagen/entity/respuestaimagen.entity';
 import { RespuestaInciso } from '../respuestainciso/entity/respuestainciso.entity';
 import { SolucionInciso } from '../solucioninciso/entity/solucioninciso.entity';
 import { CorreccionIa } from './entity/correccionia.entity';
@@ -240,6 +241,8 @@ function crearContextoLote(opciones: OpcionesContextoLote = {}) {
     [SolucionInciso, solucionRepository],
     [IaSolucionReferencia, referenciaRepository],
     [CorreccionIa, correccionRepository],
+    // El servicio pregunta si el inciso tiene fotos del procedimiento.
+    [RespuestaImagen, { count: jest.fn(async () => 0) }],
   ]);
   const manager = {
     getRepository: jest.fn((entidad: unknown) => {
@@ -617,5 +620,8 @@ describe('CorreccionIaService.solicitarLote', () => {
     expect(contexto.correccionRepository.save).not.toHaveBeenCalled();
   });
 });
+
+
+
 
 

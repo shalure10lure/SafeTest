@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import type { Repository } from 'typeorm';
 
 import { ExamenAccesoService } from './examen-acceso.service';
@@ -58,3 +59,6 @@ describe('ExamenAccesoService.listarEstadoRendiciones', () => {
     expect(JSON.stringify(resultado)).not.toContain('nota_final');
   });
 });
+
+
+

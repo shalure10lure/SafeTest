@@ -149,6 +149,8 @@ describe('GeminiAiProvider', () => {
         },
       ],
       confianza: 0.87,
+      // Sin fotos adjuntas, el análisis de foto es null.
+      analisis_foto: null,
       proveedor: 'gemini',
       modelo: 'modelo-de-prueba',
     });
@@ -722,5 +724,8 @@ describe('GeminiAiProvider', () => {
     expect(cliente.peticiones).toHaveLength(0);
   });
 });
+
+
+
 
 

@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import type { DataSource } from 'typeorm';
 
 import { PanelDocenteService } from './panel-docente.service';
@@ -60,3 +61,6 @@ describe('PanelDocenteService.consultarAvisos', () => {
     }
   });
 });
+
+
+

@@ -4,6 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, RefreshCw, X } from 'lucide-react';
 
 import { liberarSeguridad, pausarSeguridad } from '@/lib/pausa-seguridad';
+import {
+    analizarCalidadFoto,
+    mensajeCalidadFoto,
+    type ResultadoCalidadFoto,
+} from '../calidad-foto';
 
 interface Props {
     /** Se llama con la foto ya tomada y confirmada por el estudiante. */
@@ -12,6 +17,29 @@ interface Props {
 }
 
 const LADO_MAXIMO = 1800;
+/** Lado mayor (px) al que se reduce la foto solo para medir su calidad. */
+const LADO_ANALISIS = 640;
+
+/**
+ * Mide la nitidez y la luz de la foto en una copia reducida.
+ * Devuelve null si el navegador no permite leer los píxeles: en ese caso no
+ * se bloquea nada y la foto se sube como siempre.
+ */
+function medirCalidad(lienzo: HTMLCanvasElement): ResultadoCalidadFoto | null {
+    try {
+        const escala = Math.min(1, LADO_ANALISIS / Math.max(lienzo.width, lienzo.height));
+        const reducido = document.createElement('canvas');
+        reducido.width = Math.max(1, Math.round(lienzo.width * escala));
+        reducido.height = Math.max(1, Math.round(lienzo.height * escala));
+        const contexto = reducido.getContext('2d');
+        if (!contexto) return null;
+        contexto.drawImage(lienzo, 0, 0, reducido.width, reducido.height);
+        const { data, width, height } = contexto.getImageData(0, 0, reducido.width, reducido.height);
+        return analizarCalidadFoto({ data, width, height });
+    } catch {
+        return null;
+    }
+}
 
 /** «03/12/2026, 10:41:05» grabado en la imagen: no es infalible, pero queda a la vista del docente. */
 function sello(): string {
@@ -38,7 +66,11 @@ export default function CapturaCamara({ onCapturar, onCerrar }: Props) {
     const flujo = useRef<MediaStream | null>(null);
     const [error, setError] = useState('');
     const [lista, setLista] = useState(false);
-    const [previa, setPrevia] = useState<{ archivo: File; url: string } | null>(null);
+    const [previa, setPrevia] = useState<{
+        archivo: File;
+        url: string;
+        calidad: ResultadoCalidadFoto | null;
+    } | null>(null);
 
     const [intento, setIntento] = useState(0);
 
@@ -124,6 +156,10 @@ export default function CapturaCamara({ onCapturar, onCerrar }: Props) {
 
         contexto.drawImage(elemento, 0, 0, ancho, alto);
 
+        // Se mide ANTES de grabar el sello de fecha: el texto del sello agrega
+        // bordes nítidos y falsearía la medición.
+        const calidad = medirCalidad(lienzo);
+
         const texto = sello();
         const tamano = Math.max(14, Math.round(ancho / 45));
         contexto.font = `600 ${tamano}px sans-serif`;
@@ -142,7 +178,7 @@ export default function CapturaCamara({ onCapturar, onCerrar }: Props) {
         }
 
         const archivo = new File([blob], `procedimiento-${Date.now()}.jpg`, { type: 'image/jpeg' });
-        setPrevia({ archivo, url: URL.createObjectURL(blob) });
+        setPrevia({ archivo, url: URL.createObjectURL(blob), calidad });
     }
 
     function usar() {
@@ -205,23 +241,42 @@ export default function CapturaCamara({ onCapturar, onCerrar }: Props) {
                     )}
                 </div>
 
+                {/* Aviso de calidad: la foto es el respaldo del trabajo y debe poder leerse */}
+                {previa?.calidad && !previa.calidad.ok && (
+                    <div
+                        role="alert"
+                        className="border-t border-border bg-warning-background px-4 py-3 text-sm text-warning"
+                    >
+                        {mensajeCalidadFoto(previa.calidad.problemas)}
+                    </div>
+                )}
+
                 {!error && (
                     <div className="flex flex-col gap-2 border-t border-border p-3 sm:flex-row sm:justify-end">
                         {previa ? (
                             <>
+                                {/* Con problemas de calidad, «Repetir» pasa a ser la acción principal */}
                                 <button
                                     type="button"
                                     onClick={() => setPrevia(null)}
-                                    className="min-h-11 rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted"
+                                    className={
+                                        previa.calidad && !previa.calidad.ok
+                                            ? 'min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:order-2'
+                                            : 'min-h-11 rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted'
+                                    }
                                 >
-                                    Repetir
+                                    {previa.calidad && !previa.calidad.ok ? 'Repetir foto' : 'Repetir'}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={usar}
-                                    className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+                                    className={
+                                        previa.calidad && !previa.calidad.ok
+                                            ? 'min-h-11 rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted sm:order-1'
+                                            : 'min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90'
+                                    }
                                 >
-                                    Usar esta foto
+                                    {previa.calidad && !previa.calidad.ok ? 'Usar de todos modos' : 'Usar esta foto'}
                                 </button>
                             </>
                         ) : (
@@ -241,3 +296,6 @@ export default function CapturaCamara({ onCapturar, onCerrar }: Props) {
         </div>
     );
 }
+
+
+

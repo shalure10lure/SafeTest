@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { ErrorGeneracionIa } from '../ia/ia.errors';
 import {
   conReintentosTransitorios,
@@ -42,11 +43,11 @@ describe('reintentos ante saturación del proveedor', () => {
 
   it('reintenta y devuelve el resultado cuando el proveedor se recupera', async () => {
     const operacion = jest
-      .fn<Promise<string>, []>()
+      .fn<() => Promise<string>>()
       .mockRejectedValueOnce(saturado())
       .mockRejectedValueOnce(saturado())
       .mockResolvedValue('ok');
-    const esperar = jest.fn<Promise<void>, [number]>().mockResolvedValue();
+    const esperar = jest.fn<(ms: number) => Promise<void>>().mockResolvedValue();
 
     await expect(
       conReintentosTransitorios(operacion, {
@@ -61,7 +62,7 @@ describe('reintentos ante saturación del proveedor', () => {
 
   it('se rinde tras agotar los intentos y propaga el último error', async () => {
     const operacion = jest
-      .fn<Promise<string>, []>()
+      .fn<() => Promise<string>>()
       .mockRejectedValue(saturado());
 
     await expect(
@@ -76,7 +77,7 @@ describe('reintentos ante saturación del proveedor', () => {
 
   it('un error no transitorio se propaga sin reintentar', async () => {
     const operacion = jest
-      .fn<Promise<string>, []>()
+      .fn<() => Promise<string>>()
       .mockRejectedValue(new Error('boom'));
 
     await expect(
@@ -88,3 +89,6 @@ describe('reintentos ante saturación del proveedor', () => {
     expect(operacion).toHaveBeenCalledTimes(1);
   });
 });
+
+
+

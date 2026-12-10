@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { NotFoundException } from '@nestjs/common';
 import type { DataSource } from 'typeorm';
 
@@ -99,3 +100,6 @@ describe('ParaleloEstudianteService', () => {
     expect(resultado[1].materia).toBeNull();
   });
 });
+
+
+
