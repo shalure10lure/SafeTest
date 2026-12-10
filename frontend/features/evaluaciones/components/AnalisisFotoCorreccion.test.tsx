@@ -51,4 +51,19 @@ describe('AnalisisFotoCorreccion', () => {
         expect(screen.getByText('Foto ilegible: no se pudo verificar')).toBeTruthy();
         expect(screen.getByText('No se pudo evaluar')).toBeTruthy();
     });
+    it('muestra el resultado final que la IA leyó en la foto', () => {
+        render(<AnalisisFotoCorreccion analisis={{ ...base, resultado_foto: 1.5 }} />);
+
+        expect(screen.getByText(/Resultado final leído en la foto/)).toBeTruthy();
+        expect(screen.getByText('1.5')).toBeTruthy();
+    });
+
+    it('no muestra esa línea si la IA no leyó ningún número', () => {
+        render(<AnalisisFotoCorreccion analisis={{ ...base, resultado_foto: null }} />);
+
+        expect(screen.queryByText(/Resultado final leído en la foto/)).toBeNull();
+    });
 });
+
+
+

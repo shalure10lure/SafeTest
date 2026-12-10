@@ -96,7 +96,32 @@ describe('corrección con foto del procedimiento', () => {
         5,
       );
 
-      expect(resultado.analisis_foto).toEqual(analisis);
+      // Sin número leído en la foto, resultado_foto queda en null.
+      expect(resultado.analisis_foto).toEqual({ ...analisis, resultado_foto: null });
+    });
+
+    it('conserva el número que la IA lee en la foto (resultado_foto)', () => {
+      const resultado = validarRespuestaCorreccionGemini(
+        JSON.stringify({
+          ...respuestaBase,
+          analisis_foto: { ...analisis, resultado_foto: 1.5 },
+        }),
+        5,
+      );
+
+      expect(resultado.analisis_foto?.resultado_foto).toBe(1.5);
+    });
+
+    it('ignora un resultado_foto que no es un número', () => {
+      const resultado = validarRespuestaCorreccionGemini(
+        JSON.stringify({
+          ...respuestaBase,
+          analisis_foto: { ...analisis, resultado_foto: 'tres' },
+        }),
+        5,
+      );
+
+      expect(resultado.analisis_foto?.resultado_foto).toBeNull();
     });
 
     it('acepta una respuesta sin análisis (sin fotos)', () => {
@@ -132,3 +157,6 @@ describe('corrección con foto del procedimiento', () => {
     });
   });
 });
+
+
+

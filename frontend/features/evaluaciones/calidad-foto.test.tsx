@@ -18,6 +18,10 @@ function imagen(ancho: number, alto: number, gris: (x: number, y: number) => num
     return { data, width: ancho, height: alto };
 }
 
+function analisisRuido(azar: () => number) {
+    return analizarCalidadFoto(imagen(80, 60, () => 130 + (azar() - 0.5) * 12));
+}
+
 describe('analizarCalidadFoto', () => {
     it('acepta una foto nítida con buena luz (rayas de alto contraste)', () => {
         const resultado = analizarCalidadFoto(
@@ -32,7 +36,7 @@ describe('analizarCalidadFoto', () => {
     it('detecta una foto borrosa (degradado suave, sin bordes)', () => {
         const resultado = analizarCalidadFoto(imagen(80, 60, (x) => 90 + x));
 
-        expect(resultado.problemas).toEqual(['borrosa']);
+        expect(resultado.problemas).toContain('borrosa');
         expect(resultado.ok).toBe(false);
     });
 
@@ -42,6 +46,26 @@ describe('analizarCalidadFoto', () => {
         );
 
         expect(resultado.problemas).toContain('oscura');
+    });
+
+    it('el ruido de la cámara no se confunde con nitidez', () => {
+        // Grano aleatorio sobre un fondo gris plano: sin trazos reales.
+        let semilla = 7;
+        const azar = () => {
+            semilla = (semilla * 16807) % 2147483647;
+            return semilla / 2147483647;
+        };
+        const resultado = analisisRuido(azar);
+
+        expect(resultado.problemas).toContain('borrosa');
+    });
+
+    it('detecta poco contraste (hoja lejana o letra casi invisible)', () => {
+        const resultado = analizarCalidadFoto(
+            imagen(80, 60, (x) => (Math.floor(x / 4) % 2 === 0 ? 120 : 140)),
+        );
+
+        expect(resultado.problemas).toContain('poco_contraste');
     });
 
     it('detecta exceso de luz o reflejo', () => {

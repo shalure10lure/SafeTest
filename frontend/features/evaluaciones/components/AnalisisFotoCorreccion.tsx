@@ -58,6 +58,15 @@ export default function AnalisisFotoCorreccion({ analisis }: { analisis: Analisi
                 <p className="whitespace-pre-wrap text-sm">{analisis.lectura || '—'}</p>
             </div>
 
+            {typeof analisis.resultado_foto === 'number' && (
+                <p className="text-sm">
+                    <span className="text-xs font-semibold text-muted-foreground">
+                        Resultado final leído en la foto:{' '}
+                    </span>
+                    <span className="font-semibold">{analisis.resultado_foto}</span>
+                </p>
+            )}
+
             <div className="flex flex-wrap gap-2">
                 <Etiqueta {...coincidencia} />
                 <Etiqueta {...procedimiento} />
@@ -69,3 +78,6 @@ export default function AnalisisFotoCorreccion({ analisis }: { analisis: Analisi
         </section>
     );
 }
+
+
+

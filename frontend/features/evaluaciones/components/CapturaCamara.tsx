@@ -18,7 +18,7 @@ interface Props {
 
 const LADO_MAXIMO = 1800;
 /** Lado mayor (px) al que se reduce la foto solo para medir su calidad. */
-const LADO_ANALISIS = 640;
+const LADO_ANALISIS = 480;
 
 /**
  * Mide la nitidez y la luz de la foto en una copia reducida.
@@ -86,6 +86,17 @@ export default function CapturaCamara({ onCapturar, onCerrar }: Props) {
         // El aviso de permiso del navegador quita el foco a la ventana unos segundos;
         // eso no cuenta como salir del examen. Cambiar de pestaña sí sigue contando.
         pausarSeguridad();
+        // Si la persona tarda en responder el aviso, se renueva la pausa cada 5 s
+        // (máximo ~1 minuto) para que no venza antes de que acepte.
+        let renovaciones = 0;
+        const renovar = window.setInterval(() => {
+            renovaciones += 1;
+            if (renovaciones > 12) {
+                window.clearInterval(renovar);
+                return;
+            }
+            pausarSeguridad();
+        }, 5_000);
 
         const solicitud = navigator.mediaDevices?.getUserMedia
             ? navigator.mediaDevices.getUserMedia({
@@ -105,10 +116,12 @@ export default function CapturaCamara({ onCapturar, onCerrar }: Props) {
                     video.current.srcObject = obtenido;
                     await video.current.play().catch(() => undefined);
                 }
+                window.clearInterval(renovar);
                 liberarSeguridad();
                 setLista(true);
             })
             .catch((fallo: unknown) => {
+                window.clearInterval(renovar);
                 liberarSeguridad();
                 if (!vigente) return;
                 setError(
@@ -120,6 +133,7 @@ export default function CapturaCamara({ onCapturar, onCerrar }: Props) {
 
         return () => {
             vigente = false;
+            window.clearInterval(renovar);
             detener();
             liberarSeguridad();
         };
@@ -240,6 +254,13 @@ export default function CapturaCamara({ onCapturar, onCerrar }: Props) {
                         </>
                     )}
                 </div>
+
+                {/* Guía de encuadre mientras se apunta la cámara */}
+                {lista && !previa && !error && (
+                    <p className="border-t border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
+                        Acerca la hoja hasta que se lea tu letra, con buena luz y sin reflejos.
+                    </p>
+                )}
 
                 {/* Aviso de calidad: la foto es el respaldo del trabajo y debe poder leerse */}
                 {previa?.calidad && !previa.calidad.ok && (

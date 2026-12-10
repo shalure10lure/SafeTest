@@ -11,10 +11,8 @@ export function mapearAnalisisFoto(valor: unknown): AnalisisFotoCorreccion | nul
   if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) {
     return null;
   }
-  const { lectura, coincidencia, procedimiento, comentario } = valor as Record<
-    string,
-    unknown
-  >;
+  const { lectura, coincidencia, procedimiento, comentario, resultado_foto } =
+    valor as Record<string, unknown>;
   if (
     typeof lectura !== 'string' ||
     typeof comentario !== 'string' ||
@@ -30,5 +28,13 @@ export function mapearAnalisisFoto(valor: unknown): AnalisisFotoCorreccion | nul
     coincidencia: coincidencia as CoincidenciaFoto,
     procedimiento: procedimiento as EstadoProcedimientoFoto,
     comentario,
+    // Es opcional: los análisis guardados antes de este cambio no lo traen.
+    resultado_foto:
+      typeof resultado_foto === 'number' && Number.isFinite(resultado_foto)
+        ? resultado_foto
+        : null,
   };
 }
+
+
+

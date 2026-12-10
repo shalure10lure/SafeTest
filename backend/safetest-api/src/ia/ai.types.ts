@@ -141,6 +141,12 @@ export interface AnalisisFotoCorreccion {
   coincidencia: CoincidenciaFoto;
   procedimiento: EstadoProcedimientoFoto;
   comentario: string;
+  /**
+   * Número final que la IA lee en la foto (solo en ejercicios numéricos).
+   * El sistema lo compara por su cuenta con la respuesta escrita y con el valor
+   * correcto: la IA solo lee, no decide si dos números coinciden.
+   */
+  resultado_foto?: number | null;
 }
 
 export const COINCIDENCIAS_FOTO: readonly CoincidenciaFoto[] = [
@@ -168,6 +174,9 @@ export interface ResultadoCorreccionRespuesta {
   proveedor: string;
   modelo: string | null;
 }
+
+
+
 
 
 

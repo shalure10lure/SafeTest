@@ -29,6 +29,8 @@ export const INSTRUCCION_SISTEMA_CORRECCION = [
   'Si hay fotos adjuntas, completa "analisis_foto": "lectura" resume lo que ves (pasos y resultado final); "coincidencia" compara el resultado final de la foto con la respuesta escrita ("solo_foto" si no hay texto, "ilegible" si no puedes leerla); "procedimiento" valora los pasos; "comentario" dice en una o dos frases qué está bien o mal. Si no hay fotos, "analisis_foto" debe ser null.',
   'Si la foto y el texto se contradicen, prevalece lo que indique el criterio del docente, y señala la contradicción en "analisis_foto".',
   'Si la respuesta escrita está vacía y hay fotos adjuntas, la respuesta del estudiante está en las fotos: léela y valórala como su respuesta.',
+  'En ejercicios numéricos, "analisis_foto.resultado_foto" debe ser SOLO el número final que aparece escrito en la foto (sin unidades), tal como lo ves: no lo cambies para que coincida con el criterio ni con la respuesta escrita; usa null si no se lee. Nunca afirmes que dos valores "coinciden" sin compararlos número a número: el sistema verifica esas comparaciones por su cuenta y prevalece sobre tu afirmación.',
+  'Usa únicamente los datos del enunciado, incluidos los "Recursos del enunciado" (fórmulas y tablas). Si el enunciado hace referencia a una expresión, imagen o dato que no aparece, dilo en la explicación y usa confianza baja en vez de suponerlo.',
   'Si el criterio es un criterio predeterminado sin solución de referencia, no inventes una respuesta correcta única: valora pertinencia y coherencia, indica en la explicación que requiere revisión docente y usa confianza baja.',
 ].join(' ');
 
@@ -151,6 +153,12 @@ export function construirEsquemaCorreccion(): unknown {
             description:
               'Una o dos frases: qué está bien o mal del procedimiento y qué debió hacer.',
           },
+          resultado_foto: {
+            type: 'number',
+            nullable: true,
+            description:
+              'Solo ejercicios numéricos: el número final escrito en la foto, sin unidades. null si no se lee o no hay resultado.',
+          },
         },
         required: ['lectura', 'coincidencia', 'procedimiento', 'comentario'],
       },
@@ -231,7 +239,8 @@ export function validarRespuestaCorreccionGemini(
 function leerAnalisisFoto(valor: unknown): AnalisisFotoCorreccion | null {
   if (!esObjeto(valor)) return null;
 
-  const { lectura, coincidencia, procedimiento, comentario } = valor;
+  const { lectura, coincidencia, procedimiento, comentario, resultado_foto } =
+    valor;
   if (
     typeof lectura !== 'string' ||
     typeof comentario !== 'string' ||
@@ -246,6 +255,10 @@ function leerAnalisisFoto(valor: unknown): AnalisisFotoCorreccion | null {
     coincidencia: coincidencia as CoincidenciaFoto,
     procedimiento: procedimiento as EstadoProcedimientoFoto,
     comentario: comentario.trim().slice(0, 800),
+    resultado_foto:
+      typeof resultado_foto === 'number' && Number.isFinite(resultado_foto)
+        ? resultado_foto
+        : null,
   };
 }
 
@@ -325,6 +338,9 @@ function neutralizarEtiquetas(texto: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
+
+
+
 
 
 

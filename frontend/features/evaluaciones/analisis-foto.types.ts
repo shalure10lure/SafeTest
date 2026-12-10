@@ -17,4 +17,9 @@ export interface AnalisisFotoIa {
   coincidencia: CoincidenciaFotoIa;
   procedimiento: ProcedimientoFotoIa;
   comentario: string;
+  /** Número final que la IA leyó en la foto (ejercicios numéricos). */
+  resultado_foto?: number | null;
 }
+
+
+

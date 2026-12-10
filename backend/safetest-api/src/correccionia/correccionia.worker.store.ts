@@ -11,6 +11,7 @@ import { IaSolucionReferencia } from '../iasolucionreferencia/entity/iasolucionr
 import type { CriterioCorreccionIa } from '../ia/ai.types';
 import { Inciso } from '../inciso/entity/inciso.entity';
 import { OpcionMarcada } from '../opcionmarcada/entity/opcionmarcada.entity';
+import { PreguntaRecurso } from '../preguntarecurso/entity/preguntarecurso.entity';
 import { TIPOS_RESPUESTA } from '../pregunta/entity/dtos/create-pregunta.dto';
 import type { TipoRespuesta } from '../pregunta/entity/dtos/create-pregunta.dto';
 import { RespuestaInciso } from '../respuestainciso/entity/respuestainciso.entity';
@@ -271,6 +272,15 @@ export class CorreccionIaWorkerStore implements AlmacenCorreccionIa {
         order: { revisada_en: 'DESC' },
       });
 
+    // Fórmulas, tablas e imágenes del enunciado: sin ellas la IA no ve la
+    // "expresión mostrada" y termina inventando o mezclando datos.
+    const recursos = await this.dataSource
+      .getRepository(PreguntaRecurso)
+      .find({
+        where: { pregunta_id: propuesta.pregunta_id },
+        order: { creado_en: 'ASC' },
+      });
+
     const { criterio, fuente } = construirCriterio(
       solucion,
       referencia,
@@ -282,7 +292,7 @@ export class CorreccionIaWorkerStore implements AlmacenCorreccionIa {
       examen_cerrado:
         examen.calificaciones_revisadas_en !== null ||
         examen.resultados_publicados_en !== null,
-      enunciado: construirEnunciado(inciso),
+      enunciado: construirEnunciado(inciso, recursos),
       tipo_respuesta: inciso.tipo_respuesta as TipoRespuesta,
       respuesta_estudiante: construirRespuestaEstudiante(
         respuesta?.respuesta_texto ?? null,
@@ -463,13 +473,54 @@ function convertirNumero(
   return Number.isFinite(numero) ? numero : null;
 }
 
-function construirEnunciado(inciso: Inciso): string {
+/** Texto plano de los recursos del enunciado que la IA puede leer. */
+export function describirRecursos(recursos: PreguntaRecurso[]): string {
+  const lineas: string[] = [];
+  let imagenes = 0;
+
+  for (const recurso of recursos) {
+    if (recurso.tipo === 'formula' && recurso.contenido) {
+      lineas.push(`- Fórmula (LaTeX): ${recurso.contenido.trim()}`);
+    } else if (recurso.tipo === 'tabla' && recurso.contenido) {
+      try {
+        const tabla = JSON.parse(recurso.contenido) as { filas?: unknown };
+        if (Array.isArray(tabla.filas)) {
+          const filas = tabla.filas
+            .filter((fila): fila is unknown[] => Array.isArray(fila))
+            .map((fila) => fila.map((celda) => String(celda)).join(' | '));
+          lineas.push(`- Tabla:\n${filas.join('\n')}`);
+        }
+      } catch {
+        // Tabla mal formada: se ignora, no debe frenar la corrección.
+      }
+    } else if (recurso.tipo === 'imagen') {
+      imagenes += 1;
+    }
+  }
+
+  if (imagenes > 0) {
+    lineas.push(
+      `- (El enunciado incluye ${imagenes} imagen(es) que no puedes ver: no supongas su contenido.)`,
+    );
+  }
+
+  return lineas.length > 0
+    ? `Recursos del enunciado:\n${lineas.join('\n')}`
+    : '';
+}
+
+function construirEnunciado(
+  inciso: Inciso,
+  recursos: PreguntaRecurso[] = [],
+): string {
   const partes = [inciso.pregunta?.enunciado, inciso.enunciado_inciso]
     .filter((parte): parte is string => typeof parte === 'string')
     .map((parte) => parte.trim())
     .filter((parte) => parte.length > 0);
 
-  return [...new Set(partes)].join('\n');
+  const texto = [...new Set(partes)].join('\n');
+  const adjuntos = describirRecursos(recursos);
+  return adjuntos ? `${texto}\n${adjuntos}` : texto;
 }
 
 function construirRespuestaEstudiante(
@@ -542,6 +593,9 @@ function textoDesdeContenido(contenido: unknown): string {
 
   return partes.join('\n');
 }
+
+
+
 
 
 

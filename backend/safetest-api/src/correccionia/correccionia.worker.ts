@@ -16,6 +16,7 @@ import { AI_CORRECCION_PROVIDER } from '../ia/providers/ai.provider';
 import type { AiProvider } from '../ia/providers/ai.provider';
 import { crearHashCriterio } from './correccionia.criterio';
 import { conReintentosTransitorios } from './correccionia.reintentos';
+import { aplicarConsistenciaNumerica } from './correccionia.consistencia';
 import { CONFIANZA_MAXIMA_CRITERIO_PREDETERMINADO } from './correccionia.criterio-predeterminado';
 import {
   describirFalloCorreccion,
@@ -251,10 +252,18 @@ export class CorreccionIaWorker
       const resultado = await conReintentosTransitorios(() =>
         this.proveedor.corregirRespuesta(solicitud),
       );
-      const normalizado = normalizarResultado(
-        resultado,
-        contexto.puntaje_max,
-        (contexto.imagenes?.length ?? 0) > 0,
+      const conFotos = (contexto.imagenes?.length ?? 0) > 0;
+      // La IA lee; la comparación numérica la decide el código (ver
+      // correccionia.consistencia.ts).
+      const normalizado = aplicarConsistenciaNumerica(
+        normalizarResultado(resultado, contexto.puntaje_max, conFotos),
+        {
+          tipo_respuesta: contexto.tipo_respuesta,
+          respuesta_estudiante: contexto.respuesta_estudiante,
+          criterio: contexto.criterio,
+          puntaje_max: contexto.puntaje_max,
+          con_fotos: conFotos,
+        },
       );
 
       // Sin rúbrica ni solución del docente la confianza del modelo no es
@@ -469,6 +478,9 @@ function esErrorCorreccionRespuesta(
 
   return error.ubicacion === undefined || typeof error.ubicacion === 'string';
 }
+
+
+
 
 
 

@@ -127,6 +127,8 @@ export const INSTRUCCION_SISTEMA = [
   'La dificultad solicitada define el nivel de razonamiento exigido: complétala con los criterios indicados y no la sustituyas cambiando solo la etiqueta ni alargando el enunciado.',
   'No inventes hechos, respuestas, páginas, citas ni referencias que no aparezcan en los materiales.',
   'En opción única o múltiple, crea distractores plausibles y coherentes con el contenido, pero claramente incorrectos según este.',
+  'En preguntas numéricas, resuelve el ejercicio paso a paso, comprueba el resultado por otro camino (por ejemplo sustituyendo o con otro método) y escribe en "valor_correcto" exactamente ese resultado; la "explicacion" debe mostrar el cálculo. Si no estás seguro del resultado, no generes esa pregunta.',
+  'El enunciado debe ser autosuficiente: escribe la expresión, función o datos completos dentro del enunciado. No uses frases como "la expresión mostrada" sin incluirla.',
   'Evita preguntas duplicadas y no incluyas información externa como si procediera de los materiales.',
   'Si los materiales no contienen información suficiente para generar la cantidad solicitada, devuelve "preguntas": [] en vez de completar con preguntas genéricas o inventadas.',
 ].join(' ');
@@ -331,6 +333,9 @@ function neutralizarDelimitadores(texto: string): string {
     .replace(/<\s*\/?\s*materiales\s*>/gi, '[etiqueta-materiales]')
     .trim();
 }
+
+
+
 
 
 
