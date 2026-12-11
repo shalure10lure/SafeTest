@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 
 import { ErrorConfiguracionIa, type IaConfig } from '../../config/ia.config';
 import type {
+  PreguntaIa,
   ResultadoCorreccionRespuesta,
   ResultadoGeneracionIa,
   ResultadoSugerenciaTemas,
@@ -28,6 +29,13 @@ import {
   INSTRUCCION_SISTEMA,
 } from './gemini-prompt';
 import { validarRespuestaGemini } from './gemini-respuesta';
+import {
+  construirEsquemaVerificacion,
+  construirPromptVerificacion,
+  decidirVerificacion,
+  INSTRUCCION_SISTEMA_VERIFICACION,
+  leerRespuestasVerificador,
+} from './gemini-verificacion';
 import {
   construirEsquemaTemas,
   construirPromptTemas,
@@ -77,7 +85,15 @@ export class GeminiAiProvider implements AiProvider {
       ]);
     }
 
-    const respuesta = await this.solicitarGeneracion(solicitud, modelo);
+    // Se piden algunas preguntas de más: las que no pasen la verificación se
+    // descartan y aun así se entrega la cantidad pedida.
+    const margen = config.verificarPreguntas
+      ? Math.min(3, Math.ceil(solicitud.cantidad / 3))
+      : 0;
+    const respuesta = await this.solicitarGeneracion(
+      { ...solicitud, cantidad: solicitud.cantidad + margen },
+      modelo,
+    );
 
     if (respuesta.motivoFinalizacion === 'MAX_TOKENS') {
       throw new ErrorGeneracionIa(
@@ -98,7 +114,7 @@ export class GeminiAiProvider implements AiProvider {
     const { preguntas, descartadas } = validarRespuestaGemini({
       texto: respuesta.texto,
       tipoRespuesta: solicitud.tipo_respuesta,
-      cantidad: solicitud.cantidad,
+      cantidad: solicitud.cantidad + margen,
       dificultad: solicitud.dificultad,
     });
 
@@ -128,8 +144,20 @@ export class GeminiAiProvider implements AiProvider {
       `Gemini devolvió ${preguntas.length} propuesta(s) válida(s) con ${respuesta.tokens.total ?? '?'} tokens.`,
     );
 
+    const verificadas = config.verificarPreguntas
+      ? await this.verificarPreguntas(preguntas, solicitud, modelo)
+      : preguntas;
+    const finales = verificadas.slice(0, solicitud.cantidad);
+
+    if (finales.length === 0) {
+      throw new ErrorGeneracionIa(
+        'respuesta_invalida',
+        'Ninguna de las preguntas generadas superó la verificación automática. Inténtalo de nuevo.',
+      );
+    }
+
     return {
-      preguntas,
+      preguntas: finales,
       proveedor: PROVEEDOR,
       modelo,
       tokens: respuesta.tokens,
@@ -258,6 +286,77 @@ export class GeminiAiProvider implements AiProvider {
     };
   }
 
+  /**
+   * Segunda revisión independiente. Descarta las preguntas cuya respuesta se
+   * contradice y marca el resto como verificadas o sin verificar. Si la
+   * verificación falla (red, formato), la generación NO falla: las preguntas
+   * se entregan marcadas «sin verificar».
+   */
+  private async verificarPreguntas(
+    preguntas: PreguntaIa[],
+    solicitud: SolicitudGeneracionIa,
+    modelo: string,
+  ): Promise<PreguntaIa[]> {
+    const config = this.options.config;
+    const sinVerificar = preguntas.map(
+      (pregunta): PreguntaIa => ({
+        ...pregunta,
+        verificacion: { estado: 'sin_verificar', metodo: 'ninguno' },
+      }),
+    );
+
+    let respuestas: ReturnType<typeof leerRespuestasVerificador>;
+
+    try {
+      const respuesta = await this.options.cliente.generarContenido({
+        modelo,
+        contenido: construirPromptVerificacion(preguntas, solicitud.materiales, {
+          maxMateriales: config.maxMateriales,
+          maxCaracteresTotales: config.maxCaracteresTotales,
+        }),
+        instruccionSistema: INSTRUCCION_SISTEMA_VERIFICACION,
+        esquemaJson: construirEsquemaVerificacion(),
+        maxOutputTokens: config.maxOutputTokens,
+        temperatura: 0,
+        timeoutMs: config.timeoutMs,
+        senalAborto: AbortSignal.timeout(config.timeoutMs),
+      });
+
+      if (!respuesta.texto) {
+        throw new Error('Sin contenido en la verificación.');
+      }
+
+      respuestas = leerRespuestasVerificador(respuesta.texto);
+    } catch {
+      this.logger.warn(
+        'No se pudo ejecutar la verificación automática; las preguntas se entregan sin verificar.',
+      );
+      return sinVerificar;
+    }
+
+    const conservadas: PreguntaIa[] = [];
+    let descartadas = 0;
+
+    preguntas.forEach((pregunta, indice) => {
+      const decision = decidirVerificacion(pregunta, respuestas.get(indice), solicitud.materiales);
+
+      if (decision.descartar) {
+        descartadas += 1;
+        this.logger.warn(`Pregunta descartada por la verificación (${decision.motivo}).`);
+        return;
+      }
+
+      const { evidencia: _evidencia, ...resto } = pregunta;
+      conservadas.push({ ...resto, verificacion: decision.verificacion });
+    });
+
+    this.logger.debug(
+      `Verificación: ${conservadas.length} conservada(s), ${descartadas} descartada(s).`,
+    );
+
+    return conservadas;
+  }
+
   private async solicitarGeneracion(
     solicitud: SolicitudGeneracionIa,
     modelo: string,
@@ -272,6 +371,8 @@ export class GeminiAiProvider implements AiProvider {
       instruccionSistema: INSTRUCCION_SISTEMA,
       esquemaJson: construirEsquemaRespuesta(),
       maxOutputTokens: config.maxOutputTokens,
+      // Poca variabilidad: menos signos o coeficientes alterados.
+      temperatura: 0.2,
       timeoutMs: config.timeoutMs,
       senalAborto: AbortSignal.timeout(config.timeoutMs),
     };
@@ -300,6 +401,8 @@ export class GeminiAiProvider implements AiProvider {
       instruccionSistema: INSTRUCCION_SISTEMA_CORRECCION,
       esquemaJson: construirEsquemaCorreccion(),
       maxOutputTokens: config.maxOutputTokens,
+      // La corrección debe ser lo más determinista posible.
+      temperatura: 0.1,
       timeoutMs: config.timeoutMs,
       senalAborto: AbortSignal.timeout(config.timeoutMs),
     };
@@ -458,6 +561,9 @@ function describirError(error: unknown): string {
       .trim() || 'error desconocido'
   );
 }
+
+
+
 
 
 

@@ -40,6 +40,19 @@ export interface ResultadoSugerenciaTemas {
 
 import type { RecursoIa } from './recursos-ia';
 
+/** Cómo se comprobó que la respuesta de una pregunta generada es correcta. */
+export type MetodoVerificacionIa = 'calculo' | 'segunda_revision' | 'ninguno';
+
+export interface VerificacionIa {
+  /** `verificada`: una comprobación independiente coincide con la respuesta. */
+  estado: 'verificada' | 'sin_verificar';
+  metodo: MetodoVerificacionIa;
+  /** Frase corta para el docente (por ejemplo, "El cálculo independiente da 0.5"). */
+  detalle?: string;
+  /** La cita de apoyo del modelo se encontró en los materiales. */
+  evidencia_en_material?: boolean;
+}
+
 export interface OpcionIa {
   texto_opcion: string;
   es_correcta: boolean;
@@ -66,6 +79,10 @@ export interface PreguntaIa {
   recursos?: RecursoIa[];
   /** La IA sugiere pedir foto del procedimiento (ejercicios de cálculo). */
   requiere_procedimiento?: boolean;
+  /** Cita textual del material que respalda la respuesta (solo para verificar). */
+  evidencia?: string;
+  /** Resultado de la verificación automática (lo completa el proveedor). */
+  verificacion?: VerificacionIa;
 }
 
 export interface TokensIa {

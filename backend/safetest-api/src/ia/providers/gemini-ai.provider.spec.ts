@@ -58,6 +58,8 @@ function crearConfig(env: Record<string, string> = {}): IaConfig {
     GEMINI_API_KEY: 'clave-de-prueba',
     GEMINI_MODEL: 'modelo-de-prueba',
     GEMINI_TIMEOUT_MS: '50',
+    // Estas pruebas cubren una sola llamada; la verificación tiene su propio spec.
+    IA_VERIFICAR_PREGUNTAS: 'false',
     ...env,
   });
 }

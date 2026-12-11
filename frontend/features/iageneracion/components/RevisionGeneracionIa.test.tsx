@@ -555,4 +555,133 @@ describe('RevisionGeneracionIa', () => {
         ).toBeTruthy();
         expect(iageneracionService.insertarPropuesta).not.toHaveBeenCalled();
     });
+
+    describe('verificación del resultado en preguntas numéricas', () => {
+        it('exige marcar la casilla antes de poder aceptar e insertar', async () => {
+            vi.mocked(iageneracionService.obtener).mockResolvedValue(
+                detalle([propuesta('numerica')]),
+            );
+            render(<RevisionGeneracionIa generacionId={12} />);
+
+            const boton = await screen.findByRole('button', { name: 'Aceptar e insertar' });
+            expect(boton.hasAttribute('disabled')).toBe(true);
+            expect(screen.getByText('Verifica el resultado antes de insertar')).toBeTruthy();
+
+            fireEvent.click(screen.getByRole('checkbox', { name: /Verifiqué que el resultado/ }));
+
+            expect(screen.getByRole('button', { name: 'Aceptar e insertar' }).hasAttribute('disabled')).toBe(false);
+        });
+
+        it('las preguntas de otros tipos no piden verificación', async () => {
+            vi.mocked(iageneracionService.obtener).mockResolvedValue(
+                detalle([propuesta('opcion_unica'), propuesta('desarrollo')].map((p, i) => ({ ...p, propuesta_id: 20 + i }))),
+            );
+            render(<RevisionGeneracionIa generacionId={12} />);
+
+            // Ambas pueden insertarse de inmediato: no hay nada que verificar.
+            await screen.findByRole('button', { name: 'Aceptar e insertar 2 preguntas' });
+            expect(screen.queryByRole('checkbox')).toBeNull();
+            expect(screen.queryByText('Verifica el resultado antes de insertar')).toBeNull();
+        });
+
+        it('el lote deja fuera las numéricas sin verificar y las incluye al marcarlas', async () => {
+            const numerica = { ...propuesta('numerica'), propuesta_id: 31 };
+            const unica = { ...propuesta('opcion_unica'), propuesta_id: 30 };
+            vi.mocked(iageneracionService.obtener).mockResolvedValue(detalle([unica, numerica]));
+            render(<RevisionGeneracionIa generacionId={12} />);
+
+            expect(await screen.findByRole('button', { name: 'Aceptar e insertar 1 pregunta' })).toBeTruthy();
+            expect(screen.getByText(/1 numérica espera tu verificación/)).toBeTruthy();
+
+            fireEvent.click(screen.getByRole('checkbox', { name: /Verifiqué que el resultado/ }));
+
+            expect(screen.getByRole('button', { name: 'Aceptar e insertar 2 preguntas' })).toBeTruthy();
+            expect(screen.queryByText(/espera tu verificación/)).toBeNull();
+        });
+
+        it('si el docente corrige el valor, la verificación se pierde y debe repetirla', async () => {
+            const original = propuesta('numerica');
+            const corregida = {
+                ...original,
+                contenido: { ...original.contenido, valor_correcto: 5 },
+            } as PropuestaGeneracionIa;
+            vi.mocked(iageneracionService.obtener).mockResolvedValueOnce(detalle([original]));
+            render(<RevisionGeneracionIa generacionId={12} />);
+
+            fireEvent.click(await screen.findByRole('checkbox', { name: /Verifiqué que el resultado/ }));
+            expect(screen.getByRole('button', { name: 'Aceptar e insertar' }).hasAttribute('disabled')).toBe(false);
+
+            // El servidor devuelve la propuesta con otro valor (tras editarla).
+            vi.mocked(iageneracionService.obtener).mockResolvedValue(detalle([corregida]));
+            vi.mocked(iageneracionService.actualizarPropuesta).mockResolvedValue({
+                propuesta_id: 15, contenido: corregida.contenido, estado: 'pendiente', pregunta_id: null,
+            } as never);
+            fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+            const campo = await screen.findByLabelText(/Valor correcto/i);
+            fireEvent.change(campo, { target: { value: '5' } });
+            fireEvent.click(screen.getByRole('button', { name: /Guardar/ }));
+
+            await waitFor(() => {
+                expect(screen.getByRole('button', { name: 'Aceptar e insertar' }).hasAttribute('disabled')).toBe(true);
+            });
+        });
+    });
+
+    describe('verificación automática hecha por el backend', () => {
+        const conVerificacion = (verificacion: Record<string, unknown>) => {
+            const base = propuesta('numerica');
+            return { ...base, contenido: { ...base.contenido, verificacion } } as unknown as PropuestaGeneracionIa;
+        };
+
+        it('si el resultado ya se verificó con un cálculo independiente, no pide la casilla', async () => {
+            vi.mocked(iageneracionService.obtener).mockResolvedValue(
+                detalle([
+                    conVerificacion({
+                        estado: 'verificada',
+                        metodo: 'calculo',
+                        detalle: 'El cálculo independiente da -0.125.',
+                    }),
+                ]),
+            );
+            render(<RevisionGeneracionIa generacionId={12} />);
+
+            const boton = await screen.findByRole('button', { name: 'Aceptar e insertar' });
+
+            expect(boton.hasAttribute('disabled')).toBe(false);
+            expect(screen.queryByRole('checkbox')).toBeNull();
+            expect(screen.getByText('Resultado verificado con un cálculo independiente')).toBeTruthy();
+            expect(screen.getByText('El cálculo independiente da -0.125.')).toBeTruthy();
+        });
+
+        it('si solo hubo segunda revisión, muestra la insignia y mantiene la casilla', async () => {
+            vi.mocked(iageneracionService.obtener).mockResolvedValue(
+                detalle([conVerificacion({ estado: 'verificada', metodo: 'segunda_revision' })]),
+            );
+            render(<RevisionGeneracionIa generacionId={12} />);
+
+            expect(await screen.findByText('Respuesta confirmada por una segunda revisión')).toBeTruthy();
+            expect(screen.getByRole('checkbox', { name: /Verifiqué que el resultado/ })).toBeTruthy();
+        });
+
+        it('si no se pudo verificar, avisa que la revise y mantiene la casilla', async () => {
+            vi.mocked(iageneracionService.obtener).mockResolvedValue(
+                detalle([conVerificacion({ estado: 'sin_verificar', metodo: 'ninguno' })]),
+            );
+            render(<RevisionGeneracionIa generacionId={12} />);
+
+            expect(await screen.findByText('Sin verificar automáticamente: revisa la respuesta')).toBeTruthy();
+            expect(screen.getByRole('button', { name: 'Aceptar e insertar' }).hasAttribute('disabled')).toBe(true);
+        });
+
+        it('las propuestas sin información de verificación no muestran insignia', async () => {
+            vi.mocked(iageneracionService.obtener).mockResolvedValue(detalle([propuesta('opcion_unica')]));
+            render(<RevisionGeneracionIa generacionId={12} />);
+
+            await screen.findByRole('button', { name: 'Aceptar e insertar' });
+            expect(screen.queryByText(/verificad/i)).toBeNull();
+        });
+    });
 });
+
+
+

@@ -21,6 +21,8 @@ export interface PeticionGemini {
   instruccionSistema: string;
   esquemaJson: unknown;
   maxOutputTokens: number;
+  /** 0 = determinista (cálculos y verificación). Si falta se usa 0.4. */
+  temperatura?: number;
   timeoutMs: number;
   senalAborto: AbortSignal;
 }
@@ -68,7 +70,7 @@ export function crearClienteGeminiSdk(
           responseJsonSchema: peticion.esquemaJson,
           maxOutputTokens: peticion.maxOutputTokens,
           // Baja la variabilidad sin volver las preguntas repetitivas.
-          temperature: 0.4,
+          temperature: peticion.temperatura ?? 0.4,
           abortSignal: peticion.senalAborto,
           httpOptions: { timeout: peticion.timeoutMs },
         },
@@ -87,5 +89,8 @@ export function crearClienteGeminiSdk(
     },
   };
 }
+
+
+
 
 

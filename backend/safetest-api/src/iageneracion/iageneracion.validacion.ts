@@ -1,5 +1,5 @@
 import { leerRecursosIa } from '../ia/recursos-ia';
-import type { DificultadIa, OpcionIa } from '../ia/ai.types';
+import type { DificultadIa, OpcionIa, VerificacionIa } from '../ia/ai.types';
 import type { TipoRespuesta } from '../pregunta/entity/dtos/create-pregunta.dto';
 import {
   normalizarTextoOpcion,
@@ -110,6 +110,11 @@ export function validarPropuesta(
     propuesta.recursos = recursos;
   }
 
+  const verificacion = leerVerificacion(cruda.verificacion);
+  if (verificacion) {
+    propuesta.verificacion = verificacion;
+  }
+
   return propuesta;
 }
 
@@ -149,6 +154,40 @@ export function filtrarPropuestasValidas(
   }
 
   return propuestas;
+}
+
+function leerVerificacion(valor: unknown): VerificacionIa | undefined {
+  if (!esObjeto(valor)) {
+    return undefined;
+  }
+
+  const estado =
+    valor.estado === 'verificada' || valor.estado === 'sin_verificar'
+      ? valor.estado
+      : null;
+  const metodo =
+    valor.metodo === 'calculo' ||
+    valor.metodo === 'segunda_revision' ||
+    valor.metodo === 'ninguno'
+      ? valor.metodo
+      : null;
+
+  if (!estado || !metodo) {
+    return undefined;
+  }
+
+  const verificacion: VerificacionIa = { estado, metodo };
+  const detalle = leerTexto(valor.detalle, 300);
+
+  if (detalle) {
+    verificacion.detalle = detalle;
+  }
+
+  if (valor.evidencia_en_material === true) {
+    verificacion.evidencia_en_material = true;
+  }
+
+  return verificacion;
 }
 
 function leerOpciones(valor: unknown): OpcionLeida[] | undefined {
@@ -196,6 +235,9 @@ function leerNumero(valor: unknown): number | undefined {
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
+
+
+
 
 
 

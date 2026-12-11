@@ -128,7 +128,9 @@ export const INSTRUCCION_SISTEMA = [
   'No inventes hechos, respuestas, páginas, citas ni referencias que no aparezcan en los materiales.',
   'En opción única o múltiple, crea distractores plausibles y coherentes con el contenido, pero claramente incorrectos según este.',
   'En preguntas numéricas, resuelve el ejercicio paso a paso, comprueba el resultado por otro camino (por ejemplo sustituyendo o con otro método) y escribe en "valor_correcto" exactamente ese resultado; la "explicacion" debe mostrar el cálculo. Si no estás seguro del resultado, no generes esa pregunta.',
-  'El enunciado debe ser autosuficiente: escribe la expresión, función o datos completos dentro del enunciado. No uses frases como "la expresión mostrada" sin incluirla.',
+  'El enunciado debe ser autosuficiente: solo puedes decir "la expresión mostrada" o "la tabla mostrada" si esa expresión o tabla está incluida en "recursos"; los demás datos van completos dentro del enunciado.',
+  'Antes de escribir las opciones o el valor_correcto, completa "razonamiento": resuelve la pregunta paso a paso (máximo 600 caracteres) y deja que la respuesta salga de ese razonamiento, nunca al revés. Si el razonamiento revela que la pregunta es ambigua o que el resultado no es claro, cambia la pregunta.',
+  'En preguntas de opción única, múltiple, verdadero/falso y desarrollo, escribe en "evidencia" una cita textual breve (una o dos frases, copiadas tal cual) del material que respalda la respuesta correcta. Si no puedes citarla del material, no generes esa pregunta.',
   'Evita preguntas duplicadas y no incluyas información externa como si procediera de los materiales.',
   'Si los materiales no contienen información suficiente para generar la cantidad solicitada, devuelve "preguntas": [] en vez de completar con preguntas genéricas o inventadas.',
 ].join(' ');
@@ -209,6 +211,16 @@ export function construirEsquemaRespuesta(): unknown {
               type: 'string',
               description: 'Texto de la pregunta.',
             },
+            razonamiento: {
+              type: 'string',
+              description:
+                'Resolución paso a paso de la pregunta ANTES de dar la respuesta (máximo 600 caracteres).',
+            },
+            evidencia: {
+              type: 'string',
+              description:
+                'Cita textual del material que respalda la respuesta correcta (preguntas no numéricas).',
+            },
             opciones: {
               type: 'array',
               description:
@@ -272,16 +284,19 @@ export function construirEsquemaRespuesta(): unknown {
               },
             },
           },
-          required: ['enunciado'],
+          required: ['enunciado', 'razonamiento'],
           additionalProperties: false,
+          // El razonamiento va ANTES de la respuesta: el modelo la deduce, no la adivina.
           propertyOrdering: [
             'enunciado',
+            'recursos',
+            'razonamiento',
+            'evidencia',
             'opciones',
             'valor_correcto',
             'tolerancia',
             'solucion_referencia',
             'explicacion',
-            'recursos',
             'requiere_procedimiento',
           ],
         },
@@ -292,7 +307,7 @@ export function construirEsquemaRespuesta(): unknown {
   };
 }
 
-function recortarMateriales(
+export function recortarMateriales(
   materiales: MaterialIa[],
   maxMateriales: number,
   maxCaracteresTotales: number,
@@ -328,7 +343,7 @@ function recortarMateriales(
  * Evita que un material cierre el bloque de datos e inyecte instrucciones
  * fuera de las etiquetas.
  */
-function neutralizarDelimitadores(texto: string): string {
+export function neutralizarDelimitadores(texto: string): string {
   return texto
     .replace(/<\s*\/?\s*materiales\s*>/gi, '[etiqueta-materiales]')
     .trim();

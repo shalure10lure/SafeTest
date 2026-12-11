@@ -41,6 +41,7 @@
     "express": "^5.2.1",
     "google-auth-library": "^11.3.1",
     "mammoth": "^1.13.0",
+    "mathjs": "^15.3.0",
     "nodemailer": "^10.1.7",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
@@ -76,8 +77,3 @@
     "typescript": "^6.0.2"
   }
 }
-
-
-
-
-

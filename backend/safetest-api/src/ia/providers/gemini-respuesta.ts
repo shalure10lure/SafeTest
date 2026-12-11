@@ -13,6 +13,7 @@ const MAX_ENUNCIADO = 4_000;
 const MAX_OPCION = 500;
 const MAX_EXPLICACION = 2_000;
 const MAX_SOLUCION = 4_000;
+const MAX_EVIDENCIA = 800;
 
 export interface RespuestaValidada {
   preguntas: PreguntaIa[];
@@ -193,6 +194,12 @@ function normalizarPregunta(
     pregunta.requiere_procedimiento = true;
   }
 
+  // Solo se usa para verificar contra el material; no se guarda en la pregunta.
+  const evidencia = leerTexto(cruda.evidencia, MAX_EVIDENCIA);
+  if (evidencia) {
+    pregunta.evidencia = evidencia;
+  }
+
   const recursos = leerRecursosIa(cruda.recursos);
   if (recursos.length > 0) {
     pregunta.recursos = recursos;
@@ -273,6 +280,9 @@ function quitarCercas(texto: string): string {
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
+
+
+
 
 
 

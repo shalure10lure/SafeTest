@@ -52,6 +52,67 @@ const ICONOS_ESTADO = {
     descartada: XCircle,
 };
 
+/**
+ * Firma del resultado propuesto en una pregunta numérica. La verificación del
+ * docente se guarda junto con esta firma: si edita el valor o la tolerancia,
+ * la firma cambia y la casilla vuelve a pedirse (se verificó OTRO resultado).
+ */
+function firmaResultado(propuesta: PropuestaGeneracionIa): string {
+    return propuesta.tipo_respuesta === 'numerica'
+        ? `${propuesta.contenido.valor_correcto}|${propuesta.contenido.tolerancia ?? 0}`
+        : '';
+}
+
+/**
+ * Las preguntas numéricas aún no insertadas exigen que el docente verifique el
+ * resultado, salvo que el backend ya lo haya comprobado con un cálculo
+ * independiente (en ese caso basta con mostrar la insignia).
+ */
+function requiereVerificacion(propuesta: PropuestaGeneracionIa): boolean {
+    const verificadaConCalculo =
+        propuesta.contenido.verificacion?.estado === 'verificada' &&
+        propuesta.contenido.verificacion.metodo === 'calculo';
+
+    return (
+        propuesta.tipo_respuesta === 'numerica' &&
+        propuesta.pregunta_id === null &&
+        propuesta.estado !== 'descartada' &&
+        !verificadaConCalculo
+    );
+}
+
+/** Insignia con el resultado de la verificación automática de la pregunta. */
+function InsigniaVerificacion({ propuesta }: { propuesta: PropuestaGeneracionIa }) {
+    const verificacion = propuesta.contenido.verificacion;
+
+    if (!verificacion) {
+        return null;
+    }
+
+    const verificada = verificacion.estado === 'verificada';
+    const titulo = !verificada
+        ? 'Sin verificar automáticamente: revisa la respuesta'
+        : verificacion.metodo === 'calculo'
+          ? 'Resultado verificado con un cálculo independiente'
+          : 'Respuesta confirmada por una segunda revisión';
+
+    return (
+        <div
+            className={
+                verificada
+                    ? 'rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100'
+                    : 'rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100'
+            }
+        >
+            <p className="font-semibold">{titulo}</p>
+            {verificacion.detalle && <p className="mt-0.5">{verificacion.detalle}</p>}
+            {verificacion.evidencia_en_material && (
+                <p className="mt-0.5">La cita de apoyo se encontró en tus materiales.</p>
+            )}
+        </div>
+    );
+}
+
 function RespuestaCorrecta({
     propuesta,
 }: {
@@ -110,6 +171,9 @@ interface PropuestaCardProps {
     onGuardar: (dto: ActualizarPropuestaIaDto) => void;
     onDescartar: () => void;
     onInsertar: () => void;
+    /** El docente confirmó que el resultado numérico propuesto es correcto. */
+    verificada: boolean;
+    onVerificar: (marcada: boolean) => void;
 }
 
 function PropuestaCard({
@@ -123,7 +187,10 @@ function PropuestaCard({
     onGuardar,
     onDescartar,
     onInsertar,
+    verificada,
+    onVerificar,
 }: PropuestaCardProps) {
+    const faltaVerificar = requiereVerificacion(propuesta) && !verificada;
     const yaInsertada = propuesta.pregunta_id !== null;
     const IconoEstado = ICONOS_ESTADO[propuesta.estado];
     const contenido = propuesta.contenido;
@@ -196,6 +263,7 @@ function PropuestaCard({
                             ) : undefined
                         }
                     />
+                    <InsigniaVerificacion propuesta={propuesta} />
                     <section className="rounded-lg bg-muted p-3">
                         <h4 className="text-xs font-semibold text-foreground">
                             Respuesta de referencia
@@ -211,6 +279,36 @@ function PropuestaCard({
                 </>
             )}
 
+            {requiereVerificacion(propuesta) && !editando && propuesta.tipo_respuesta === 'numerica' && (
+                <div
+                    role="group"
+                    aria-label="Verificación del resultado"
+                    className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40"
+                >
+                    <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
+                        Verifica el resultado antes de insertar
+                    </p>
+                    <p className="text-xs text-amber-900/90 dark:text-amber-100/90">
+                        La IA puede equivocarse en los cálculos. Resuelve el ejercicio por tu cuenta
+                        (o con una calculadora) y compáralo con el valor propuesto. Si es otro,
+                        pulsa «Editar» y corrígelo.
+                    </p>
+                    <label className="flex min-h-11 cursor-pointer items-start gap-2 text-sm text-foreground">
+                        <input
+                            type="checkbox"
+                            className="mt-1 size-4 shrink-0"
+                            checked={verificada}
+                            disabled={bloqueado}
+                            onChange={(evento) => onVerificar(evento.target.checked)}
+                        />
+                        <span>
+                            Verifiqué que el resultado{' '}
+                            <strong>{propuesta.contenido.valor_correcto}</strong> es correcto
+                        </span>
+                    </label>
+                </div>
+            )}
+
             {propuesta.estado === 'aceptada' && (
                 propuesta.pregunta_id === null ? (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 p-3">
@@ -220,7 +318,7 @@ function PropuestaCard({
                         <button
                             type="button"
                             onClick={onInsertar}
-                            disabled={bloqueado}
+                            disabled={bloqueado || faltaVerificar}
                             className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {guardando ? (
@@ -267,7 +365,8 @@ function PropuestaCard({
                     <button
                         type="button"
                         onClick={onInsertar}
-                        disabled={bloqueado}
+                        disabled={bloqueado || faltaVerificar}
+                        title={faltaVerificar ? 'Marca la casilla de verificación del resultado' : undefined}
                         className="min-h-11 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                     >
                         {guardando ? 'Insertando...' : 'Aceptar e insertar'}
@@ -307,12 +406,19 @@ export default function RevisionGeneracionIa({
     const operacionEnCurso = useRef(false);
     const [progreso, setProgreso] = useState({ procesadas: 0, total: 0 });
     const [requiereActualizar, setRequiereActualizar] = useState(false);
+    // propuesta_id → firma del resultado numérico que el docente verificó.
+    const [verificadas, setVerificadas] = useState<Record<number, string>>({});
 
     const bloqueado = accion !== null || actualizando || requiereActualizar;
     const propuestasDisponibles = (generacion?.propuestas ?? []).filter(
         (p) => p.pregunta_id === null &&
             (p.estado === 'pendiente' || p.estado === 'aceptada'),
     );
+    const estaVerificada = (p: PropuestaGeneracionIa) =>
+        !requiereVerificacion(p) || verificadas[p.propuesta_id] === firmaResultado(p);
+    // Las numéricas sin verificar no entran al lote: quedan esperando al docente.
+    const propuestasListas = propuestasDisponibles.filter(estaVerificada);
+    const sinVerificar = propuestasDisponibles.length - propuestasListas.length;
     const descartadas = generacion?.propuestas.filter(
         (p) => p.estado === 'descartada',
     ).length ?? 0;
@@ -461,7 +567,7 @@ export default function RevisionGeneracionIa({
             propuestaEditando !== null) return;
 
         const disponibles = propuestas.filter((p) => p.pregunta_id === null &&
-            (p.estado === 'pendiente' || p.estado === 'aceptada'));
+            (p.estado === 'pendiente' || p.estado === 'aceptada') && estaVerificada(p));
         if (disponibles.length === 0) return;
 
         operacionEnCurso.current = true;
@@ -664,18 +770,23 @@ export default function RevisionGeneracionIa({
                     </div>
                     <button
                         type="button"
-                        onClick={() => void aceptarEInsertar(propuestasDisponibles, true)}
-                        disabled={bloqueado || propuestaEditando !== null || propuestasDisponibles.length === 0}
+                        onClick={() => void aceptarEInsertar(propuestasListas, true)}
+                        disabled={bloqueado || propuestaEditando !== null || propuestasListas.length === 0}
                         className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {accion?.tipo === 'lote' ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="size-4" aria-hidden="true" />}
                         {accion?.tipo === 'lote'
                             ? `Procesando ${progreso.procesadas} de ${progreso.total}...`
-                            : `Aceptar e insertar ${propuestasDisponibles.length} ${propuestasDisponibles.length === 1 ? 'pregunta' : 'preguntas'}`}
+                            : `Aceptar e insertar ${propuestasListas.length} ${propuestasListas.length === 1 ? 'pregunta' : 'preguntas'}`}
                     </button>
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-live="polite">
                     <span><strong className="text-foreground">{propuestasDisponibles.length}</strong> por insertar</span>
+                    {sinVerificar > 0 && (
+                        <span className="font-medium text-amber-700 dark:text-amber-300">
+                            {sinVerificar} {sinVerificar === 1 ? 'numérica espera' : 'numéricas esperan'} tu verificación del resultado
+                        </span>
+                    )}
                     <span><strong className="text-emerald-700 dark:text-emerald-300">{insertadas}</strong> en el banco</span>
                     <span><strong className="text-foreground">{descartadas}</strong> descartadas</span>
                 </div>
@@ -727,6 +838,15 @@ export default function RevisionGeneracionIa({
                             }
                             onDescartar={() => setConfirmacionPendiente({ propuesta })}
                             onInsertar={() => void aceptarEInsertar([propuesta], false)}
+                            verificada={estaVerificada(propuesta)}
+                            onVerificar={(marcada) =>
+                                setVerificadas((previas) => {
+                                    const siguientes = { ...previas };
+                                    if (marcada) siguientes[propuesta.propuesta_id] = firmaResultado(propuesta);
+                                    else delete siguientes[propuesta.propuesta_id];
+                                    return siguientes;
+                                })
+                            }
                         />
                     ))
                 )}
@@ -757,6 +877,9 @@ export default function RevisionGeneracionIa({
         </main>
     );
 }
+
+
+
 
 
 

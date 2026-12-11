@@ -15,6 +15,8 @@ export interface IaConfig {
   maxMateriales: number;
   maxCaracteresTotales: number;
   maxConcurrentes: number;
+  /** Verifica con una segunda revisión (y cálculo) las preguntas generadas. */
+  verificarPreguntas: boolean;
   /** Cada cuánto revisa el worker si hay generaciones pendientes. */
   intervaloWorkerMs: number;
   /** Antigüedad máxima de una propuesta en 'procesando' antes de recuperarla. */
@@ -39,6 +41,7 @@ const DEFAULTS = {
   maxMateriales: MAX_MATERIALES_IA,
   maxCaracteresTotales: 60_000,
   maxConcurrentes: 2,
+  verificarPreguntas: true,
   intervaloWorkerMs: 2_000,
   correccionLeaseSegundos: 120,
   correccionMaxIntentos: 3,
@@ -113,6 +116,10 @@ export function cargarConfiguracionIa(
     errores,
   );
 
+  // Se desactiva solo con IA_VERIFICAR_PREGUNTAS=false (ahorra una llamada).
+  const verificarPreguntas =
+    leerTexto(env.IA_VERIFICAR_PREGUNTAS)?.toLowerCase() !== 'false';
+
   if (proveedor === 'gemini') {
     if (!apiKey) {
       errores.push(
@@ -140,6 +147,7 @@ export function cargarConfiguracionIa(
     maxMateriales,
     maxCaracteresTotales,
     maxConcurrentes,
+    verificarPreguntas,
     intervaloWorkerMs,
     correccionLeaseSegundos,
     correccionMaxIntentos,
@@ -198,3 +206,6 @@ function leerTexto(valor: string | undefined): string | null {
 
   return texto ? texto : null;
 }
+
+
+
