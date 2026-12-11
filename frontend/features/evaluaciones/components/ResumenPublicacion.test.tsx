@@ -330,7 +330,7 @@ describe('ResumenPublicacion — edición de puntajes en el paso 5', () => {
                 modo_seleccion: 'aleatorio',
                 total_preguntas: 2,
                 criterios: [
-                    { tema_id: 1, nombre_tema: 'Álgebra', cantidad: 2 },
+                    { tema_id: 1, nombre_tema: 'Álgebra', dificultad: 'media', cantidad: 2 },
                 ],
                 puntaje_total: 20,
                 puntajes: puntajes({
@@ -367,7 +367,7 @@ describe('ResumenPublicacion — edición de puntajes en el paso 5', () => {
                 estado: 'publicado',
                 total_preguntas: 2,
                 criterios: [
-                    { tema_id: 1, nombre_tema: 'Álgebra', cantidad: 2 },
+                    { tema_id: 1, nombre_tema: 'Álgebra', dificultad: 'media', cantidad: 2 },
                 ],
                 puntaje_total: 20,
                 puntajes: puntajes({
@@ -403,7 +403,7 @@ describe('ResumenPublicacion — borradores aleatorios', () => {
             modo_seleccion: 'aleatorio',
             total_preguntas: 2,
             pregunta_ids: [],
-            criterios: [{ tema_id: 1, nombre_tema: 'Álgebra', cantidad: 2 }],
+            criterios: [{ tema_id: 1, nombre_tema: 'Álgebra', dificultad: 'media', cantidad: 2 }],
             puntajes: puntajes({
                 origen: 'calculo_previo',
                 puntaje_total: 10,
@@ -442,7 +442,7 @@ describe('ResumenPublicacion — borradores aleatorios', () => {
                 total_preguntas: 2,
                 pregunta_ids: [],
                 criterios: [
-                    { tema_id: 1, nombre_tema: 'Álgebra', cantidad: 2 },
+                    { tema_id: 1, nombre_tema: 'Álgebra', dificultad: 'media', cantidad: 2 },
                 ],
                 puntaje_total: 20,
                 puntajes: puntajes({
@@ -505,8 +505,8 @@ describe('ResumenPublicacion — borradores aleatorios', () => {
                 total_preguntas: 4,
                 pregunta_ids: [],
                 criterios: [
-                    { tema_id: 1, nombre_tema: 'Álgebra', cantidad: 2 },
-                    { tema_id: 2, nombre_tema: 'Geometría', cantidad: 2 },
+                    { tema_id: 1, nombre_tema: 'Álgebra', dificultad: 'media', cantidad: 2 },
+                    { tema_id: 2, nombre_tema: 'Geometría', dificultad: 'dificil', cantidad: 2 },
                 ],
                 puntaje_total: 20,
                 puntajes: puntajes({
@@ -656,7 +656,7 @@ describe('ResumenPublicacion — evaluaciones publicadas', () => {
                 total_preguntas: 2,
                 pregunta_ids: [],
                 criterios: [
-                    { tema_id: 1, nombre_tema: 'Álgebra', cantidad: 2 },
+                    { tema_id: 1, nombre_tema: 'Álgebra', dificultad: 'media', cantidad: 2 },
                 ],
                 puntajes: puntajes({
                     origen: 'instantanea',

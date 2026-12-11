@@ -558,14 +558,16 @@ describe('ExamenService — asignación de evaluaciones', () => {
             prepararBloqueoExamen();
             montaje.tema.find.mockResolvedValue([{ tema_id: 4, materia_id: 1, nombre_tema: 'Álgebra' }]);
             const disponibilidad = queryBuilderMock();
-            disponibilidad.getRawMany.mockResolvedValue([{ tema_id: '4', total: '3' }]);
+            disponibilidad.getRawMany.mockResolvedValue([
+                { tema_id: '4', dificultad: 'media', total: '3' },
+            ]);
             montaje.pregunta.createQueryBuilder.mockReturnValue(disponibilidad);
 
             const resultado = await montaje.servicio.guardarSeleccion(
                 5,
                 {
                     modo_seleccion: 'aleatorio',
-                    criterios: [{ tema_id: 4, cantidad: 2 }],
+                    criterios: [{ tema_id: 4, dificultad: 'media', cantidad: 2 }],
                 },
                 7,
             );
@@ -575,13 +577,14 @@ describe('ExamenService — asignación de evaluaciones', () => {
             });
             expect(disponibilidad.where).toHaveBeenCalledWith('pregunta.tema_id IN (:...ids)', { ids: [4] });
             expect(disponibilidad.andWhere).toHaveBeenCalledWith('pregunta.activo = true');
+            expect(disponibilidad.addGroupBy).toHaveBeenCalledWith('pregunta.dificultad');
             expect(montaje.manager.insert).toHaveBeenCalledWith(ExamenTema, [
-                { examen_id: 5, tema_id: 4, cantidad: 2 },
+                { examen_id: 5, tema_id: 4, dificultad: 'media', cantidad: 2 },
             ]);
             expect(resultado).toEqual({
                 modo_seleccion: 'aleatorio',
                 pregunta_ids: [],
-                criterios: [{ tema_id: 4, cantidad: 2 }],
+                criterios: [{ tema_id: 4, dificultad: 'media', cantidad: 2 }],
                 total_preguntas: 2,
             });
         });
@@ -590,7 +593,9 @@ describe('ExamenService — asignación de evaluaciones', () => {
             prepararBloqueoExamen();
             montaje.tema.find.mockResolvedValue([{ tema_id: 4, materia_id: 1, nombre_tema: 'Álgebra' }]);
             const disponibilidad = queryBuilderMock();
-            disponibilidad.getRawMany.mockResolvedValue([{ tema_id: '4', total: '1' }]);
+            disponibilidad.getRawMany.mockResolvedValue([
+                { tema_id: '4', dificultad: 'media', total: '1' },
+            ]);
             montaje.pregunta.createQueryBuilder.mockReturnValue(disponibilidad);
 
             await expect(
@@ -598,11 +603,53 @@ describe('ExamenService — asignación de evaluaciones', () => {
                     5,
                     {
                         modo_seleccion: 'aleatorio',
-                        criterios: [{ tema_id: 4, cantidad: 2 }],
+                        criterios: [{ tema_id: 4, dificultad: 'media', cantidad: 2 }],
                     },
                     7,
                 ),
-            ).rejects.toBeInstanceOf(BadRequestException);
+            ).rejects.toThrow('solo tiene 1 preguntas activas disponibles de dificultad media');
+
+            expect(montaje.manager.insert).not.toHaveBeenCalled();
+            expect(montaje.manager.delete).not.toHaveBeenCalled();
+        });
+
+        it('cuenta solo las preguntas del nivel elegido al validar la cantidad', async () => {
+            prepararBloqueoExamen();
+            montaje.tema.find.mockResolvedValue([{ tema_id: 4, materia_id: 1, nombre_tema: 'Álgebra' }]);
+            const disponibilidad = queryBuilderMock();
+            disponibilidad.getRawMany.mockResolvedValue([
+                { tema_id: '4', dificultad: 'facil', total: '5' },
+                { tema_id: '4', dificultad: 'media', total: '1' },
+            ]);
+            montaje.pregunta.createQueryBuilder.mockReturnValue(disponibilidad);
+
+            await expect(
+                montaje.servicio.guardarSeleccion(
+                    5,
+                    {
+                        modo_seleccion: 'aleatorio',
+                        criterios: [{ tema_id: 4, dificultad: 'media', cantidad: 2 }],
+                    },
+                    7,
+                ),
+            ).rejects.toThrow('solo tiene 1 preguntas activas disponibles de dificultad media');
+
+            expect(montaje.manager.insert).not.toHaveBeenCalled();
+        });
+
+        it('exige una dificultad válida en cada criterio aleatorio', async () => {
+            prepararBloqueoExamen();
+
+            await expect(
+                montaje.servicio.guardarSeleccion(
+                    5,
+                    {
+                        modo_seleccion: 'aleatorio',
+                        criterios: [{ tema_id: 4, cantidad: 1 } as never],
+                    },
+                    7,
+                ),
+            ).rejects.toThrow('Selecciona una dificultad');
 
             expect(montaje.manager.insert).not.toHaveBeenCalled();
             expect(montaje.manager.delete).not.toHaveBeenCalled();
@@ -1852,6 +1899,7 @@ describe('ExamenService — asignación de evaluaciones', () => {
   describe('publicar — instantánea del pool aleatorio', () => {
     function prepararPublicacionAleatoria({
       cantidad = 1,
+      dificultadCriterio = null,
       preguntas = [
         { pregunta_id: 1, tema_id: 1, enunciado: 'Pregunta 1', activo: true },
         { pregunta_id: 2, tema_id: 1, enunciado: 'Pregunta 2', activo: true },
@@ -1861,15 +1909,18 @@ describe('ExamenService — asignación de evaluaciones', () => {
         { pregunta_id: 2, letra: 'a', puntaje_max: '2' },
       ],
       totalValidacion = preguntas.filter((pregunta) => pregunta.activo).length,
+      dificultadesValidacion,
       snapshotExistente = false,
       puntajeTotal = '2',
     }: {
       cantidad?: number;
+      dificultadCriterio?: string | null;
       preguntas?: {
         pregunta_id: number;
         tema_id: number;
         enunciado: string;
         activo: boolean;
+        dificultad?: string | null;
       }[];
       incisos?: {
         pregunta_id: number;
@@ -1877,6 +1928,10 @@ describe('ExamenService — asignación de evaluaciones', () => {
         puntaje_max: string;
       }[];
       totalValidacion?: number;
+      dificultadesValidacion?: {
+        dificultad: string | null;
+        total: number;
+      }[];
       snapshotExistente?: boolean;
       puntajeTotal?: string;
     } = {}) {
@@ -1895,7 +1950,9 @@ describe('ExamenService — asignación de evaluaciones', () => {
       montaje.examen.createQueryBuilder.mockReturnValue(bloqueo);
       montaje.examen.findOne.mockResolvedValue(examen);
 
-      const criterios = [{ examen_id: 5, tema_id: 1, cantidad }];
+      const criterios = [
+        { examen_id: 5, tema_id: 1, dificultad: dificultadCriterio, cantidad },
+      ];
       montaje.examenTema.find.mockResolvedValue(criterios);
       const criteriosBloqueados = queryBuilderMock();
       criteriosBloqueados.getMany.mockResolvedValue(criterios);
@@ -1910,9 +1967,32 @@ describe('ExamenService — asignación de evaluaciones', () => {
       montaje.tema.createQueryBuilder.mockReturnValue(temasBloqueados);
 
       const conteo = queryBuilderMock();
-      conteo.getRawMany.mockResolvedValue([
-        { tema_id: 1, total: String(totalValidacion) },
-      ]);
+      const conteoPorNivel = new Map<string, number>();
+
+      for (const pregunta of preguntas) {
+        if (pregunta.activo && pregunta.dificultad) {
+          conteoPorNivel.set(
+            pregunta.dificultad,
+            (conteoPorNivel.get(pregunta.dificultad) ?? 0) + 1,
+          );
+        }
+      }
+
+      conteo.getRawMany.mockResolvedValue(
+        dificultadesValidacion
+          ? dificultadesValidacion.map((fila) => ({
+                tema_id: 1,
+                dificultad: fila.dificultad,
+                total: String(fila.total),
+            }))
+          : dificultadCriterio
+            ? [...conteoPorNivel].map(([dificultad, total]) => ({
+                  tema_id: 1,
+                  dificultad,
+                  total: String(total),
+              }))
+            : [{ tema_id: 1, total: String(totalValidacion) }],
+      );
       const poolBloqueado = queryBuilderMock();
       poolBloqueado.getMany.mockResolvedValue(preguntas);
       montaje.pregunta.createQueryBuilder
@@ -2206,6 +2286,113 @@ describe('ExamenService — asignación de evaluaciones', () => {
       );
     });
 
+    it('congela solo las preguntas del nivel de dificultad elegido', async () => {
+      prepararPublicacionAleatoria({
+        cantidad: 1,
+        dificultadCriterio: 'media',
+        preguntas: [
+          {
+            pregunta_id: 1,
+            tema_id: 1,
+            enunciado: 'Fácil',
+            activo: true,
+            dificultad: 'facil',
+          },
+          {
+            pregunta_id: 2,
+            tema_id: 1,
+            enunciado: 'Media 1',
+            activo: true,
+            dificultad: 'media',
+          },
+          {
+            pregunta_id: 3,
+            tema_id: 1,
+            enunciado: 'Media 2',
+            activo: true,
+            dificultad: 'media',
+          },
+        ],
+        incisos: [
+          { pregunta_id: 2, letra: 'a', puntaje_max: '2' },
+          { pregunta_id: 3, letra: 'a', puntaje_max: '2' },
+        ],
+      });
+
+      await montaje.servicio.publicar(5, 7);
+
+      expect(montaje.manager.insert).toHaveBeenNthCalledWith(
+        2,
+        ExamenPoolSnapshotTema,
+        [
+          expect.objectContaining({
+            tema_id: 1,
+            cantidad_seleccionada: 1,
+            cantidad_candidatas: 2,
+          }),
+        ],
+      );
+      expect(montaje.manager.insert).toHaveBeenNthCalledWith(
+        3,
+        ExamenPoolSnapshotPregunta,
+        [
+          {
+            examen_id: 5,
+            tema_id: 1,
+            pregunta_id: 2,
+            puntaje_maximo_pregunta: '2',
+          },
+          {
+            examen_id: 5,
+            tema_id: 1,
+            pregunta_id: 3,
+            puntaje_maximo_pregunta: '2',
+          },
+        ],
+      );
+    });
+
+    it('rechaza publicar cuando no hay suficientes preguntas del nivel elegido', async () => {
+      prepararPublicacionAleatoria({
+        cantidad: 2,
+        dificultadCriterio: 'dificil',
+        preguntas: [
+          {
+            pregunta_id: 1,
+            tema_id: 1,
+            enunciado: 'Fácil',
+            activo: true,
+            dificultad: 'facil',
+          },
+          {
+            pregunta_id: 2,
+            tema_id: 1,
+            enunciado: 'Difícil',
+            activo: true,
+            dificultad: 'dificil',
+          },
+        ],
+        incisos: [
+          { pregunta_id: 2, letra: 'a', puntaje_max: '2' },
+        ],
+        // La validación previa ve dos preguntas difíciles, pero el pool
+        // bloqueado solo encuentra una: la instantánea debe revalidar.
+        dificultadesValidacion: [{ dificultad: 'dificil', total: 2 }],
+      });
+
+      try {
+        await montaje.servicio.publicar(5, 7);
+        throw new Error('La publicación debía bloquearse.');
+      } catch (error) {
+        const respuesta = problemasDeError(error);
+        expect(respuesta.problemas[0].mensaje).toContain(
+          'solo tiene 1 preguntas activas disponibles de dificultad difícil',
+        );
+      }
+
+      expect(montaje.manager.insert).not.toHaveBeenCalled();
+    });
+
     it('revalida el pool bloqueado y rechaza una cantidad insuficiente', async () => {
       prepararPublicacionAleatoria({
         cantidad: 2,
@@ -2338,7 +2525,7 @@ describe('ExamenService — asignación de evaluaciones', () => {
           5,
           {
             modo_seleccion: 'aleatorio',
-            criterios: [{ tema_id: 1, cantidad: 2 }],
+            criterios: [{ tema_id: 1, dificultad: 'media', cantidad: 2 }],
           },
           7,
         ),
@@ -2366,14 +2553,16 @@ describe('ExamenService — asignación de evaluaciones', () => {
       montaje.tema.find.mockResolvedValue([{ tema_id: 1, materia_id: 1 }]);
 
       const conteo = queryBuilderMock();
-      conteo.getRawMany.mockResolvedValue([{ tema_id: 1, total: '3' }]);
+      conteo.getRawMany.mockResolvedValue([
+        { tema_id: 1, dificultad: 'media', total: '3' },
+      ]);
       montaje.pregunta.createQueryBuilder.mockReturnValue(conteo);
 
       const resultado = await montaje.servicio.guardarSeleccion(
         5,
         {
           modo_seleccion: 'aleatorio',
-          criterios: [{ tema_id: 1, cantidad: 2 }],
+          criterios: [{ tema_id: 1, dificultad: 'media', cantidad: 2 }],
         },
         7,
       );
@@ -2384,7 +2573,7 @@ describe('ExamenService — asignación de evaluaciones', () => {
         examen_id: 5,
       });
       expect(montaje.manager.insert).toHaveBeenCalledWith(ExamenTema, [
-        { examen_id: 5, tema_id: 1, cantidad: 2 },
+        { examen_id: 5, tema_id: 1, dificultad: 'media', cantidad: 2 },
       ]);
       expect(montaje.manager.update).toHaveBeenCalledWith(
         Examen,
@@ -2407,7 +2596,7 @@ describe('ExamenService — asignación de evaluaciones', () => {
           5,
           {
             modo_seleccion: 'aleatorio',
-            criterios: [{ tema_id: 1, cantidad: 1 }],
+            criterios: [{ tema_id: 1, dificultad: 'media', cantidad: 1 }],
           },
           7,
         ),
@@ -2944,6 +3133,7 @@ describe('ExamenService — asignación de evaluaciones', () => {
         tema_id: number;
         cantidad: number;
         tema: { nombre_tema: string };
+        dificultad?: string | null;
       }[] = [
         {
           tema_id: 1,
@@ -2964,6 +3154,7 @@ describe('ExamenService — asignación de evaluaciones', () => {
         tema_id: number;
         enunciado: string;
         activo: boolean;
+        dificultad?: string | null;
       }[],
       incisos: {
         pregunta_id: number;
@@ -3077,7 +3268,7 @@ describe('ExamenService — asignación de evaluaciones', () => {
       expect(resultado.preguntas[1].puntos).toBe(7.5);
       expect(resultado.puntajes.preguntas_sin_puntaje).toEqual([]);
       expect(resultado.criterios).toEqual([
-        { tema_id: 1, nombre_tema: 'Algebra', cantidad: 2 },
+        { tema_id: 1, nombre_tema: 'Algebra', dificultad: null, cantidad: 2 },
       ]);
     });
 
@@ -3181,6 +3372,81 @@ describe('ExamenService — asignación de evaluaciones', () => {
       ]);
       expect(resultado.puntajes.preguntas).toHaveLength(2);
       expect(resultado.total_preguntas).toBe(1);
+    });
+
+    it('limita el cálculo previo a las preguntas del nivel elegido', async () => {
+      prepararCriterios([
+        {
+          tema_id: 1,
+          cantidad: 1,
+          tema: { nombre_tema: 'Algebra' },
+          dificultad: 'media',
+        },
+      ]);
+      prepararPreguntasAleatorias(
+        [
+          {
+            pregunta_id: 1,
+            tema_id: 1,
+            enunciado: 'Fácil',
+            activo: true,
+            dificultad: 'facil',
+          },
+          {
+            pregunta_id: 2,
+            tema_id: 1,
+            enunciado: 'Media 1',
+            activo: true,
+            dificultad: 'media',
+          },
+          {
+            pregunta_id: 3,
+            tema_id: 1,
+            enunciado: 'Media 2',
+            activo: true,
+            dificultad: 'media',
+          },
+        ],
+        [
+          { pregunta_id: 1, letra: 'a', puntaje_max: '9' },
+          { pregunta_id: 2, letra: 'a', puntaje_max: '4' },
+          { pregunta_id: 3, letra: 'a', puntaje_max: '4' },
+        ],
+      );
+      jest.spyOn(montaje.servicio, 'findOne').mockResolvedValue({
+        ...EXAMEN_BORRADOR,
+        modo_seleccion: 'aleatorio',
+        paralelos: [],
+        total_preguntas: 1,
+        preguntas: [],
+        criterios: [],
+      } as never);
+
+      const resultado = await montaje.servicio.obtenerResumen(5, 7);
+
+      expect(resultado.puntajes).toMatchObject({
+        origen: 'calculo_previo',
+        disponible: true,
+        puntaje_total: 4,
+        motivo: null,
+      });
+      expect(resultado.puntajes.temas[0]).toMatchObject({
+        cantidad_candidatas: 2,
+        cantidad_seleccionada: 1,
+        puntaje_maximo: 4,
+        garantizado: true,
+      });
+      expect(
+        resultado.puntajes.preguntas.map((pregunta) => pregunta.pregunta_id),
+      ).toEqual([2, 3]);
+      expect(resultado.criterios).toEqual([
+        {
+          tema_id: 1,
+          nombre_tema: 'Algebra',
+          dificultad: 'media',
+          cantidad: 1,
+        },
+      ]);
     });
 
     it('suma todo el pool cuando el borrador aleatorio selecciona todas las candidatas', async () => {
@@ -3367,7 +3633,7 @@ describe('ExamenService — asignación de evaluaciones', () => {
       });
       expect(resultado.total_preguntas).toBe(2);
       expect(resultado.criterios).toEqual([
-        { tema_id: 1, nombre_tema: 'Algebra', cantidad: 2 },
+        { tema_id: 1, nombre_tema: 'Algebra', dificultad: null, cantidad: 2 },
       ]);
       // No se consultan las preguntas activas para reconstruir la instantánea.
       expect(montaje.pregunta.createQueryBuilder).not.toHaveBeenCalled();

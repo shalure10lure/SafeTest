@@ -820,6 +820,7 @@ export class ExamenService {
             (fila) => ({
                 tema_id: fila.tema_id,
                 nombre_tema: fila.tema.nombre_tema,
+                dificultad: fila.dificultad,
                 cantidad: Number(fila.cantidad),
                 puntaje_por_pregunta:
                     fila.puntaje_por_pregunta === null ||
@@ -835,9 +836,20 @@ export class ExamenService {
                 criterio.nombre_tema,
             ]),
         );
+        const dificultadesPorTema = new Map(
+            criteriosBase.map((criterio) => [
+                criterio.tema_id,
+                criterio.dificultad ?? null,
+            ]),
+        );
 
         let puntajes: ResumenPuntajes;
-        let criterios: { tema_id: number; nombre_tema: string; cantidad: number }[];
+        let criterios: {
+            tema_id: number;
+            nombre_tema: string;
+            dificultad: string | null;
+            cantidad: number;
+        }[];
 
         if (
             examen.estado === 'publicado' &&
@@ -864,6 +876,7 @@ export class ExamenService {
             criterios = puntajes.temas.map((tema) => ({
                 tema_id: tema.tema_id,
                 nombre_tema: tema.nombre_tema,
+                dificultad: dificultadesPorTema.get(tema.tema_id) ?? null,
                 cantidad: tema.cantidad_seleccionada,
             }));
         } else if (examen.modo_seleccion === 'aleatorio') {
@@ -875,6 +888,7 @@ export class ExamenService {
             criterios = criteriosBase.map((criterio) => ({
                 tema_id: criterio.tema_id,
                 nombre_tema: criterio.nombre_tema,
+                dificultad: criterio.dificultad ?? null,
                 cantidad: criterio.cantidad,
             }));
         } else {
@@ -883,6 +897,7 @@ export class ExamenService {
             criterios = criteriosBase.map((criterio) => ({
                 tema_id: criterio.tema_id,
                 nombre_tema: criterio.nombre_tema,
+                dificultad: criterio.dificultad ?? null,
                 cantidad: criterio.cantidad,
             }));
         }
@@ -992,6 +1007,7 @@ export class ExamenService {
                     return {
                         pregunta_id: pregunta.pregunta_id,
                         tema_id: pregunta.tema_id,
+                        dificultad: pregunta.dificultad,
                         enunciado: pregunta.enunciado,
                         puntaje: null,
                         motivo,
@@ -1010,6 +1026,7 @@ export class ExamenService {
                     return {
                         pregunta_id: pregunta.pregunta_id,
                         tema_id: pregunta.tema_id,
+                        dificultad: pregunta.dificultad,
                         enunciado: pregunta.enunciado,
                         puntaje: null,
                         motivo: 'puntaje_no_finito',
@@ -1020,6 +1037,7 @@ export class ExamenService {
                 return {
                     pregunta_id: pregunta.pregunta_id,
                     tema_id: pregunta.tema_id,
+                    dificultad: pregunta.dificultad,
                     enunciado: pregunta.enunciado,
                     puntaje: suma,
                     motivo: null,
@@ -1403,11 +1421,27 @@ export class ExamenService {
             preguntasPorTema.get(pregunta.tema_id)?.push(pregunta);
         }
 
+        // El pool congelado solo incluye las preguntas del nivel elegido en
+        // cada criterio. Una evaluación antigua sin nivel conserva todas.
+        const etiquetasDificultad: Record<string, string> = {
+            facil: 'fácil',
+            media: 'media',
+            dificil: 'difícil',
+        };
+        const preguntasSeleccionables: Pregunta[] = [];
+        const idsSeleccionables = new Set<number>();
+
         for (const criterio of criterios) {
             const cantidad = Number(criterio.cantidad);
-            const candidatas =
-                preguntasPorTema.get(criterio.tema_id) ?? [];
             const tema = temaPorId.get(criterio.tema_id);
+            const todas =
+                preguntasPorTema.get(criterio.tema_id) ?? [];
+            const candidatas = criterio.dificultad
+                ? todas.filter(
+                    (pregunta) =>
+                        pregunta.dificultad === criterio.dificultad,
+                )
+                : todas;
 
             if (!Number.isInteger(cantidad) || cantidad <= 0) {
                 throw new BadRequestException(
@@ -1416,13 +1450,26 @@ export class ExamenService {
             }
 
             if (cantidad > candidatas.length) {
+                const nivel = criterio.dificultad
+                    ? ` de dificultad ${etiquetasDificultad[criterio.dificultad] ?? criterio.dificultad}`
+                    : '';
+
                 throw new BadRequestException(
-                    `El tema "${tema?.nombre_tema}" solo tiene ${candidatas.length} preguntas activas disponibles.`,
+                    `El tema "${tema?.nombre_tema}" solo tiene ${candidatas.length} preguntas activas disponibles${nivel}.`,
                 );
+            }
+
+            preguntasPorTema.set(criterio.tema_id, candidatas);
+
+            for (const pregunta of candidatas) {
+                if (idsSeleccionables.has(pregunta.pregunta_id)) continue;
+
+                idsSeleccionables.add(pregunta.pregunta_id);
+                preguntasSeleccionables.push(pregunta);
             }
         }
 
-        const preguntaIds = preguntasActivas.map(
+        const preguntaIds = preguntasSeleccionables.map(
             (pregunta) => pregunta.pregunta_id,
         );
         const incisos = await manager
@@ -1455,7 +1502,7 @@ export class ExamenService {
             puntaje_max: string;
         }[] = [];
 
-        for (const pregunta of preguntasActivas) {
+        for (const pregunta of preguntasSeleccionables) {
             const incisosPregunta =
                 incisosPorPregunta.get(pregunta.pregunta_id) ?? [];
 
@@ -1504,7 +1551,7 @@ export class ExamenService {
         };
 
         const resumenPuntajes = calcularDistribucionPuntajes(
-            preguntasActivas.map((pregunta) => ({
+            preguntasSeleccionables.map((pregunta) => ({
                 pregunta_id: pregunta.pregunta_id,
                 enunciado: pregunta.enunciado,
                 puntos: puntajeDecimalANumero(
@@ -1701,7 +1748,7 @@ export class ExamenService {
                 });
             }
 
-            for (const pregunta of preguntasActivas) {
+            for (const pregunta of preguntasSeleccionables) {
                 puntajesSnapshotPorPregunta.set(
                     pregunta.pregunta_id,
                     puntajeDecimalATexto(
@@ -1713,7 +1760,7 @@ export class ExamenService {
             puntajeTotal = sumarPuntajesDecimales(puntajesTemas);
         }
 
-        const preguntasSnapshot = preguntasActivas.map((pregunta) => ({
+        const preguntasSnapshot = preguntasSeleccionables.map((pregunta) => ({
             examen_id: examen.examen_id,
             tema_id: pregunta.tema_id,
             pregunta_id: pregunta.pregunta_id,
@@ -2111,6 +2158,7 @@ export class ExamenService {
             preguntas: await this.obtenerPreguntasPorIds(ids, examenId),
             criterios: temas.map((fila) => ({
                 tema_id: fila.tema_id,
+                dificultad: fila.dificultad,
                 cantidad: fila.cantidad,
             })),
         };
@@ -2589,6 +2637,19 @@ export class ExamenService {
                 );
             }
 
+            if (
+                criterios.some(
+                    (criterio) =>
+                        criterio.dificultad !== 'facil' &&
+                        criterio.dificultad !== 'media' &&
+                        criterio.dificultad !== 'dificil',
+                )
+            ) {
+                throw new BadRequestException(
+                    'Selecciona una dificultad (fácil, media o difícil) en cada criterio.',
+                );
+            }
+
             await this.validarCriterios(criterios, examen, manager);
             await manager.delete(ExamenPregunta, { examen_id: examenId });
             await manager.delete(ExamenTema, { examen_id: examenId });
@@ -2599,6 +2660,7 @@ export class ExamenService {
                     criterios.map((criterio) => ({
                         examen_id: examenId,
                         tema_id: criterio.tema_id,
+                        dificultad: criterio.dificultad,
                         cantidad: criterio.cantidad,
                     })),
                 );
@@ -2625,6 +2687,7 @@ export class ExamenService {
                 pregunta_ids: [],
                 criterios: criterios.map((criterio) => ({
                     tema_id: criterio.tema_id,
+                    dificultad: criterio.dificultad,
                     cantidad: criterio.cantidad,
                 })),
                 total_preguntas: criterios.reduce(
@@ -3160,9 +3223,15 @@ export class ExamenService {
     }
 
     // Los temas deben ser de la materia de la evaluación, sin repetirse,
-    // y la cantidad no puede superar las preguntas disponibles.
+    // y la cantidad no puede superar las preguntas disponibles del nivel
+    // elegido. Un criterio sin dificultad (evaluaciones antiguas) conserva el
+    // comportamiento anterior y cuenta todas las preguntas del tema.
     private async validarCriterios(
-        criterios: { tema_id: number; cantidad: number }[],
+        criterios: {
+            tema_id: number;
+            cantidad: number;
+            dificultad?: string | null;
+        }[],
         examen: Examen,
         manager: EntityManager = this.dataSource.manager,
     ) {
@@ -3170,10 +3239,23 @@ export class ExamenService {
             throw new BadRequestException('La evaluación no tiene una materia asociada.');
         }
 
+        const dificultadesValidas = ['facil', 'media', 'dificil'];
         const idsTemas = criterios.map((criterio) => criterio.tema_id);
 
         if (new Set(idsTemas).size !== idsTemas.length) {
             throw new BadRequestException('No repitas el mismo tema en los criterios.');
+        }
+
+        for (const criterio of criterios) {
+            if (
+                criterio.dificultad !== null &&
+                criterio.dificultad !== undefined &&
+                !dificultadesValidas.includes(criterio.dificultad)
+            ) {
+                throw new BadRequestException(
+                    'La dificultad de las preguntas aleatorias debe ser facil, media o dificil.',
+                );
+            }
         }
 
         const temas = await manager.getRepository(Tema).find({
@@ -3196,22 +3278,59 @@ export class ExamenService {
             .getRepository(Pregunta)
             .createQueryBuilder('pregunta')
             .select('pregunta.tema_id', 'tema_id')
+            .addSelect('pregunta.dificultad', 'dificultad')
             .addSelect('COUNT(*)', 'total')
             .where('pregunta.tema_id IN (:...ids)', { ids: idsTemas })
             .andWhere('pregunta.activo = true')
             .groupBy('pregunta.tema_id')
-            .getRawMany<{ tema_id: number; total: string }>();
+            .addGroupBy('pregunta.dificultad')
+            .getRawMany<{
+                tema_id: number;
+                dificultad: string | null;
+                total: string;
+            }>();
 
-        const disponibles = new Map(filas.map((fila) => [Number(fila.tema_id), Number(fila.total)]));
+        const disponiblesPorTema = new Map<number, number>();
+        const disponiblesPorNivel = new Map<string, number>();
+
+        for (const fila of filas) {
+            const temaId = Number(fila.tema_id);
+            const total = Number(fila.total);
+
+            disponiblesPorTema.set(
+                temaId,
+                (disponiblesPorTema.get(temaId) ?? 0) + total,
+            );
+
+            if (fila.dificultad) {
+                disponiblesPorNivel.set(
+                    `${temaId}:${fila.dificultad}`,
+                    total,
+                );
+            }
+        }
+
+        const etiquetas: Record<string, string> = {
+            facil: 'fácil',
+            media: 'media',
+            dificil: 'difícil',
+        };
 
         for (const criterio of criterios) {
-            const hay = disponibles.get(criterio.tema_id) ?? 0;
+            const hay = criterio.dificultad
+                ? (disponiblesPorNivel.get(
+                    `${criterio.tema_id}:${criterio.dificultad}`,
+                ) ?? 0)
+                : (disponiblesPorTema.get(criterio.tema_id) ?? 0);
 
             if (criterio.cantidad > hay) {
                 const tema = temas.find((item) => item.tema_id === criterio.tema_id);
+                const nivel = criterio.dificultad
+                    ? ` de dificultad ${etiquetas[criterio.dificultad] ?? criterio.dificultad}`
+                    : '';
 
                 throw new BadRequestException(
-                    `El tema "${tema?.nombre_tema}" solo tiene ${hay} preguntas disponibles.`,
+                    `El tema "${tema?.nombre_tema}" solo tiene ${hay} preguntas activas disponibles${nivel}.`,
                 );
             }
         }

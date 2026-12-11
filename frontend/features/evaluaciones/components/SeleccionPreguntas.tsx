@@ -8,6 +8,7 @@ import { Copy } from "lucide-react";
 import LinkButton from "@/components/ui/LinkButton";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
+import type { DificultadPregunta } from "@/features/preguntas/types";
 
 import {
   formatearPuntos,
@@ -28,7 +29,10 @@ import type {
   PuntajePreguntaSeleccion,
 } from "../types";
 
-import CriteriosAleatorios, { type FilaCriterio } from "./CriteriosAleatorios";
+import CriteriosAleatorios, {
+  type DisponiblesPorDificultad,
+  type FilaCriterio,
+} from "./CriteriosAleatorios";
 import PanelSeleccionadas from "./PanelSeleccionadas";
 import PreguntaBancoItem from "./PreguntaBancoItem";
 import SelectorModo from "./SelectorModo";
@@ -77,9 +81,10 @@ function FormularioSeleccion({
       ? evaluacion.criterios.map((criterio, indice) => ({
           clave: indice + 1,
           tema_id: criterio.tema_id,
+          dificultad: criterio.dificultad ?? null,
           cantidad: criterio.cantidad,
         }))
-      : [{ clave: 1, tema_id: null, cantidad: 2 }],
+      : [{ clave: 1, tema_id: null, dificultad: null, cantidad: 2 }],
   );
   const siguienteClave = useRef(filas.length + 1);
 
@@ -109,6 +114,31 @@ function FormularioSeleccion({
           ).includes(texto)),
     );
   }, [banco, busqueda, temaId]);
+
+  const disponiblesPorDificultad = useMemo<DisponiblesPorDificultad>(() => {
+    const conteos: DisponiblesPorDificultad = {};
+
+    for (const pregunta of banco?.preguntas ?? []) {
+      if (!pregunta.dificultad) continue;
+
+      const temaId = pregunta.tema.tema_id;
+      const porNivel = conteos[temaId] ?? {};
+      porNivel[pregunta.dificultad] =
+        (porNivel[pregunta.dificultad] ?? 0) + 1;
+      conteos[temaId] = porNivel;
+    }
+
+    return conteos;
+  }, [banco]);
+
+  function disponiblesDe(
+    temaId: number | null,
+    dificultad: DificultadPregunta | null,
+  ): number {
+    if (temaId === null || dificultad === null) return 0;
+
+    return disponiblesPorDificultad[temaId]?.[dificultad] ?? 0;
+  }
 
   function textoPuntaje(id: number): string {
     const editado = puntajes[id];
@@ -340,38 +370,74 @@ function FormularioSeleccion({
   }
 
   function cambiarTema(clave: number, temaId: number | null) {
-    const disponibles = temaId
-      ? (banco?.temas.find((tema) => tema.tema_id === temaId)?.disponibles ?? 0)
-      : 0;
-
     setFilas((actual) =>
       actual.map((fila) => {
         if (fila.clave !== clave) return fila;
 
-        // Al elegir un tema, la cantidad no puede superar lo disponible.
-        const cantidad = temaId
-          ? Math.min(Math.max(fila.cantidad, 1), Math.max(disponibles, 1))
-          : fila.cantidad;
+        if (temaId === null) {
+          return { ...fila, tema_id: null, dificultad: null };
+        }
 
-        return { ...fila, tema_id: temaId, cantidad };
+        // La dificultad disponible cambia con el tema: se conserva solo si
+        // todavía tiene preguntas y, en ese caso, se ajusta la cantidad.
+        const dificultad =
+          fila.dificultad && disponiblesDe(temaId, fila.dificultad) > 0
+            ? fila.dificultad
+            : null;
+        const maximo = disponiblesDe(temaId, dificultad);
+        const cantidad =
+          maximo > 0
+            ? Math.min(Math.max(fila.cantidad, 1), maximo)
+            : fila.cantidad;
+
+        return { ...fila, tema_id: temaId, dificultad, cantidad };
+      }),
+    );
+  }
+
+  function cambiarDificultad(
+    clave: number,
+    dificultad: DificultadPregunta | null,
+  ) {
+    setFilas((actual) =>
+      actual.map((fila) => {
+        if (fila.clave !== clave) return fila;
+
+        if (dificultad === null) {
+          return { ...fila, dificultad: null };
+        }
+
+        const maximo = disponiblesDe(fila.tema_id, dificultad);
+        const cantidad = Math.min(
+          Math.max(fila.cantidad, 1),
+          Math.max(maximo, 1),
+        );
+
+        return { ...fila, dificultad, cantidad };
       }),
     );
   }
 
   function cambiarCantidad(clave: number, cantidad: number) {
     setFilas((actual) =>
-      actual.map((fila) =>
-        fila.clave === clave
-          ? { ...fila, cantidad: Math.max(1, cantidad) }
-          : fila,
-      ),
+      actual.map((fila) => {
+        if (fila.clave !== clave) return fila;
+
+        const maximo = disponiblesDe(fila.tema_id, fila.dificultad);
+        const limite = Math.max(maximo, 1);
+
+        return { ...fila, cantidad: Math.max(1, Math.min(cantidad, limite)) };
+      }),
     );
   }
 
   function agregarFila() {
     const clave = siguienteClave.current++;
 
-    setFilas((actual) => [...actual, { clave, tema_id: null, cantidad: 2 }]);
+    setFilas((actual) => [
+      ...actual,
+      { clave, tema_id: null, dificultad: null, cantidad: 2 },
+    ]);
   }
 
   function quitarFila(clave: number) {
@@ -461,14 +527,20 @@ function FormularioSeleccion({
       };
     } else {
       const criterios = filas.flatMap((fila) =>
-        fila.tema_id === null
+        fila.tema_id === null || fila.dificultad === null
           ? []
-          : [{ tema_id: fila.tema_id, cantidad: fila.cantidad }],
+          : [
+              {
+                tema_id: fila.tema_id,
+                dificultad: fila.dificultad,
+                cantidad: fila.cantidad,
+              },
+            ],
       );
 
       if (criterios.length !== filas.length) {
         setErrorGuardar(
-          "Selecciona un tema en cada criterio o quita las filas que no uses.",
+          "Selecciona un tema y una dificultad en cada criterio, o quita las filas que no uses.",
         );
         return;
       }
@@ -584,11 +656,13 @@ function FormularioSeleccion({
           <CriteriosAleatorios
             filas={filas}
             temas={banco?.temas ?? []}
+            disponiblesPorDificultad={disponiblesPorDificultad}
             materiaNombre={evaluacion.materia?.nombre ?? "la materia"}
             totalMateria={banco?.preguntas.length ?? 0}
             cargando={cargando || !bancoActualizado}
             error={error}
             onCambiarTema={cambiarTema}
+            onCambiarDificultad={cambiarDificultad}
             onCambiarCantidad={cambiarCantidad}
             onAgregar={agregarFila}
             onQuitar={quitarFila}

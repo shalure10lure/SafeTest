@@ -262,6 +262,8 @@ export interface ResumenPuntajes {
 export interface CriterioPuntajeResumen {
   tema_id: number;
   nombre_tema: string;
+  /** Nivel de dificultad común a las preguntas del criterio. */
+  dificultad?: string | null;
   /** Cantidad que se seleccionará por estudiante. */
   cantidad: number;
   /** Puntaje uniforme por pregunta ya definido por el docente, si existe. */
@@ -272,6 +274,8 @@ export interface CriterioPuntajeResumen {
 export interface PreguntaPuntajeCalculo {
   pregunta_id: number;
   tema_id: number;
+  /** Nivel de dificultad del banco; `null` si no está definido. */
+  dificultad?: string | null;
   enunciado: string | null;
   puntaje: PuntajeDecimal | null;
   motivo: MotivoPreguntaSinPuntaje | null;
@@ -378,9 +382,17 @@ export function calcularPuntajesManual(
  * - Seleccionar todo el pool: se suman todos los puntajes.
  * - Seleccionar una parte: todas las candidatas deben tener el mismo puntaje.
  *
+ * El pool de cada criterio se limita a su nivel de dificultad.
+ *
  * Si un tema no cumple la regla, su puntaje queda en `null` y el total de la
  * evaluación tampoco se informa: nunca se presenta un total no garantizado.
  */
+const ETIQUETAS_DIFICULTAD_RESUMEN: Record<string, string> = {
+  facil: 'fácil',
+  media: 'media',
+  dificil: 'difícil',
+};
+
 export function calcularPuntajesAleatorioBorrador(
   criterios: CriterioPuntajeResumen[],
   preguntas: PreguntaPuntajeCalculo[],
@@ -398,6 +410,22 @@ export function calcularPuntajesAleatorioBorrador(
     (suma, criterio) => suma + Number(criterio.cantidad),
     0,
   );
+
+  // Solo compiten las preguntas del nivel elegido en cada criterio. Un
+  // criterio sin dificultad (evaluaciones antiguas) conserva todo el tema.
+  const dificultadPorTema = new Map<number, string>();
+  for (const criterio of criterios) {
+    if (criterio.dificultad) {
+      dificultadPorTema.set(criterio.tema_id, criterio.dificultad);
+    }
+  }
+  const preguntasElegibles =
+    dificultadPorTema.size === 0
+      ? preguntas
+      : preguntas.filter((pregunta) => {
+          const dificultad = dificultadPorTema.get(pregunta.tema_id);
+          return dificultad === undefined || pregunta.dificultad === dificultad;
+        });
   const usaTotal =
     typeof totalConfigurado === 'number' &&
     Number.isFinite(totalConfigurado) &&
@@ -413,7 +441,7 @@ export function calcularPuntajesAleatorioBorrador(
   const preguntasPorTema = new Map<number, PreguntaPuntajeCalculo[]>();
   const preguntasSinPuntaje: PreguntaSinPuntajeResumen[] = [];
 
-  for (const pregunta of preguntas) {
+  for (const pregunta of preguntasElegibles) {
     const lista = preguntasPorTema.get(pregunta.tema_id) ?? [];
     lista.push(pregunta);
     preguntasPorTema.set(pregunta.tema_id, lista);
@@ -459,7 +487,10 @@ export function calcularPuntajesAleatorioBorrador(
       detalle = `La cantidad solicitada para el tema "${criterio.nombre_tema}" debe ser un entero mayor que cero.`;
     } else if (cantidad > candidatas.length) {
       motivo = 'candidatas_insuficientes';
-      detalle = `El tema "${criterio.nombre_tema}" solo tiene ${candidatas.length} preguntas activas disponibles.`;
+      const nivel = criterio.dificultad
+        ? ` de dificultad ${ETIQUETAS_DIFICULTAD_RESUMEN[criterio.dificultad] ?? criterio.dificultad}`
+        : '';
+      detalle = `El tema "${criterio.nombre_tema}" solo tiene ${candidatas.length} preguntas activas disponibles${nivel}.`;
     } else if (invalidas.length > 0) {
       for (const invalida of invalidas) {
         preguntasSinPuntaje.push({
@@ -583,7 +614,7 @@ export function calcularPuntajesAleatorioBorrador(
 
   const preguntasUnicas = new Map<number, PreguntaPuntajeCalculo>();
 
-  for (const pregunta of preguntas) {
+  for (const pregunta of preguntasElegibles) {
     if (!preguntasUnicas.has(pregunta.pregunta_id)) {
       preguntasUnicas.set(pregunta.pregunta_id, pregunta);
     }

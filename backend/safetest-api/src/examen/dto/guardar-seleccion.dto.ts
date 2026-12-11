@@ -22,6 +22,11 @@ export class CriterioTemaDto {
     @Min(1)
     tema_id: number;
 
+    @IsIn(['facil', 'media', 'dificil'], {
+        message: 'La dificultad debe ser facil, media o dificil',
+    })
+    dificultad: 'facil' | 'media' | 'dificil';
+
     @Type(() => Number)
     @IsInt()
     @Min(1)

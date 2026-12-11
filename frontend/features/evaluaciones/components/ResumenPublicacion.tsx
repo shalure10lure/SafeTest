@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Card';
 import LinkButton from '@/components/ui/LinkButton';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils';
+import { ETIQUETAS_DIFICULTAD } from '@/features/iageneracion/etiquetas';
 
 import { formatearDuracion, formatearFechaHora } from '../configuracion';
 import {
@@ -653,6 +654,9 @@ function Contenido({ datos: datosIniciales }: { datos: ResumenEvaluacion }) {
                                                 {criterio.nombre_tema}
                                             </span>
                                             <span className="text-xs whitespace-nowrap text-blue-700 dark:text-blue-300 tabular-nums">
+                                                {criterio.dificultad
+                                                    ? `${ETIQUETAS_DIFICULTAD[criterio.dificultad]} · `
+                                                    : ''}
                                                 {criterio.cantidad} al azar
                                             </span>
                                         </li>

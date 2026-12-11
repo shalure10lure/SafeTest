@@ -171,6 +171,44 @@ describe('SeleccionPreguntas', () => {
         expect(await screen.findByText('La evaluación ya no está en borrador.')).toBeTruthy();
         expect(mocks.push).not.toHaveBeenCalled();
     });
+
+    it('envía la dificultad elegida en cada criterio aleatorio', async () => {
+        render(<SeleccionPreguntas examenId={5} />);
+
+        fireEvent.click(screen.getByRole('radio', { name: /Aleatorio/ }));
+        fireEvent.change(screen.getByLabelText('Tema del criterio 1'), {
+            target: { value: '2' },
+        });
+        fireEvent.change(screen.getByLabelText('Dificultad del criterio 1'), {
+            target: { value: 'media' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Siguiente →' }));
+
+        await waitFor(() => {
+            expect(mocks.guardarSeleccion).toHaveBeenCalledWith(5, {
+                modo_seleccion: 'aleatorio',
+                criterios: [
+                    { tema_id: 2, dificultad: 'media', cantidad: 1 },
+                ],
+            });
+        });
+        expect(mocks.push).toHaveBeenCalledTimes(1);
+    });
+
+    it('bloquea el guardado aleatorio si falta la dificultad', () => {
+        render(<SeleccionPreguntas examenId={5} />);
+
+        fireEvent.click(screen.getByRole('radio', { name: /Aleatorio/ }));
+        fireEvent.change(screen.getByLabelText('Tema del criterio 1'), {
+            target: { value: '2' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Siguiente →' }));
+
+        expect(screen.getByRole('alert').textContent).toContain(
+            'Selecciona un tema y una dificultad en cada criterio',
+        );
+        expect(mocks.guardarSeleccion).not.toHaveBeenCalled();
+    });
 });
 
 function preguntaSeleccionada(

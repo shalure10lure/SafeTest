@@ -1,3 +1,5 @@
+import type { DificultadPregunta } from '@/features/preguntas/types';
+
 /** El backend solo guarda estos dos. "Completada" y "Pendiente" se derivarán después. */
 export type EstadoExamen = 'borrador' | 'publicado';
 
@@ -223,6 +225,8 @@ export interface EvaluacionCreada {
 
 export interface CriterioTema {
     tema_id: number;
+    /** Nivel común a las preguntas seleccionadas; `null` en criterios antiguos. */
+    dificultad: DificultadPregunta | null;
     cantidad: number;
 }
 
@@ -254,7 +258,7 @@ export interface IncisoPuntajeEvaluacion extends IncisoBanco {
 export interface PreguntaBanco {
     pregunta_id: number;
     enunciado: string;
-    dificultad: string | null;
+    dificultad: DificultadPregunta | null;
     /** Valor crudo del backend (ej. "opcion_unica"); ver `tipos-pregunta.ts`. */
     tipo_respuesta: string | null;
     /** Puntaje de la pregunta: suma de los puntajes máximos de sus incisos. */
@@ -449,6 +453,8 @@ export interface AsignacionGuardada {
 export interface CriterioResumen {
     tema_id: number;
     nombre_tema: string;
+    /** Nivel común a las preguntas del criterio; `null` en criterios antiguos. */
+    dificultad: DificultadPregunta | null;
     /** Cantidad definitiva (o prevista, en borrador) por estudiante. */
     cantidad: number;
 }

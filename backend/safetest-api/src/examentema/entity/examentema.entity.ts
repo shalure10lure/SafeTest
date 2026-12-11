@@ -15,6 +15,10 @@ import { Tema } from '../../tema/entity/tema.entity';
   'CHK_examen_tema_puntaje_por_pregunta',
   '"puntaje_por_pregunta" IS NULL OR "puntaje_por_pregunta" > 0',
 )
+@Check(
+  'CHK_examen_tema_dificultad',
+  `"dificultad" IS NULL OR "dificultad" IN ('facil', 'media', 'dificil')`,
+)
 @Entity('examen_tema')
 export class ExamenTema {
   @PrimaryColumn({ name: 'examen_id', type: 'int' })
@@ -25,6 +29,13 @@ export class ExamenTema {
 
   @Column({ type: 'int' })
   cantidad: number;
+
+  /**
+   * Nivel de dificultad común a las preguntas seleccionadas del tema.
+   * `NULL` en criterios creados antes de exigir un nivel.
+   */
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  dificultad: string | null;
 
   /**
    * Puntaje uniforme que recibe cada pregunta del tema en una evaluación

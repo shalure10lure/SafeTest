@@ -546,6 +546,49 @@ describe('calcularPuntajesAleatorioBorrador', () => {
     expect(resultado.motivo).toBe('pregunta_sin_puntaje');
   });
 
+  it('limita las candidatas al nivel de dificultad del criterio', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [{ ...criterio, dificultad: 'media' }],
+      [
+        candidata({ pregunta_id: 1, dificultad: 'facil', puntaje: decimal(2) }),
+        candidata({ pregunta_id: 2, dificultad: 'media', puntaje: decimal(5) }),
+        candidata({ pregunta_id: 3, dificultad: 'media', puntaje: decimal(5) }),
+        candidata({ pregunta_id: 4, dificultad: 'dificil', puntaje: decimal(8) }),
+      ],
+    );
+
+    expect(resultado.disponible).toBe(true);
+    expect(resultado.puntaje_total).toBe(5);
+    expect(resultado.temas[0]).toMatchObject({
+      cantidad_candidatas: 2,
+      cantidad_seleccionada: 1,
+      puntaje_maximo: 5,
+      garantizado: true,
+    });
+    expect(
+      resultado.preguntas.map((pregunta) => pregunta.pregunta_id),
+    ).toEqual([2, 3]);
+  });
+
+  it('informa candidatas insuficientes del nivel elegido con su dificultad', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [{ ...criterio, dificultad: 'media', cantidad: 2 }],
+      [
+        candidata({ pregunta_id: 1, dificultad: 'facil' }),
+        candidata({ pregunta_id: 2, dificultad: 'media' }),
+      ],
+    );
+
+    expect(resultado.disponible).toBe(false);
+    expect(resultado.puntaje_total).toBeNull();
+    expect(resultado.motivo).toBe('candidatas_insuficientes');
+    expect(resultado.detalle).toContain('de dificultad media');
+    expect(resultado.temas[0]).toMatchObject({
+      cantidad_candidatas: 1,
+      garantizado: false,
+    });
+  });
+
   it('explica que no hay criterios cuando el pool está vacío', () => {
     const resultado = calcularPuntajesAleatorioBorrador([], []);
 
