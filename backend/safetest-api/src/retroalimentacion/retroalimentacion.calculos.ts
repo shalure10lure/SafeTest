@@ -1,7 +1,6 @@
 import type {
   EntradaRetroalimentacion,
   EstadoInciso,
-  IncisoCalculo,
   IncisoRetroalimentacion,
   NivelDesempeno,
   RetroalimentacionCalculada,
@@ -159,7 +158,6 @@ function contarEstados(incisos: IncisoRetroalimentacion[]) {
 }
 
 function construirRecomendaciones(
-  temas: TemaRetroalimentacion[],
   fortalezas: TemaRetroalimentacion[],
   aReforzar: TemaRetroalimentacion[],
   aConsolidar: TemaRetroalimentacion[],
@@ -245,10 +243,10 @@ export function construirRetroalimentacion(
 
   return {
     resumen: {
-      porcentaje_general: calcularPorcentaje(
-        entrada.nota_final ?? 0,
-        entrada.puntaje_total ?? 0,
-      ),
+      porcentaje_general:
+        entrada.nota_final === null || entrada.puntaje_total === null
+          ? null
+          : calcularPorcentaje(entrada.nota_final, entrada.puntaje_total),
       temas_evaluados: temas.length,
       fortalezas: fortalezas.length,
       en_proceso: temasAConsolidar.length,
@@ -266,7 +264,6 @@ export function construirRetroalimentacion(
     temas_a_reforzar: temasAReforzar,
     temas_a_consolidar: temasAConsolidar,
     recomendaciones: construirRecomendaciones(
-      temas,
       fortalezas,
       temasAReforzar,
       temasAConsolidar,
@@ -275,5 +272,3 @@ export function construirRetroalimentacion(
     incisos,
   };
 }
-
-export type { IncisoCalculo };
