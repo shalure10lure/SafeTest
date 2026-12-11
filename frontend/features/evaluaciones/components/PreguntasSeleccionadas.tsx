@@ -12,8 +12,6 @@ export default function PreguntasSeleccionadas({
     preguntas: PreguntaBanco[];
     onQuitar: (preguntaId: number) => void;
 }) {
-    const puntos = preguntas.reduce((suma, p) => suma + p.puntos, 0);
-
     return (
         <Card className="h-fit p-4 lg:sticky lg:top-4">
             <div className="flex items-center justify-between gap-2">
@@ -53,10 +51,6 @@ export default function PreguntasSeleccionadas({
                             </li>
                         ))}
                     </ol>
-
-                    <p className="mt-3 border-t border-slate-100 dark:border-slate-800 pt-3 text-xs text-slate-500 dark:text-slate-400">
-                        Puntaje total: <strong className="text-slate-800 dark:text-slate-100">{puntos} pts</strong>
-                    </p>
                 </>
             )}
         </Card>

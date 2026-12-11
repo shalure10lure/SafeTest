@@ -24,6 +24,7 @@ const MIGRACIONES_PERMITIDAS = new Set([
   'ModelosFormulaRendicion1794400000000',
   'RevisionCalificaciones1794500000000',
   'SepararPublicacionRespuestas1794600000000',
+  'PuntajesIncisosExamen1794800000000',
 ]);
 
 const BASE_ESPERADA = 'safetest';

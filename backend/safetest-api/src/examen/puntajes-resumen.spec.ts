@@ -429,6 +429,166 @@ describe('calcularPuntajesAleatorioBorrador', () => {
     ]);
   });
 
+  it('reparte el total configurado en partes iguales e ignora los puntajes del banco', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [{ ...criterio, cantidad: 2 }],
+      [
+        candidata({ pregunta_id: 1, puntaje: decimal(3) }),
+        candidata({ pregunta_id: 2, puntaje: decimal(7) }),
+      ],
+      100,
+    );
+
+    expect(resultado).toMatchObject({
+      disponible: true,
+      puntaje_total: 100,
+      motivo: null,
+    });
+    expect(resultado.temas[0]).toMatchObject({
+      cantidad_seleccionada: 2,
+      cantidad_candidatas: 2,
+      puntaje_maximo: 100,
+      garantizado: true,
+    });
+    expect(resultado.preguntas.map((pregunta) => pregunta.puntaje_maximo)).toEqual([
+      50, 50,
+    ]);
+  });
+
+  it('usa un valor uniforme en un pool parcial con total configurado', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [criterio],
+      [
+        candidata({ pregunta_id: 1, puntaje: decimal(3) }),
+        candidata({ pregunta_id: 2, puntaje: decimal(7) }),
+      ],
+      100,
+    );
+
+    expect(resultado.disponible).toBe(true);
+    expect(resultado.puntaje_total).toBe(100);
+    expect(resultado.temas[0].puntaje_maximo).toBe(100);
+    expect(resultado.preguntas.map((pregunta) => pregunta.puntaje_maximo)).toEqual([
+      100, 100,
+    ]);
+  });
+
+  it('usa el puntaje uniforme guardado por el docente para cada tema', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [
+        { ...criterio, cantidad: 2, puntaje_por_pregunta: 4 },
+        {
+          tema_id: 2,
+          nombre_tema: 'Geometria',
+          cantidad: 1,
+          puntaje_por_pregunta: 2,
+        },
+      ],
+      [
+        candidata({ pregunta_id: 1, tema_id: 1 }),
+        candidata({ pregunta_id: 2, tema_id: 1 }),
+        candidata({ pregunta_id: 3, tema_id: 2 }),
+      ],
+      10,
+    );
+
+    expect(resultado.disponible).toBe(true);
+    expect(resultado.puntaje_total).toBe(10);
+    expect(resultado.temas).toEqual([
+      expect.objectContaining({
+        tema_id: 1,
+        puntaje_maximo: 8,
+        puntaje_por_pregunta: 4,
+      }),
+      expect.objectContaining({
+        tema_id: 2,
+        puntaje_maximo: 2,
+        puntaje_por_pregunta: 2,
+      }),
+    ]);
+    expect(
+      resultado.preguntas.map((pregunta) => pregunta.puntaje_maximo),
+    ).toEqual([4, 4, 2]);
+  });
+
+  it('garantiza el total con valores guardados aunque no haya total configurado', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [{ ...criterio, cantidad: 2, puntaje_por_pregunta: 3.5 }],
+      [candidata({ pregunta_id: 1 }), candidata({ pregunta_id: 2 })],
+      null,
+    );
+
+    expect(resultado.disponible).toBe(true);
+    expect(resultado.puntaje_total).toBe(7);
+    expect(resultado.temas[0]).toMatchObject({
+      puntaje_maximo: 7,
+      puntaje_por_pregunta: 3.5,
+    });
+  });
+
+  it('sigue detectando candidatas sin incisos aunque haya total configurado', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [{ ...criterio, cantidad: 2 }],
+      [
+        candidata({ pregunta_id: 1 }),
+        candidata({
+          pregunta_id: 2,
+          puntaje: null,
+          motivo: 'sin_incisos',
+          incisos: [],
+        }),
+      ],
+      100,
+    );
+
+    expect(resultado.disponible).toBe(false);
+    expect(resultado.puntaje_total).toBeNull();
+    expect(resultado.motivo).toBe('pregunta_sin_puntaje');
+  });
+
+  it('limita las candidatas al nivel de dificultad del criterio', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [{ ...criterio, dificultad: 'media' }],
+      [
+        candidata({ pregunta_id: 1, dificultad: 'facil', puntaje: decimal(2) }),
+        candidata({ pregunta_id: 2, dificultad: 'media', puntaje: decimal(5) }),
+        candidata({ pregunta_id: 3, dificultad: 'media', puntaje: decimal(5) }),
+        candidata({ pregunta_id: 4, dificultad: 'dificil', puntaje: decimal(8) }),
+      ],
+    );
+
+    expect(resultado.disponible).toBe(true);
+    expect(resultado.puntaje_total).toBe(5);
+    expect(resultado.temas[0]).toMatchObject({
+      cantidad_candidatas: 2,
+      cantidad_seleccionada: 1,
+      puntaje_maximo: 5,
+      garantizado: true,
+    });
+    expect(
+      resultado.preguntas.map((pregunta) => pregunta.pregunta_id),
+    ).toEqual([2, 3]);
+  });
+
+  it('informa candidatas insuficientes del nivel elegido con su dificultad', () => {
+    const resultado = calcularPuntajesAleatorioBorrador(
+      [{ ...criterio, dificultad: 'media', cantidad: 2 }],
+      [
+        candidata({ pregunta_id: 1, dificultad: 'facil' }),
+        candidata({ pregunta_id: 2, dificultad: 'media' }),
+      ],
+    );
+
+    expect(resultado.disponible).toBe(false);
+    expect(resultado.puntaje_total).toBeNull();
+    expect(resultado.motivo).toBe('candidatas_insuficientes');
+    expect(resultado.detalle).toContain('de dificultad media');
+    expect(resultado.temas[0]).toMatchObject({
+      cantidad_candidatas: 1,
+      garantizado: false,
+    });
+  });
+
   it('explica que no hay criterios cuando el pool está vacío', () => {
     const resultado = calcularPuntajesAleatorioBorrador([], []);
 
@@ -480,6 +640,7 @@ describe('calcularPuntajesInstantanea', () => {
       garantizado: true,
       motivo: null,
       detalle: null,
+      puntaje_por_pregunta: 9,
     });
     expect(resultado.preguntas).toEqual([
       {

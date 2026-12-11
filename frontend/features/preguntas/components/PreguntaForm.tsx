@@ -115,9 +115,6 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
     const [tipo, setTipo] = useState<TipoRespuestaPregunta>(
         tipoInicial(pregunta),
     );
-    const [puntaje, setPuntaje] = useState(
-        String(pregunta?.puntaje_max ?? 2),
-    );
     const [enunciado, setEnunciado] = useState(pregunta?.enunciado ?? '');
     const [dificultad, setDificultad] = useState<DificultadPregunta | ''>(
         pregunta?.dificultad ?? '',
@@ -214,7 +211,6 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         temaId,
         temasDeMateria,
         tipo,
-        puntaje,
         enunciado,
         opciones,
         respuestaBooleana,
@@ -227,7 +223,6 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         erroresGenerales,
         erroresConfiguracion,
         hayErrores,
-        puntajeNumero,
     } = validarFormulario(datosFormulario);
 
     const formularioValido = !cargando && !hayErrores;
@@ -291,7 +286,6 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
             materia: true,
             tema: true,
             enunciado: true,
-            puntaje: true,
             configuracion: true,
         });
         setErrorEnvio('');
@@ -301,7 +295,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         setEnviando(true);
 
         const datos = {
-            ...construirDto(datosFormulario, puntajeNumero),
+            ...construirDto(datosFormulario),
             ...(dificultad ? { dificultad } : {}),
         };
 
@@ -366,7 +360,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                         </p>
                     )}
 
-                <div className="grid min-w-0 gap-4 @min-[440px]:grid-cols-2 @min-[900px]:grid-cols-4">
+                <div className="grid min-w-0 gap-4 @min-[440px]:grid-cols-2 @min-[900px]:grid-cols-3">
                     <Campo
                         id="materia"
                         etiqueta="Materia"
@@ -517,44 +511,6 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                                 </option>
                             ))}
                         </select>
-                    </Campo>
-
-                    <Campo
-                        id="puntaje"
-                        etiqueta="Puntaje máximo del inciso"
-                        ayuda="Se guarda en el inciso que crea este formulario. El puntaje de la pregunta es la suma de los puntajes máximos de sus incisos."
-                        error={mostrar(
-                            'puntaje',
-                            erroresGenerales.puntaje,
-                        )}
-                    >
-                        <input
-                            id="puntaje"
-                            type="number"
-                            min="0.01"
-                            step="0.01"
-                            value={puntaje}
-                            onChange={(evento) =>
-                                setPuntaje(evento.target.value)
-                            }
-                            onBlur={() => marcarTocado('puntaje')}
-                            aria-invalid={Boolean(
-                                mostrar(
-                                    'puntaje',
-                                    erroresGenerales.puntaje,
-                                ),
-                            )}
-                            aria-describedby="puntaje-descripcion"
-                            className={cn(
-                                ENTRADA,
-                                mostrar(
-                                    'puntaje',
-                                    erroresGenerales.puntaje,
-                                )
-                                    ? 'border-red-300 dark:border-red-800'
-                                    : 'border-border',
-                            )}
-                        />
                     </Campo>
                 </div>
 

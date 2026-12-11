@@ -129,6 +129,7 @@ interface FilaRegla {
 interface FilaPuntajePreguntaEvaluacion {
   pregunta_id: number;
   puntaje: string | null;
+  puntajes_incisos?: Record<string, number> | null;
 }
 
 interface FilaPuntajePreguntaInstantanea {
@@ -359,6 +360,45 @@ describe('CorreccionRendicionService', () => {
       );
 
       expect(resultado.notaFinal).toBe('8.00');
+      expect(respuestas[0].puntaje_obtenido).toBe('4.00');
+      expect(respuestas[1].puntaje_obtenido).toBe('0.00');
+    },
+  );
+
+  it(
+    'aplica los pesos por inciso de la evaluación al calcular la nota',
+    async () => {
+      const respuestas = [respuesta(22, 'a'), respuesta(22, 'b')];
+      const { servicio, manager } = montar({
+        asignaciones: [{ pregunta_id: 22 }],
+        incisos: [
+          inciso(22, 'a', 'opcion_unica', 4),
+          inciso(22, 'b', 'opcion_unica', 6),
+        ],
+        respuestas,
+        opciones: [marcada(22, 'a', 1), marcada(22, 'b', 2)],
+        solucionesOpcion: [
+          solucionOpcion(22, 'a', 1),
+          solucionOpcion(22, 'b', 1),
+        ],
+        reglas: [regla(1, 'opcion_unica')],
+        puntajesEvaluacion: [
+          {
+            pregunta_id: 22,
+            puntaje: '20',
+            puntajes_incisos: { a: 16, b: 4 },
+          },
+        ],
+      });
+
+      const resultado = await servicio.corregirRendicion(
+        manager,
+        EXAMEN_ID,
+        ESTUDIANTE_ID,
+      );
+
+      // El inciso "a" vale 16 de los 20 puntos: 4 × (16/4) = 16.
+      expect(resultado.notaFinal).toBe('16.00');
       expect(respuestas[0].puntaje_obtenido).toBe('4.00');
       expect(respuestas[1].puntaje_obtenido).toBe('0.00');
     },

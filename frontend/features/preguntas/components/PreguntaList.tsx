@@ -8,7 +8,7 @@ import { ROUTES } from '@/constants/routes';
 import { infoTipoPregunta } from '@/features/evaluaciones/tipos-pregunta';
 import { cn } from '@/lib/utils';
 
-import { formatearFecha, formatearPuntos } from '../formato';
+import { formatearFecha } from '../formato';
 import type { Pregunta } from '../types';
 
 interface PreguntaListProps {
@@ -136,16 +136,6 @@ export default function PreguntaList({
                                             title={pregunta.enunciado}
                                         >
                                             {pregunta.enunciado}
-                                        </p>
-                                        <p className="mt-1 text-xs text-muted-foreground">
-                                            Puntaje de la pregunta:{' '}
-                                            <span
-                                                className="font-medium text-foreground"
-                                                title="Suma de los puntajes máximos de sus incisos"
-                                            >
-                                                {formatearPuntos(pregunta.puntos)}{' '}
-                                                pts
-                                            </span>
                                         </p>
                                     </td>
 

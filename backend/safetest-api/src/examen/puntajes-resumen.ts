@@ -15,6 +15,7 @@ import {
   sumarPuntajesDecimales,
 } from './puntajes-decimales';
 import type { PuntajeDecimal } from './puntajes-decimales';
+import { repartirIgual, redondearPuntaje } from './puntajes-incisos';
 
 export type MotivoPreguntaSinPuntaje =
   | 'sin_incisos'
@@ -236,6 +237,11 @@ export interface TemaPuntajeResumen {
   motivo: MotivoPuntajeNoGarantizado | null;
   /** Explicación legible del motivo, para mostrar al docente. */
   detalle: string | null;
+  /**
+   * Puntaje uniforme que recibe cada pregunta del tema. Solo aplica al modo
+   * aleatorio; en manual es `null`.
+   */
+  puntaje_por_pregunta?: number | null;
 }
 
 export interface ResumenPuntajes {
@@ -256,14 +262,20 @@ export interface ResumenPuntajes {
 export interface CriterioPuntajeResumen {
   tema_id: number;
   nombre_tema: string;
+  /** Nivel de dificultad común a las preguntas del criterio. */
+  dificultad?: string | null;
   /** Cantidad que se seleccionará por estudiante. */
   cantidad: number;
+  /** Puntaje uniforme por pregunta ya definido por el docente, si existe. */
+  puntaje_por_pregunta?: number | null;
 }
 
 /** Pregunta candidata ya resuelta a puntaje decimal. */
 export interface PreguntaPuntajeCalculo {
   pregunta_id: number;
   tema_id: number;
+  /** Nivel de dificultad del banco; `null` si no está definido. */
+  dificultad?: string | null;
   enunciado: string | null;
   puntaje: PuntajeDecimal | null;
   motivo: MotivoPreguntaSinPuntaje | null;
@@ -370,12 +382,21 @@ export function calcularPuntajesManual(
  * - Seleccionar todo el pool: se suman todos los puntajes.
  * - Seleccionar una parte: todas las candidatas deben tener el mismo puntaje.
  *
+ * El pool de cada criterio se limita a su nivel de dificultad.
+ *
  * Si un tema no cumple la regla, su puntaje queda en `null` y el total de la
  * evaluación tampoco se informa: nunca se presenta un total no garantizado.
  */
+const ETIQUETAS_DIFICULTAD_RESUMEN: Record<string, string> = {
+  facil: 'fácil',
+  media: 'media',
+  dificil: 'difícil',
+};
+
 export function calcularPuntajesAleatorioBorrador(
   criterios: CriterioPuntajeResumen[],
   preguntas: PreguntaPuntajeCalculo[],
+  totalConfigurado?: number | null,
 ): ResumenPuntajes {
   if (criterios.length === 0) {
     return resumenSinPuntajes(
@@ -385,10 +406,42 @@ export function calcularPuntajesAleatorioBorrador(
     );
   }
 
+  const totalPreguntas = criterios.reduce(
+    (suma, criterio) => suma + Number(criterio.cantidad),
+    0,
+  );
+
+  // Solo compiten las preguntas del nivel elegido en cada criterio. Un
+  // criterio sin dificultad (evaluaciones antiguas) conserva todo el tema.
+  const dificultadPorTema = new Map<number, string>();
+  for (const criterio of criterios) {
+    if (criterio.dificultad) {
+      dificultadPorTema.set(criterio.tema_id, criterio.dificultad);
+    }
+  }
+  const preguntasElegibles =
+    dificultadPorTema.size === 0
+      ? preguntas
+      : preguntas.filter((pregunta) => {
+          const dificultad = dificultadPorTema.get(pregunta.tema_id);
+          return dificultad === undefined || pregunta.dificultad === dificultad;
+        });
+  const usaTotal =
+    typeof totalConfigurado === 'number' &&
+    Number.isFinite(totalConfigurado) &&
+    totalConfigurado > 0 &&
+    Number.isInteger(totalPreguntas) &&
+    totalPreguntas > 0;
+  const repartoTotal = usaTotal
+    ? repartirIgual(totalConfigurado, totalPreguntas)
+    : null;
+  let cursorReparto = 0;
+  const puntajesPorPregunta = new Map<number, number>();
+
   const preguntasPorTema = new Map<number, PreguntaPuntajeCalculo[]>();
   const preguntasSinPuntaje: PreguntaSinPuntajeResumen[] = [];
 
-  for (const pregunta of preguntas) {
+  for (const pregunta of preguntasElegibles) {
     const lista = preguntasPorTema.get(pregunta.tema_id) ?? [];
     lista.push(pregunta);
     preguntasPorTema.set(pregunta.tema_id, lista);
@@ -396,6 +449,17 @@ export function calcularPuntajesAleatorioBorrador(
 
   const temas: TemaPuntajeResumen[] = [];
   const puntajesTemas: PuntajeDecimal[] = [];
+  const valorPositivo = (valor: number | null | undefined): number | null =>
+    typeof valor === 'number' && Number.isFinite(valor) && valor > 0
+      ? valor
+      : null;
+  // Los valores propios se usan todos o ninguno: mezclar valores editados con
+  // el reparto global duplicaría parte del total configurado.
+  const usaValoresPropios =
+    criterios.length > 0 &&
+    criterios.every(
+      (criterio) => valorPositivo(criterio.puntaje_por_pregunta) !== null,
+    );
   let primerMotivo: MotivoPuntajeNoGarantizado | null = null;
   let primerDetalle: string | null = null;
   let todosGarantizados = true;
@@ -404,31 +468,86 @@ export function calcularPuntajesAleatorioBorrador(
     const candidatas = preguntasPorTema.get(criterio.tema_id) ?? [];
     const cantidad = Number(criterio.cantidad);
     const cantidadValida = Number.isInteger(cantidad) && cantidad > 0;
-    const invalidas = candidatas.filter(
-      (pregunta) => pregunta.puntaje === null,
-    );
+    const inicioReparto = cursorReparto;
+    const valorPropio = usaValoresPropios
+      ? valorPositivo(criterio.puntaje_por_pregunta)
+      : null;
 
-    for (const invalida of invalidas) {
-      preguntasSinPuntaje.push({
-        pregunta_id: invalida.pregunta_id,
-        enunciado: invalida.enunciado ?? '',
-        motivo: invalida.motivo ?? 'puntaje_no_finito',
-      });
-    }
+    if (cantidadValida) cursorReparto += cantidad;
 
     let motivo: MotivoPuntajeNoGarantizado | null = null;
     let detalle: string | null = null;
     let puntajeTema: PuntajeDecimal | null = null;
+    const invalidas = candidatas.filter(
+      (pregunta) => pregunta.puntaje === null,
+    );
 
     if (!cantidadValida) {
       motivo = 'cantidad_invalida';
       detalle = `La cantidad solicitada para el tema "${criterio.nombre_tema}" debe ser un entero mayor que cero.`;
     } else if (cantidad > candidatas.length) {
       motivo = 'candidatas_insuficientes';
-      detalle = `El tema "${criterio.nombre_tema}" solo tiene ${candidatas.length} preguntas activas disponibles.`;
+      const nivel = criterio.dificultad
+        ? ` de dificultad ${ETIQUETAS_DIFICULTAD_RESUMEN[criterio.dificultad] ?? criterio.dificultad}`
+        : '';
+      detalle = `El tema "${criterio.nombre_tema}" solo tiene ${candidatas.length} preguntas activas disponibles${nivel}.`;
     } else if (invalidas.length > 0) {
+      for (const invalida of invalidas) {
+        preguntasSinPuntaje.push({
+          pregunta_id: invalida.pregunta_id,
+          enunciado: invalida.enunciado ?? '',
+          motivo: invalida.motivo ?? 'puntaje_no_finito',
+        });
+      }
+
       motivo = 'pregunta_sin_puntaje';
       detalle = `El tema "${criterio.nombre_tema}" tiene preguntas sin un puntaje válido.`;
+    } else if (valorPropio !== null) {
+      const decimal = parsearPuntajeDecimal(
+        redondearPuntaje(valorPropio * cantidad),
+      );
+
+      if (!decimal) {
+        motivo = 'cantidad_invalida';
+        detalle =
+          'El puntaje total configurado es demasiado pequeño para la cantidad de preguntas aleatorias.';
+      } else {
+        puntajeTema = decimal;
+
+        for (const pregunta of candidatas) {
+          puntajesPorPregunta.set(pregunta.pregunta_id, valorPropio);
+        }
+      }
+    } else if (repartoTotal) {
+      const tramo = repartoTotal.slice(
+        inicioReparto,
+        inicioReparto + cantidad,
+      );
+      const totalTema = tramo.reduce((suma, valor) => suma + valor, 0);
+      const decimal = parsearPuntajeDecimal(totalTema);
+
+      if (!decimal || tramo.some((valor) => valor <= 0)) {
+        motivo = 'cantidad_invalida';
+        detalle =
+          'El puntaje total configurado es demasiado pequeño para la cantidad de preguntas aleatorias.';
+      } else {
+        puntajeTema = decimal;
+
+        if (cantidad === candidatas.length) {
+          candidatas.forEach((pregunta, indice) => {
+            puntajesPorPregunta.set(
+              pregunta.pregunta_id,
+              tramo[indice] ?? 0,
+            );
+          });
+        } else {
+          const porPregunta = totalTema / cantidad;
+
+          for (const pregunta of candidatas) {
+            puntajesPorPregunta.set(pregunta.pregunta_id, porPregunta);
+          }
+        }
+      }
     } else if (cantidad === candidatas.length) {
       puntajeTema = sumarPuntajesDecimales(
         candidatas.map((pregunta) => pregunta.puntaje as PuntajeDecimal),
@@ -453,6 +572,12 @@ export function calcularPuntajesAleatorioBorrador(
     }
 
     const garantizado = motivo === null && puntajeTema !== null;
+    const puntajeTemaNumero = puntajeANumero(puntajeTema);
+    const puntajePorPregunta =
+      valorPropio ??
+      (puntajeTemaNumero !== null && cantidadValida
+        ? Number((puntajeTemaNumero / cantidad).toFixed(6))
+        : null);
 
     if (garantizado) {
       puntajesTemas.push(puntajeTema as PuntajeDecimal);
@@ -470,21 +595,26 @@ export function calcularPuntajesAleatorioBorrador(
       nombre_tema: criterio.nombre_tema,
       cantidad_candidatas: candidatas.length,
       cantidad_seleccionada: cantidadValida ? cantidad : 0,
-      puntaje_maximo: puntajeANumero(puntajeTema),
+      puntaje_maximo: puntajeTemaNumero,
       garantizado,
       motivo,
       detalle,
+      puntaje_por_pregunta: puntajePorPregunta,
     });
   }
 
   const disponible = todosGarantizados && temas.length > 0;
   const puntajeTotal = disponible
-    ? puntajeANumero(sumarPuntajesDecimales(puntajesTemas))
+    ? usaValoresPropios
+      ? puntajeANumero(sumarPuntajesDecimales(puntajesTemas))
+      : repartoTotal
+        ? (totalConfigurado ?? null)
+        : puntajeANumero(sumarPuntajesDecimales(puntajesTemas))
     : null;
 
   const preguntasUnicas = new Map<number, PreguntaPuntajeCalculo>();
 
-  for (const pregunta of preguntas) {
+  for (const pregunta of preguntasElegibles) {
     if (!preguntasUnicas.has(pregunta.pregunta_id)) {
       preguntasUnicas.set(pregunta.pregunta_id, pregunta);
     }
@@ -501,7 +631,9 @@ export function calcularPuntajesAleatorioBorrador(
       pregunta_id: pregunta.pregunta_id,
       tema_id: pregunta.tema_id,
       enunciado: pregunta.enunciado,
-      puntaje_maximo: puntajeANumero(pregunta.puntaje),
+      puntaje_maximo:
+        puntajesPorPregunta.get(pregunta.pregunta_id) ??
+        puntajeANumero(pregunta.puntaje),
       incisos: pregunta.incisos.map((inciso) => ({
         letra: inciso.letra,
         puntaje_max: puntajeANumero(inciso.puntaje),
@@ -563,6 +695,14 @@ export function calcularPuntajesInstantanea(
       detalle:
         puntajeNumero === null
           ? `La instantánea del tema "${tema.nombre_tema}" contiene un puntaje inválido.`
+          : null,
+      puntaje_por_pregunta:
+        puntajeNumero !== null && Number(tema.cantidad_seleccionada) > 0
+          ? Number(
+              (
+                puntajeNumero / Number(tema.cantidad_seleccionada)
+              ).toFixed(6),
+            )
           : null,
     });
   }

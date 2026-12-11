@@ -78,7 +78,6 @@ export default function PropuestaIaEditor({
     const [dificultad, setDificultad] = useState<DificultadPregunta>(
         contenido.dificultad,
     );
-    const [puntaje, setPuntaje] = useState(String(contenido.puntaje_max));
     const [opciones, setOpciones] = useState(() =>
         opcionesIniciales(propuesta),
     );
@@ -112,7 +111,6 @@ export default function PropuestaIaEditor({
                 temaId: '1',
                 temasDeMateria: [{ tema_id: 1 }],
                 tipo,
-                puntaje,
                 enunciado,
                 opciones,
                 respuestaBooleana,
@@ -123,7 +121,6 @@ export default function PropuestaIaEditor({
         [
             enunciado,
             opciones,
-            puntaje,
             respuestaBooleana,
             solucionReferencia,
             tipo,
@@ -132,19 +129,12 @@ export default function PropuestaIaEditor({
         ],
     );
 
-    const puntajePrecisionInvalida =
-        validacion.puntajeNumero > 0 &&
-        !/^\d+(?:[.,]\d{1,2})?$/.test(puntaje.trim());
     const erroresGenerales = {
         ...validacion.erroresGenerales,
         enunciado:
             enunciado.length > 4_000
                 ? 'El enunciado no puede superar los 4000 caracteres.'
                 : validacion.erroresGenerales.enunciado,
-        puntaje:
-            puntajePrecisionInvalida
-                ? 'El puntaje admite hasta 2 decimales.'
-                : validacion.erroresGenerales.puntaje,
         explicacion:
             explicacion.length > 2_000
                 ? 'La explicación no puede superar los 2000 caracteres.'
@@ -154,7 +144,6 @@ export default function PropuestaIaEditor({
     const hayErrores =
         validacion.hayErrores ||
         enunciado.length > 4_000 ||
-        puntajePrecisionInvalida ||
         explicacion.length > 2_000;
 
     function cambiarOpcion(id: string, texto: string) {
@@ -203,27 +192,25 @@ export default function PropuestaIaEditor({
         setMostrarErrores(true);
         if (hayErrores) return;
 
-        const datos = construirDto(
-            {
-                materiaId: '1',
-                temaId: '1',
-                temasDeMateria: [{ tema_id: 1 }],
-                tipo,
-                puntaje,
-                enunciado,
-                opciones,
-                respuestaBooleana,
-                valorCorrecto,
-                tolerancia,
-                solucionReferencia,
-            },
-            validacion.puntajeNumero,
-        );
+        const datos = construirDto({
+            materiaId: '1',
+            temaId: '1',
+            temasDeMateria: [{ tema_id: 1 }],
+            tipo,
+            enunciado,
+            opciones,
+            respuestaBooleana,
+            valorCorrecto,
+            tolerancia,
+            solucionReferencia,
+        });
 
         onGuardar({
             enunciado: datos.enunciado,
             dificultad,
-            puntaje_max: datos.puntaje_max,
+            // El banco no expone puntajes: se conserva el valor técnico que
+            // ya tenía la propuesta y el puntaje real se define en la evaluación.
+            puntaje_max: contenido.puntaje_max,
             ...(datos.opciones ? { opciones: datos.opciones } : {}),
             ...(datos.valor_correcto !== undefined
                 ? { valor_correcto: datos.valor_correcto }
@@ -283,22 +270,6 @@ export default function PropuestaIaEditor({
                             </option>
                         ))}
                     </select>
-                </Campo>
-                <Campo
-                    id={`puntaje-${propuesta.propuesta_id}`}
-                    etiqueta="Puntaje máximo del inciso"
-                    ayuda="Se asignará al inciso que se crea para esta pregunta."
-                    error={mostrarErrores ? erroresGenerales.puntaje : ''}
-                >
-                    <input
-                        id={`puntaje-${propuesta.propuesta_id}`}
-                        type="number"
-                        min="0.01"
-                        step="0.01"
-                        value={puntaje}
-                        onChange={(evento) => setPuntaje(evento.target.value)}
-                        className={CAMPO}
-                    />
                 </Campo>
             </div>
 

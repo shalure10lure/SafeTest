@@ -22,8 +22,8 @@ afterEach(() => {
     cleanup();
 });
 
-describe('PreguntaList — presentación del puntaje de la pregunta', () => {
-    it('muestra el total de la pregunta como suma de sus incisos', () => {
+describe('PreguntaList — el banco no muestra puntajes', () => {
+    it('no presenta el puntaje de la pregunta', () => {
         render(
             <PreguntaList
                 preguntas={[PREGUNTA]}
@@ -35,10 +35,7 @@ describe('PreguntaList — presentación del puntaje de la pregunta', () => {
             />,
         );
 
-        expect(screen.getByText(/Puntaje de la pregunta:/)).toBeDefined();
-        expect(screen.getByText('5 pts')).toBeDefined();
-        expect(
-            screen.getByTitle('Suma de los puntajes máximos de sus incisos'),
-        ).toBeDefined();
+        expect(screen.queryByText(/Puntaje de la pregunta:/)).toBeNull();
+        expect(screen.queryByText('5 pts')).toBeNull();
     });
 });

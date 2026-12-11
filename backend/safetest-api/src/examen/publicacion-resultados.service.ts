@@ -14,9 +14,10 @@ import { ExamenPoolSnapshotPregunta } from '../examenpoolsnapshot/entity/examen-
 import { Inciso } from '../inciso/entity/inciso.entity';
 import { Rendicion } from '../rendicion/entity/rendicion.entity';
 import { RespuestaInciso } from '../respuestainciso/entity/respuestainciso.entity';
-import { escalarPuntajeProporcional, formatearPuntaje } from '../reglacorreccion/correccion-puntaje';
+import { formatearPuntaje } from '../reglacorreccion/correccion-puntaje';
 import { Examen } from './entity/examen.entity';
 import { EnvioResultadosCorreoService } from './envio-resultados-correo.service';
+import { calcularAportePregunta } from './puntajes-incisos';
 
 @Injectable()
 export class PublicacionResultadosService {
@@ -189,18 +190,32 @@ export class PublicacionResultadosService {
       if (fila.puntaje !== null && Number.isFinite(max) && max > 0) maximos.set(fila.pregunta_id, max);
     }
     const respuestasPorClave = new Map(respuestas.map((r) => [`${r.pregunta_id}:${r.letra}`, r]));
+    const pesosPorPregunta = new Map<number, unknown>();
+    for (const fila of puntajesManuales) {
+      if (fila.puntajes_incisos !== null && fila.puntajes_incisos !== undefined) {
+        pesosPorPregunta.set(fila.pregunta_id, fila.puntajes_incisos);
+      }
+    }
 
     const preguntas = asignaciones.map((asignacion) => {
       const incisosPregunta = incisos.filter((i) => i.pregunta_id === asignacion.pregunta_id);
       const maximoBanco = incisosPregunta.reduce((s, i) => s + Number(i.puntaje_max), 0);
       const maximoExamen = maximos.get(asignacion.pregunta_id) ?? maximoBanco;
-      const obtenidoBanco = incisosPregunta.reduce((s, inciso) => {
-        const respuesta = respuestasPorClave.get(`${inciso.pregunta_id}:${inciso.letra}`);
-        return s + Number(respuesta?.puntaje_obtenido ?? 0);
-      }, 0);
-      const obtenido = Number.isFinite(maximoBanco) && maximoBanco > 0 && maximoExamen !== maximoBanco
-        ? escalarPuntajeProporcional(obtenidoBanco, maximoExamen, maximoBanco)
-        : obtenidoBanco;
+      const obtenido = calcularAportePregunta(
+        incisosPregunta.map((inciso) => ({
+          letra: inciso.letra,
+          puntaje_max: Number(inciso.puntaje_max),
+        })),
+        incisosPregunta.map((inciso) => ({
+          letra: inciso.letra,
+          puntaje_obtenido: Number(
+            respuestasPorClave.get(`${inciso.pregunta_id}:${inciso.letra}`)
+              ?.puntaje_obtenido ?? 0,
+          ),
+        })),
+        maximoExamen,
+        pesosPorPregunta.get(asignacion.pregunta_id),
+      );
 
       return {
         pregunta_id: asignacion.pregunta_id,

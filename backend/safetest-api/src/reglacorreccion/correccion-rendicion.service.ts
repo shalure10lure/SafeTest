@@ -14,12 +14,12 @@ import { RespuestaInciso } from '../respuestainciso/entity/respuestainciso.entit
 import { SolucionInciso } from '../solucioninciso/entity/solucioninciso.entity';
 import { SolucionOpcion } from '../solucionopcion/entity/solucionopcion.entity';
 import {
-  escalarPuntajeProporcional,
   formatearPuntaje,
   puntajeNumerico,
   puntajeSeleccionMultiple,
   puntajeSeleccionUnica,
 } from './correccion-puntaje';
+import { calcularAportePregunta } from '../examen/puntajes-incisos';
 import { ReglaCorreccion } from './entity/reglacorreccion.entity';
 
 export interface ResultadoCorreccionRendicion {
@@ -148,7 +148,7 @@ export class CorreccionRendicionService {
           examen_id: examenId,
           pregunta_id: In(preguntaIds),
         },
-        select: { pregunta_id: true, puntaje: true },
+        select: { pregunta_id: true, puntaje: true, puntajes_incisos: true },
       }),
       manager.getRepository(ExamenPoolSnapshotPregunta).find({
         where: {
@@ -222,17 +222,28 @@ export class CorreccionRendicionService {
     const cambios: RespuestaInciso[] = [];
     let respuestasAutomaticas = 0;
     let pendientesRevision = 0;
-    const puntajesMaximosIncisosPorPregunta = new Map<number, number>();
-    const puntajesObtenidosPorPregunta = new Map<number, number>();
+    const incisosBancoPorPregunta = new Map<
+      number,
+      { letra: string; puntaje_max: number }[]
+    >();
+    const obtenidosPorInciso = new Map<string, number>();
+    const pesosPorPregunta = new Map<number, unknown>();
+
+    for (const fila of puntajesPreguntasEvaluacion) {
+      if (fila.puntajes_incisos !== null && fila.puntajes_incisos !== undefined) {
+        pesosPorPregunta.set(fila.pregunta_id, fila.puntajes_incisos);
+      }
+    }
 
     for (const inciso of incisos) {
-      const puntajeMaximo = Number(inciso.puntaje_max);
-      const acumulado =
-        puntajesMaximosIncisosPorPregunta.get(inciso.pregunta_id) ?? 0;
-      puntajesMaximosIncisosPorPregunta.set(
-        inciso.pregunta_id,
-        acumulado + puntajeMaximo,
-      );
+      const lista =
+        incisosBancoPorPregunta.get(inciso.pregunta_id) ?? [];
+
+      lista.push({
+        letra: inciso.letra,
+        puntaje_max: Number(inciso.puntaje_max),
+      });
+      incisosBancoPorPregunta.set(inciso.pregunta_id, lista);
     }
 
     for (const inciso of incisos) {
@@ -300,6 +311,7 @@ export class CorreccionRendicionService {
       // inciso queda pendiente igual que cualquier otra respuesta.
       if (sinRespuesta) {
         respuestasAutomaticas += 1;
+        obtenidosPorInciso.set(clave, 0);
         this.marcarAutomatica(respuesta, 0, cambios);
         continue;
       }
@@ -322,11 +334,7 @@ export class CorreccionRendicionService {
       }
 
       respuestasAutomaticas += 1;
-      puntajesObtenidosPorPregunta.set(
-        inciso.pregunta_id,
-        (puntajesObtenidosPorPregunta.get(inciso.pregunta_id) ?? 0) +
-          puntaje,
-      );
+      obtenidosPorInciso.set(clave, puntaje);
       this.marcarAutomatica(respuesta, puntaje, cambios);
     }
 
@@ -338,22 +346,23 @@ export class CorreccionRendicionService {
     let nota = 0;
 
     if (completa) {
-      for (const [preguntaId, puntajeObtenido] of puntajesObtenidosPorPregunta) {
-        const puntajeMaximoEvaluacion =
-          puntajeEvaluacionPorPregunta.get(preguntaId);
-        const sumaPuntajesMaximosIncisos =
-          puntajesMaximosIncisosPorPregunta.get(preguntaId);
+      for (const preguntaId of new Set(incisos.map((inciso) => inciso.pregunta_id))) {
+        const incisosBanco = incisosBancoPorPregunta.get(preguntaId) ?? [];
 
-        nota +=
-          puntajeMaximoEvaluacion !== undefined &&
-          sumaPuntajesMaximosIncisos !== undefined &&
-          puntajeMaximoEvaluacion !== sumaPuntajesMaximosIncisos
-            ? escalarPuntajeProporcional(
-                puntajeObtenido,
-                puntajeMaximoEvaluacion,
-                sumaPuntajesMaximosIncisos,
-              )
-            : puntajeObtenido;
+        if (incisosBanco.length === 0) continue;
+
+        nota += calcularAportePregunta(
+          incisosBanco,
+          incisosBanco.map((inciso) => ({
+            letra: inciso.letra,
+            puntaje_obtenido:
+              obtenidosPorInciso.get(
+                claveInciso(preguntaId, inciso.letra),
+              ) ?? 0,
+          })),
+          puntajeEvaluacionPorPregunta.get(preguntaId),
+          pesosPorPregunta.get(preguntaId),
+        );
       }
     }
 

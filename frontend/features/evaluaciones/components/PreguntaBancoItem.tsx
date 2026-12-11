@@ -3,7 +3,6 @@ import { CircleCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/Card';
 import { cn } from '@/lib/utils';
 
-import { formatearPuntos } from '../formato';
 import { infoTipoPregunta } from '../tipos-pregunta';
 import type { PreguntaBanco } from '../types';
 
@@ -44,9 +43,7 @@ export default function PreguntaBancoItem({
                     </Badge>
 
                     <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {pregunta.materia.nombre} · {pregunta.tema.nombre_tema} ·{' '}
-                        Puntaje de la pregunta:{' '}
-                        {formatearPuntos(pregunta.puntos)} pts
+                        {pregunta.materia.nombre} · {pregunta.tema.nombre_tema}
                     </span>
 
                     <span className="ml-auto flex items-center gap-2">

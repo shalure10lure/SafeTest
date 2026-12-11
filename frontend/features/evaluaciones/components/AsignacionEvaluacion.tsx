@@ -160,7 +160,7 @@ function FormularioAsignacion({ datos }: { datos: AsignacionDisponible }) {
     }
 
     return (
-        <section className="max-w-2xl space-y-5">
+        <section className="w-full space-y-5">
             <header>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Asignación</h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

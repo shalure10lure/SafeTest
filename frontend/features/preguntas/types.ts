@@ -79,10 +79,11 @@ export interface CrearPreguntaDto {
     tema_id: number;
     tipo_respuesta: TipoRespuestaPregunta;
     /**
-     * Puntaje máximo del inciso que crea este formulario. `Pregunta` no
-     * almacena puntaje propio: el total de la pregunta se deriva de sus incisos.
+     * Valor técnico del inciso que crea este formulario. El banco ya no pide
+     * puntajes; se omite y el backend guarda `1`. El puntaje real se asigna
+     * al configurar una evaluación.
      */
-    puntaje_max: number;
+    puntaje_max?: number;
     dificultad?: DificultadPregunta;
     opciones?: OpcionPreguntaDto[];
     valor_correcto?: number;

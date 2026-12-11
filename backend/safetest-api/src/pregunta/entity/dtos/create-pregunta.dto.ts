@@ -68,16 +68,19 @@ export class CreatePreguntaDto {
 
   /**
    * Puntaje máximo del inciso que se crea junto con la pregunta.
-   * No es una columna de `Pregunta`: el total de la pregunta se deriva de
-   * la suma de los puntajes máximos de todos sus incisos.
+   *
+   * El banco ya no pide puntajes: cuando el cliente lo omite se guarda `1`
+   * como valor técnico. El puntaje real de cada pregunta se decide al
+   * configurar la evaluación.
    */
+  @IsOptional()
   @Type(() => Number)
   @IsNumber(
     { allowNaN: false, allowInfinity: false, maxDecimalPlaces: 2 },
     { message: 'El puntaje debe ser un número válido' },
   )
   @IsPositive({ message: 'El puntaje debe ser mayor que 0' })
-  puntaje_max: number;
+  puntaje_max?: number;
 
   @IsOptional()
   @IsArray({ message: 'Las opciones deben enviarse como una lista' })
