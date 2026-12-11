@@ -9,6 +9,9 @@ import { DataSource } from 'typeorm';
 import { Examen } from '../examen/entity/examen.entity';
 import { Rendicion } from '../rendicion/entity/rendicion.entity';
 import { EventoSeguridad } from '../eventoseguridad/entity/eventoseguridad.entity';
+import { MonitoreoGateway } from '../monitoreo/monitoreo.gateway';
+import { Estudiante } from '../estudiante/entity/estudiante.entity';
+import { RendicionService } from '../rendicion/rendicion.service';
 
 export type TipoEventoDetectable = 'pestana_oculta' | 'ventana_sin_foco';
 
@@ -19,7 +22,11 @@ export type TipoEventoDetectable = 'pestana_oculta' | 'ventana_sin_foco';
  */
 @Injectable()
 export class SeguridadRendicionService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly monitoreo: MonitoreoGateway,
+    private readonly rendicionService: RendicionService,
+  ) {}
 
   async registrarEvento(
     examenId: number,
@@ -30,7 +37,7 @@ export class SeguridadRendicionService {
     if (tipo !== 'pestana_oculta' && tipo !== 'ventana_sin_foco') {
       throw new BadRequestException('Tipo de evento de seguridad no admitido.');
     }
-    return this.dataSource.transaction(async (manager) => {
+    const resultado = await this.dataSource.transaction(async (manager) => {
       const examen = await manager.getRepository(Examen).findOne({
         where: { examen_id: examenId },
         select: { examen_id: true, bloquear_primer_cambio_pestana: true },
@@ -82,51 +89,142 @@ export class SeguridadRendicionService {
         bloqueada_seguridad_en: rendicion.bloqueada_seguridad_en,
       };
     });
+
+    // Notificar solo después de confirmar la transacción.
+    if (resultado.evento_registrado) {
+      this.monitoreo.notificarCambio(examenId, 'evento_seguridad');
+    }
+    return resultado;
   }
 
+  /** Resumen de monitoreo: solo accesible por el docente propietario. */
   async obtenerRendiciones(examenId: number, docenteId: number) {
-    const examen = await this.dataSource.getRepository(Examen).findOne({
-      where: { examen_id: examenId, docente_id: docenteId },
-      select: { examen_id: true, titulo: true, bloquear_primer_cambio_pestana: true },
-    });
-    if (!examen) throw new NotFoundException('La evaluación no existe.');
+    return this.dataSource.transaction('REPEATABLE READ', async (manager) => {
+      // Verificar propiedad antes de consultar datos de estudiantes.
+      const examen = await manager.getRepository(Examen).findOne({
+        where: { examen_id: examenId, docente_id: docenteId },
+        select: {
+          examen_id: true,
+          titulo: true,
+          modo_asignacion: true,
+          bloquear_primer_cambio_pestana: true,
+          duracion_min: true,
+          disponible_hasta: true,
+        },
+      });
+      if (!examen) throw new NotFoundException('La evaluación no existe.');
 
-    const rendiciones = await this.dataSource.getRepository(Rendicion).find({
-      where: { examen_id: examenId },
-      relations: { estudiante: true },
-      order: { estudiante_id: 'ASC' },
-    });
-    const eventos = await this.dataSource.getRepository(EventoSeguridad).find({
-      where: { examen_id: examenId },
-      order: { fecha_hora: 'ASC', evento_id: 'ASC' },
-    });
-    const eventosPorEstudiante = new Map<number, EventoSeguridad[]>();
-    for (const evento of eventos) {
-      const lista = eventosPorEstudiante.get(evento.estudiante_id) ?? [];
-      lista.push(evento);
-      eventosPorEstudiante.set(evento.estudiante_id, lista);
-    }
+      // Replicar las reglas de asignación de ExamenAccesoService.
+      // EXISTS evita duplicar estudiantes inscritos en varios paralelos.
+      const consulta = manager.getRepository(Estudiante)
+        .createQueryBuilder('estudiante')
+        .select(['estudiante.estudiante_id', 'estudiante.nombre_completo'])
+        .where('estudiante.activo = true');
 
-    return {
-      examen_id: examenId,
-      titulo: examen.titulo,
-      bloquear_primer_cambio_pestana: examen.bloquear_primer_cambio_pestana,
-      rendiciones: rendiciones.map((rendicion) => ({
-        estudiante_id: rendicion.estudiante_id,
-        nombre_completo: rendicion.estudiante?.nombre_completo ?? `Estudiante #${rendicion.estudiante_id}`,
-        estado: rendicion.estado,
-        bloqueada_seguridad_en: rendicion.bloqueada_seguridad_en,
-        eventos: (eventosPorEstudiante.get(rendicion.estudiante_id) ?? []).map((evento) => ({
-          evento_id: evento.evento_id,
-          tipo: evento.tipo,
-          fecha_hora: evento.fecha_hora,
-        })),
-      })),
-    };
+      if (examen.modo_asignacion === 'estudiantes') {
+        consulta.andWhere(`EXISTS (
+          SELECT 1 FROM examen_estudiante ee
+          WHERE ee.examen_id = :examenId
+            AND ee.estudiante_id = estudiante.estudiante_id
+        )`, { examenId });
+      } else if (examen.modo_asignacion === 'paralelos') {
+        consulta.andWhere(`EXISTS (
+          SELECT 1 FROM inscripcion i
+          INNER JOIN paralelo_examen pe
+            ON pe.paralelo_id = i.paralelo_id
+          WHERE pe.examen_id = :examenId
+            AND i.estudiante_id = estudiante.estudiante_id
+        )`, { examenId });
+      } else {
+        consulta.andWhere('1 = 0');
+      }
+
+      const asignados = await consulta
+        .orderBy('estudiante.nombre_completo', 'ASC')
+        .getMany();
+
+      const rendiciones = await manager.getRepository(Rendicion).find({
+        where: { examen_id: examenId },
+        relations: { estudiante: true },
+        order: { estudiante_id: 'ASC' },
+      });
+      const eventos = await manager.getRepository(EventoSeguridad).find({
+        where: { examen_id: examenId },
+        order: { fecha_hora: 'ASC', evento_id: 'ASC' },
+      });
+
+      const eventosPorEstudiante = new Map<number, EventoSeguridad[]>();
+      for (const evento of eventos) {
+        const lista = eventosPorEstudiante.get(evento.estudiante_id) ?? [];
+        lista.push(evento);
+        eventosPorEstudiante.set(evento.estudiante_id, lista);
+      }
+
+      const idsConRendicion = new Set(rendiciones.map(r => r.estudiante_id));
+      const idsAsignados = new Set(asignados.map(e => e.estudiante_id));
+      const estudiantesSinIniciar = asignados
+        .filter(e => !idsConRendicion.has(e.estudiante_id))
+        .map(e => ({
+          estudiante_id: e.estudiante_id,
+          nombre_completo: e.nombre_completo,
+        }));
+
+      // Calcular el avance con la misma lógica que usa el estudiante.
+      // La lectura no aplica el bloqueo de acceso de una rendición activa.
+      const filas = [];
+      const ahora = new Date();
+      for (const rendicion of rendiciones) {
+        const progreso = await this.rendicionService.obtenerProgresoMonitoreo(
+          manager,
+          examenId,
+          rendicion.estudiante_id,
+        );
+
+        const limites: number[] = [];
+        if (rendicion.fecha_inicio && examen.duracion_min !== null) {
+          limites.push(new Date(rendicion.fecha_inicio).getTime() + examen.duracion_min * 60_000);
+        }
+        if (examen.disponible_hasta !== null) {
+          limites.push(new Date(examen.disponible_hasta).getTime());
+        }
+        const fechaLimite = limites.length > 0
+          ? new Date(Math.min(...limites))
+          : null;
+
+        // Solo devolver metadatos y conteos, nunca las respuestas completas.
+        filas.push({
+          estudiante_id: rendicion.estudiante_id,
+          nombre_completo: rendicion.estudiante?.nombre_completo ?? `Estudiante #${rendicion.estudiante_id}`,
+          estado: rendicion.estado,
+          bloqueada_seguridad_en: rendicion.bloqueada_seguridad_en,
+          fecha_inicio: rendicion.fecha_inicio,
+          fecha_envio: rendicion.fecha_envio,
+          fecha_limite: fechaLimite,
+          vencida: rendicion.estado === 'en_curso' && fechaLimite !== null && ahora.getTime() >= fechaLimite.getTime(),
+          asignado_actualmente: idsAsignados.has(rendicion.estudiante_id),
+          ...progreso,
+          eventos: (eventosPorEstudiante.get(rendicion.estudiante_id) ?? []).map(evento => ({
+            evento_id: evento.evento_id,
+            tipo: evento.tipo,
+            fecha_hora: evento.fecha_hora,
+          })),
+        });
+      }
+
+      return {
+        examen_id: examenId,
+        titulo: examen.titulo,
+        bloquear_primer_cambio_pestana: examen.bloquear_primer_cambio_pestana,
+        tiempo_servidor: ahora,
+        total_asignados: asignados.length,
+        estudiantes_sin_iniciar: estudiantesSinIniciar,
+        rendiciones: filas,
+      };
+    });
   }
 
   async desbloquear(examenId: number, estudianteId: number, docenteId: number) {
-    return this.dataSource.transaction(async (manager) => {
+    const resultado = await this.dataSource.transaction(async (manager) => {
       const examen = await manager.getRepository(Examen).findOne({
         where: { examen_id: examenId, docente_id: docenteId },
         select: {
@@ -171,5 +269,10 @@ export class SeguridadRendicionService {
 
       return { examen_id: examenId, estudiante_id: estudianteId, desbloqueada: true };
     });
+
+    if (resultado.desbloqueada) {
+      this.monitoreo.notificarCambio(examenId, 'desbloqueo_docente');
+    }
+    return resultado;
   }
 }
