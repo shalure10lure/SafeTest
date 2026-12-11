@@ -596,13 +596,29 @@ export interface RendicionSeguridadDocente {
     estado: string;
     bloqueada_seguridad_en: string | null;
     eventos: EventoSeguridadDocente[];
-}
+    fecha_inicio?: string | null;
+    fecha_envio?: string | null;
+    fecha_limite?: string | null;
 
+    vencida?: boolean;
+    asignado_actualmente?: boolean;
+
+    total_preguntas?: number;
+    preguntas_respondidas?: number;
+}
 export interface ResumenSeguridadDocente {
     examen_id: number;
     titulo: string | null;
     bloquear_primer_cambio_pestana?: boolean;
     rendiciones: RendicionSeguridadDocente[];
+
+    tiempo_servidor?: string;
+    total_asignados?: number;
+
+    estudiantes_sin_iniciar?: {
+        estudiante_id: number;
+        nombre_completo: string;
+    }[];
 }
 
 /** Resultado de ampliar el tiempo de una evaluación publicada. */

@@ -43,6 +43,7 @@ import type { RespuestaGuardadaEstudianteDto } from './dto/respuesta-guardada-es
 import { incisoRespondido } from './validacion-respuesta';
 
 import { Examen } from '../examen/entity/examen.entity';
+import { MonitoreoGateway } from '../monitoreo/monitoreo.gateway';
 
 interface FilaIncisoRendicion {
   pregunta_id: number | string;
@@ -61,7 +62,8 @@ export class RendicionService {
     private readonly dataSource: DataSource,
     private readonly examenAccesoService: ExamenAccesoService,
     private readonly correccionRendicionService: CorreccionRendicionService,
-  ) {}
+    private readonly monitoreo: MonitoreoGateway,
+  ) { }
 
   async iniciarORecuperar(
     examenId: number,
@@ -69,6 +71,7 @@ export class RendicionService {
     dto: IniciarRendicionDto,
   ): Promise<RendicionEstudianteDto> {
     await this.finalizarSiVencida(examenId, estudianteId);
+
     const examen =
       await this.examenAccesoService.obtenerExamenParaRendicion(
         examenId,
@@ -76,119 +79,141 @@ export class RendicionService {
       );
 
     try {
-      return await this.dataSource.transaction(async (manager) => {
-        const rendicionRepository = manager.getRepository(Rendicion);
-        const clave = {
-          estudiante_id: estudianteId,
-          examen_id: examenId,
-        };
+      const resultado =
+        await this.dataSource.transaction<RendicionEstudianteDto>(
+          async (manager) => {
+            const rendicionRepository =
+              manager.getRepository(Rendicion);
 
-        const existente = await rendicionRepository.findOne({
-          where: clave,
-          lock: { mode: 'pessimistic_write' },
-        });
+            const clave = {
+              estudiante_id: estudianteId,
+              examen_id: examenId,
+            };
 
-        if (existente) {
-          await this.verificarTiempoActivo(
-            manager,
-            existente,
-            examenId,
-          );
+            const existente = await rendicionRepository.findOne({
+              where: clave,
+              lock: { mode: 'pessimistic_write' },
+            });
 
-          return this.recuperarExistente(
-            manager,
-            existente,
-            examenId,
-            estudianteId,
-          );
-        }
+            if (existente) {
+              await this.verificarTiempoActivo(
+                manager,
+                existente,
+                examenId,
+              );
 
-        await this.validarParalelo(
-          manager,
-          examen.modo_asignacion,
+              return this.recuperarExistente(
+                manager,
+                existente,
+                examenId,
+                estudianteId,
+              );
+            }
+
+            await this.validarParalelo(
+              manager,
+              examen.modo_asignacion,
+              examenId,
+              estudianteId,
+              dto.paralelo_id,
+            );
+
+            const insercion = await rendicionRepository
+              .createQueryBuilder()
+              .insert()
+              .values({
+                ...clave,
+                paralelo_id: dto.paralelo_id,
+                estado: 'en_curso',
+                fecha_inicio: new Date(),
+              })
+              .orIgnore()
+              .returning(['estudiante_id', 'examen_id'])
+              .execute();
+
+            const creada =
+              Array.isArray(insercion.raw) &&
+              insercion.raw.length > 0;
+
+            const rendicion = await rendicionRepository.findOne({
+              where: clave,
+              lock: { mode: 'pessimistic_write' },
+            });
+
+            if (!rendicion) {
+              throw new ConflictException(
+                'No se pudo iniciar la evaluación. Inténtalo nuevamente.',
+              );
+            }
+
+            if (!creada) {
+              await this.verificarTiempoActivo(
+                manager,
+                rendicion,
+                examenId,
+              );
+
+              return this.recuperarExistente(
+                manager,
+                rendicion,
+                examenId,
+                estudianteId,
+              );
+            }
+
+            await this.verificarTiempoActivo(
+              manager,
+              rendicion,
+              examenId,
+            );
+
+            const preguntas = await this.seleccionarPreguntas(
+              manager,
+              examenId,
+              examen,
+            );
+
+            if (preguntas.length === 0) {
+              throw new BadRequestException(
+                'La evaluación no tiene preguntas disponibles para rendir.',
+              );
+            }
+
+            await manager.getRepository(AsignacionPregunta).insert(
+              preguntas.map((pregunta_id, indice) => ({
+                estudiante_id: estudianteId,
+                examen_id: examenId,
+                pregunta_id,
+                orden: indice + 1,
+              })),
+            );
+
+            return {
+              examen_id: examenId,
+              paralelo_id: rendicion.paralelo_id,
+              estado: 'en_curso',
+              fecha_inicio: rendicion.fecha_inicio,
+              preguntas: preguntas.map((pregunta_id, indice) => ({
+                pregunta_id,
+                orden: indice + 1,
+              })),
+              recuperada: false,
+            };
+          },
+        );
+
+      // Monitoreo en tiempo real.
+      // Solo notificamos si se creó una nueva rendición.
+      if (!resultado.recuperada) {
+        this.monitoreo.notificarCambio(
           examenId,
-          estudianteId,
-          dto.paralelo_id,
+          'inicio_rendicion',
         );
+      }
 
-        const insercion = await rendicionRepository
-          .createQueryBuilder()
-          .insert()
-          .values({
-            ...clave,
-            paralelo_id: dto.paralelo_id,
-            estado: 'en_curso',
-            fecha_inicio: new Date(),
-          })
-          .orIgnore()
-          .returning(['estudiante_id', 'examen_id'])
-          .execute();
+      // Devolvemos el resultado de la transacción.
+      return resultado;
 
-        const creada =
-          Array.isArray(insercion.raw) &&
-          insercion.raw.length > 0;
-
-        const rendicion = await rendicionRepository.findOne({
-          where: clave,
-          lock: { mode: 'pessimistic_write' },
-        });
-
-        if (!rendicion) {
-          throw new ConflictException(
-            'No se pudo iniciar la evaluación. Inténtalo nuevamente.',
-          );
-        }
-
-        if (!creada) {
-          await this.verificarTiempoActivo(
-            manager,
-            rendicion,
-            examenId,
-          );
-
-          return this.recuperarExistente(
-            manager,
-            rendicion,
-            examenId,
-            estudianteId,
-          );
-        }
-
-        await this.verificarTiempoActivo(manager, rendicion, examenId);
-
-        const preguntas = await this.seleccionarPreguntas(
-          manager,
-          examenId,
-          examen,
-        );
-
-        if (preguntas.length === 0) {
-          throw new BadRequestException(
-            'La evaluación no tiene preguntas disponibles para rendir.',
-          );
-        }
-
-        await manager.getRepository(AsignacionPregunta).insert(
-          preguntas.map((pregunta_id, indice) => ({
-            estudiante_id: estudianteId,
-            examen_id: examenId,
-            pregunta_id,
-            orden: indice + 1,
-          })),
-        );
-
-        return {
-          examen_id: examenId,
-          paralelo_id: rendicion.paralelo_id,
-          estado: 'en_curso',
-          fecha_inicio: rendicion.fecha_inicio,
-          preguntas: preguntas.map((pregunta_id, indice) => ({
-            pregunta_id,
-            orden: indice + 1,
-          })),
-          recuperada: false,
-        };
-      });
     } catch (error) {
       return this.finalizarTrasErrorDeTiempo(
         error,
@@ -217,6 +242,17 @@ export class RendicionService {
             'La rendición activa no está disponible.',
           );
         }
+        await this.verificarTiempoActivo(
+          manager,
+          rendicion,
+          examenId,
+        );
+
+        const resultado = await this.cargarPreguntasRendicion(
+          manager,
+          examenId,
+          estudianteId,
+        );
 
         await this.verificarTiempoActivo(
           manager,
@@ -224,360 +260,7 @@ export class RendicionService {
           examenId,
         );
 
-        const asignaciones = await manager
-          .getRepository(AsignacionPregunta)
-          .find({
-            where: {
-              examen_id: examenId,
-              estudiante_id: estudianteId,
-            },
-            select: {
-              pregunta_id: true,
-              orden: true,
-            },
-            order: { orden: 'ASC' },
-          });
-
-        if (asignaciones.length === 0) {
-          throw new ConflictException(
-            'La rendición activa no tiene preguntas asignadas.',
-          );
-        }
-
-        const ids = asignaciones.map(
-          (asignacion) => asignacion.pregunta_id,
-        );
-
-        const filas = await manager
-          .getRepository(Pregunta)
-          .createQueryBuilder('pregunta')
-          .innerJoin('pregunta.incisos', 'inciso')
-          .leftJoin('inciso.opciones', 'opcion')
-          .select('pregunta.pregunta_id', 'pregunta_id')
-          .addSelect('pregunta.enunciado', 'enunciado')
-          .addSelect('inciso.letra', 'letra')
-          .addSelect('inciso.enunciado_inciso', 'enunciado_inciso')
-          .addSelect('inciso.tipo_respuesta', 'tipo_respuesta')
-          .addSelect('opcion.nro_opcion', 'nro_opcion')
-          .addSelect('opcion.texto_opcion', 'texto_opcion')
-          .where('pregunta.pregunta_id IN (:...ids)', { ids })
-          .orderBy('pregunta.pregunta_id', 'ASC')
-          .addOrderBy('inciso.letra', 'ASC')
-          .addOrderBy('opcion.nro_opcion', 'ASC')
-          .getRawMany<FilaIncisoRendicion>();
-
-        const preguntas = this.construirPreguntasRendicion(
-          filas,
-          asignaciones,
-        );
-
-        if (preguntas.length !== asignaciones.length) {
-          throw new ConflictException(
-            'No se pudieron recuperar todas las preguntas asignadas a la rendición.',
-          );
-        }
-
-        const [
-          respuestas,
-          opcionesMarcadas,
-          respuestasModelo,
-          formulasElegidas,
-          preguntasModelo,
-        ] = await Promise.all([
-          manager.getRepository(RespuestaInciso).find({
-            where: {
-              estudiante_id: estudianteId,
-              examen_id: examenId,
-              pregunta_id: In(ids),
-            },
-            select: {
-              pregunta_id: true,
-              letra: true,
-              respuesta_texto: true,
-            },
-          }),
-          manager.getRepository(OpcionMarcada).find({
-            where: {
-              estudiante_id: estudianteId,
-              examen_id: examenId,
-              pregunta_id: In(ids),
-            },
-            select: {
-              pregunta_id: true,
-              letra: true,
-              nro_opcion: true,
-            },
-          }),
-          manager.getRepository(RespuestaModelo).find({
-            where: {
-              estudiante_id: estudianteId,
-              examen_id: examenId,
-              pregunta_id: In(ids),
-            },
-            select: {
-              estudiante_id: true,
-              examen_id: true,
-              pregunta_id: true,
-              letra: true,
-              modelo_id: true,
-              valores: true,
-              resultado_final: true,
-            },
-          }),
-          manager.getRepository(FormulaElegida).find({
-            where: {
-              estudiante_id: estudianteId,
-              examen_id: examenId,
-              pregunta_id: In(ids),
-            },
-            select: {
-              estudiante_id: true,
-              examen_id: true,
-              pregunta_id: true,
-              letra: true,
-              formula_id: true,
-            },
-          }),
-          manager.getRepository(PreguntaModelo).find({
-            where: {
-              pregunta_id: In(ids),
-            },
-            relations: { modelo: true },
-            select: {
-              pregunta_id: true,
-              modelo_id: true,
-              modelo: {
-                modelo_id: true,
-                nombre: true,
-                descripcion: true,
-                variables: true,
-                activo: true,
-              },
-            },
-          }),
-        ]);
-
-        const modelosActivosPorPregunta = new Map<
-          number,
-          ModeloPermitidoRendicionDto[]
-        >();
-        const modelosPorPregunta = new Map<
-          string,
-          NonNullable<(typeof preguntasModelo)[number]['modelo']>
-        >();
-        const modelosActivos = new Map<
-          number,
-          NonNullable<(typeof preguntasModelo)[number]['modelo']>
-        >();
-
-        for (const asociacion of preguntasModelo) {
-          const modelo = asociacion.modelo;
-          if (!modelo) continue;
-
-          modelosPorPregunta.set(
-            `${asociacion.pregunta_id}:${modelo.modelo_id}`,
-            modelo,
-          );
-          if (!modelo.activo) continue;
-
-          modelosActivos.set(modelo.modelo_id, modelo);
-          const modelos = modelosActivosPorPregunta.get(
-            asociacion.pregunta_id,
-          ) ?? [];
-          modelos.push({
-            modelo_id: modelo.modelo_id,
-            nombre: modelo.nombre,
-            descripcion: modelo.descripcion,
-            variables: modelo.variables,
-            formulas_permitidas: [],
-          });
-          modelosActivosPorPregunta.set(asociacion.pregunta_id, modelos);
-        }
-
-        const modelosConProcedimiento = new Set(
-          respuestasModelo.map((respuesta) => respuesta.modelo_id),
-        );
-        const modelosConFormulas = new Set([
-          ...modelosActivos.keys(),
-          ...modelosConProcedimiento,
-        ]);
-        const formulasPorModelo = new Map<number, Set<number>>();
-        const formulasDisponibles = new Map<
-          number,
-          { formula_id: number; expresion: string }[]
-        >();
-        if (modelosConFormulas.size > 0) {
-          const asociacionesFormula = await manager
-            .getRepository(ModeloFormula)
-            .find({
-              where: { modelo_id: In([...modelosConFormulas]) },
-              relations: { formula: true },
-              select: {
-                modelo_id: true,
-                formula_id: true,
-                formula: {
-                  formula_id: true,
-                  expresion: true,
-                },
-              },
-            });
-
-          for (const asociacion of asociacionesFormula) {
-            const formulaIds =
-              formulasPorModelo.get(asociacion.modelo_id) ?? new Set<number>();
-            formulaIds.add(asociacion.formula_id);
-            formulasPorModelo.set(asociacion.modelo_id, formulaIds);
-
-            if (modelosActivos.has(asociacion.modelo_id)) {
-              const formulas =
-                formulasDisponibles.get(asociacion.modelo_id) ?? [];
-              formulas.push({
-                formula_id: asociacion.formula.formula_id,
-                expresion: asociacion.formula.expresion,
-              });
-              formulasDisponibles.set(asociacion.modelo_id, formulas);
-            }
-          }
-        }
-
-        for (const [preguntaId, modelos] of modelosActivosPorPregunta) {
-          modelosActivosPorPregunta.set(
-            preguntaId,
-            modelos.map((modelo) => ({
-              ...modelo,
-              formulas_permitidas: formulasDisponibles.get(modelo.modelo_id) ?? [],
-            })),
-          );
-        }
-
-        const formulasElegidasPorProcedimiento = new Map<string, number[]>();
-        for (const formula of formulasElegidas) {
-          const clave = this.claveProcedimiento(
-            formula.estudiante_id,
-            formula.examen_id,
-            formula.pregunta_id,
-            formula.letra,
-          );
-          const formulaIds =
-            formulasElegidasPorProcedimiento.get(clave) ?? [];
-          formulaIds.push(formula.formula_id);
-          formulasElegidasPorProcedimiento.set(clave, formulaIds);
-        }
-
-        const procedimientosPorInciso = new Map<
-          string,
-          ProcedimientoRendicionDto
-        >();
-        const procedimientosValidosPorInciso = new Set<string>();
-        for (const respuestaModelo of respuestasModelo) {
-          const clave = this.claveProcedimiento(
-            respuestaModelo.estudiante_id,
-            respuestaModelo.examen_id,
-            respuestaModelo.pregunta_id,
-            respuestaModelo.letra,
-          );
-          procedimientosPorInciso.set(clave, {
-            modelo_id: respuestaModelo.modelo_id,
-            valores: respuestaModelo.valores,
-            resultado_final: respuestaModelo.resultado_final,
-            formula_ids: (
-              formulasElegidasPorProcedimiento.get(clave) ?? []
-            )
-              .filter((formulaId) =>
-                formulasPorModelo
-                  .get(respuestaModelo.modelo_id)
-                  ?.has(formulaId),
-              )
-              .sort((a, b) => a - b),
-          });
-          const formulaIds =
-            formulasElegidasPorProcedimiento.get(clave) ?? [];
-          const modelo = modelosPorPregunta.get(
-            `${respuestaModelo.pregunta_id}:${respuestaModelo.modelo_id}`,
-          );
-          if (
-            this.procedimientoValido(
-              modelo?.variables,
-              respuestaModelo.valores,
-              formulaIds,
-              formulasPorModelo.get(respuestaModelo.modelo_id),
-            )
-          ) {
-            procedimientosValidosPorInciso.add(
-              this.claveInciso(
-                respuestaModelo.pregunta_id,
-                respuestaModelo.letra,
-              ),
-            );
-          }
-        }
-
-        const respuestasPorInciso = new Map(
-          respuestas.map((respuesta) => [
-            this.claveInciso(
-              respuesta.pregunta_id,
-              respuesta.letra,
-            ),
-            respuesta.respuesta_texto,
-          ]),
-        );
-
-        const opcionesPorInciso = new Map<string, Set<number>>();
-
-        for (const opcion of opcionesMarcadas) {
-          const clave = this.claveInciso(
-            opcion.pregunta_id,
-            opcion.letra,
-          );
-
-          const seleccionadas =
-            opcionesPorInciso.get(clave) ?? new Set<number>();
-
-          seleccionadas.add(opcion.nro_opcion);
-          opcionesPorInciso.set(clave, seleccionadas);
-        }
-
-        // Volvemos a comprobar el tiempo antes de responder.
-        await this.verificarTiempoActivo(
-          manager,
-          rendicion,
-          examenId,
-        );
-
-        return {
-          examen_id: examenId,
-          preguntas: preguntas.map((pregunta) => ({
-            ...pregunta,
-            incisos: pregunta.incisos.map((inciso) => {
-              const claveProcedimiento = this.claveProcedimiento(
-                estudianteId,
-                examenId,
-                pregunta.pregunta_id,
-                inciso.letra,
-              );
-              return {
-                ...this.conRespuestaGuardada(
-                  inciso,
-                  pregunta.pregunta_id,
-                  respuestasPorInciso,
-                  opcionesPorInciso,
-                ),
-                modelos_permitidos:
-                  modelosActivosPorPregunta.get(pregunta.pregunta_id) ?? [],
-                procedimiento:
-                  procedimientosPorInciso.get(claveProcedimiento) ?? null,
-              };
-            }),
-            estado_respuesta: this.preguntaRespondida(
-              pregunta,
-              respuestasPorInciso,
-              opcionesPorInciso,
-              procedimientosValidosPorInciso,
-            )
-              ? 'respondida'
-              : 'pendiente',
-          })),
-        };
+        return resultado;
       });
     } catch (error) {
       return this.finalizarTrasErrorDeTiempo(
@@ -586,6 +269,393 @@ export class RendicionService {
         estudianteId,
       );
     }
+  }
+
+  private async cargarPreguntasRendicion(
+    manager: EntityManager,
+    examenId: number,
+    estudianteId: number,
+    permitirSinPreguntas = false,
+  ): Promise<PreguntasRendicionEstudianteDto> {
+
+    const asignaciones = await manager
+      .getRepository(AsignacionPregunta)
+      .find({
+        where: {
+          examen_id: examenId,
+          estudiante_id: estudianteId,
+        },
+        select: {
+          pregunta_id: true,
+          orden: true,
+        },
+        order: { orden: 'ASC' },
+      });
+
+    if (asignaciones.length === 0) {
+      if (permitirSinPreguntas) {
+        return {
+          examen_id: examenId,
+          preguntas: [],
+        };
+      }
+
+      throw new ConflictException(
+        'La rendición activa no tiene preguntas asignadas.',
+      );
+    }
+
+    const ids = asignaciones.map(
+      (asignacion) => asignacion.pregunta_id,
+    );
+
+    const filas = await manager
+      .getRepository(Pregunta)
+      .createQueryBuilder('pregunta')
+      .innerJoin('pregunta.incisos', 'inciso')
+      .leftJoin('inciso.opciones', 'opcion')
+      .select('pregunta.pregunta_id', 'pregunta_id')
+      .addSelect('pregunta.enunciado', 'enunciado')
+      .addSelect('inciso.letra', 'letra')
+      .addSelect('inciso.enunciado_inciso', 'enunciado_inciso')
+      .addSelect('inciso.tipo_respuesta', 'tipo_respuesta')
+      .addSelect('opcion.nro_opcion', 'nro_opcion')
+      .addSelect('opcion.texto_opcion', 'texto_opcion')
+      .where('pregunta.pregunta_id IN (:...ids)', { ids })
+      .orderBy('pregunta.pregunta_id', 'ASC')
+      .addOrderBy('inciso.letra', 'ASC')
+      .addOrderBy('opcion.nro_opcion', 'ASC')
+      .getRawMany<FilaIncisoRendicion>();
+
+    const preguntas = this.construirPreguntasRendicion(
+      filas,
+      asignaciones,
+    );
+
+    if (preguntas.length !== asignaciones.length) {
+      throw new ConflictException(
+        'No se pudieron recuperar todas las preguntas asignadas a la rendición.',
+      );
+    }
+
+    const [
+      respuestas,
+      opcionesMarcadas,
+      respuestasModelo,
+      formulasElegidas,
+      preguntasModelo,
+    ] = await Promise.all([
+      manager.getRepository(RespuestaInciso).find({
+        where: {
+          estudiante_id: estudianteId,
+          examen_id: examenId,
+          pregunta_id: In(ids),
+        },
+        select: {
+          pregunta_id: true,
+          letra: true,
+          respuesta_texto: true,
+        },
+      }),
+      manager.getRepository(OpcionMarcada).find({
+        where: {
+          estudiante_id: estudianteId,
+          examen_id: examenId,
+          pregunta_id: In(ids),
+        },
+        select: {
+          pregunta_id: true,
+          letra: true,
+          nro_opcion: true,
+        },
+      }),
+      manager.getRepository(RespuestaModelo).find({
+        where: {
+          estudiante_id: estudianteId,
+          examen_id: examenId,
+          pregunta_id: In(ids),
+        },
+        select: {
+          estudiante_id: true,
+          examen_id: true,
+          pregunta_id: true,
+          letra: true,
+          modelo_id: true,
+          valores: true,
+          resultado_final: true,
+        },
+      }),
+      manager.getRepository(FormulaElegida).find({
+        where: {
+          estudiante_id: estudianteId,
+          examen_id: examenId,
+          pregunta_id: In(ids),
+        },
+        select: {
+          estudiante_id: true,
+          examen_id: true,
+          pregunta_id: true,
+          letra: true,
+          formula_id: true,
+        },
+      }),
+      manager.getRepository(PreguntaModelo).find({
+        where: {
+          pregunta_id: In(ids),
+        },
+        relations: { modelo: true },
+        select: {
+          pregunta_id: true,
+          modelo_id: true,
+          modelo: {
+            modelo_id: true,
+            nombre: true,
+            descripcion: true,
+            variables: true,
+            activo: true,
+          },
+        },
+      }),
+    ]);
+
+    const modelosActivosPorPregunta = new Map<
+      number,
+      ModeloPermitidoRendicionDto[]
+    >();
+    const modelosPorPregunta = new Map<
+      string,
+      NonNullable<(typeof preguntasModelo)[number]['modelo']>
+    >();
+    const modelosActivos = new Map<
+      number,
+      NonNullable<(typeof preguntasModelo)[number]['modelo']>
+    >();
+
+    for (const asociacion of preguntasModelo) {
+      const modelo = asociacion.modelo;
+      if (!modelo) continue;
+
+      modelosPorPregunta.set(
+        `${asociacion.pregunta_id}:${modelo.modelo_id}`,
+        modelo,
+      );
+      if (!modelo.activo) continue;
+
+      modelosActivos.set(modelo.modelo_id, modelo);
+      const modelos = modelosActivosPorPregunta.get(
+        asociacion.pregunta_id,
+      ) ?? [];
+      modelos.push({
+        modelo_id: modelo.modelo_id,
+        nombre: modelo.nombre,
+        descripcion: modelo.descripcion,
+        variables: modelo.variables,
+        formulas_permitidas: [],
+      });
+      modelosActivosPorPregunta.set(asociacion.pregunta_id, modelos);
+    }
+
+    const modelosConProcedimiento = new Set(
+      respuestasModelo.map((respuesta) => respuesta.modelo_id),
+    );
+    const modelosConFormulas = new Set([
+      ...modelosActivos.keys(),
+      ...modelosConProcedimiento,
+    ]);
+    const formulasPorModelo = new Map<number, Set<number>>();
+    const formulasDisponibles = new Map<
+      number,
+      { formula_id: number; expresion: string }[]
+    >();
+    if (modelosConFormulas.size > 0) {
+      const asociacionesFormula = await manager
+        .getRepository(ModeloFormula)
+        .find({
+          where: { modelo_id: In([...modelosConFormulas]) },
+          relations: { formula: true },
+          select: {
+            modelo_id: true,
+            formula_id: true,
+            formula: {
+              formula_id: true,
+              expresion: true,
+            },
+          },
+        });
+
+      for (const asociacion of asociacionesFormula) {
+        const formulaIds =
+          formulasPorModelo.get(asociacion.modelo_id) ?? new Set<number>();
+        formulaIds.add(asociacion.formula_id);
+        formulasPorModelo.set(asociacion.modelo_id, formulaIds);
+
+        if (modelosActivos.has(asociacion.modelo_id)) {
+          const formulas =
+            formulasDisponibles.get(asociacion.modelo_id) ?? [];
+          formulas.push({
+            formula_id: asociacion.formula.formula_id,
+            expresion: asociacion.formula.expresion,
+          });
+          formulasDisponibles.set(asociacion.modelo_id, formulas);
+        }
+      }
+    }
+
+    for (const [preguntaId, modelos] of modelosActivosPorPregunta) {
+      modelosActivosPorPregunta.set(
+        preguntaId,
+        modelos.map((modelo) => ({
+          ...modelo,
+          formulas_permitidas: formulasDisponibles.get(modelo.modelo_id) ?? [],
+        })),
+      );
+    }
+
+    const formulasElegidasPorProcedimiento = new Map<string, number[]>();
+    for (const formula of formulasElegidas) {
+      const clave = this.claveProcedimiento(
+        formula.estudiante_id,
+        formula.examen_id,
+        formula.pregunta_id,
+        formula.letra,
+      );
+      const formulaIds =
+        formulasElegidasPorProcedimiento.get(clave) ?? [];
+      formulaIds.push(formula.formula_id);
+      formulasElegidasPorProcedimiento.set(clave, formulaIds);
+    }
+
+    const procedimientosPorInciso = new Map<
+      string,
+      ProcedimientoRendicionDto
+    >();
+    const procedimientosValidosPorInciso = new Set<string>();
+    for (const respuestaModelo of respuestasModelo) {
+      const clave = this.claveProcedimiento(
+        respuestaModelo.estudiante_id,
+        respuestaModelo.examen_id,
+        respuestaModelo.pregunta_id,
+        respuestaModelo.letra,
+      );
+      procedimientosPorInciso.set(clave, {
+        modelo_id: respuestaModelo.modelo_id,
+        valores: respuestaModelo.valores,
+        resultado_final: respuestaModelo.resultado_final,
+        formula_ids: (
+          formulasElegidasPorProcedimiento.get(clave) ?? []
+        )
+          .filter((formulaId) =>
+            formulasPorModelo
+              .get(respuestaModelo.modelo_id)
+              ?.has(formulaId),
+          )
+          .sort((a, b) => a - b),
+      });
+      const formulaIds =
+        formulasElegidasPorProcedimiento.get(clave) ?? [];
+      const modelo = modelosPorPregunta.get(
+        `${respuestaModelo.pregunta_id}:${respuestaModelo.modelo_id}`,
+      );
+      if (
+        this.procedimientoValido(
+          modelo?.variables,
+          respuestaModelo.valores,
+          formulaIds,
+          formulasPorModelo.get(respuestaModelo.modelo_id),
+        )
+      ) {
+        procedimientosValidosPorInciso.add(
+          this.claveInciso(
+            respuestaModelo.pregunta_id,
+            respuestaModelo.letra,
+          ),
+        );
+      }
+    }
+
+    const respuestasPorInciso = new Map(
+      respuestas.map((respuesta) => [
+        this.claveInciso(
+          respuesta.pregunta_id,
+          respuesta.letra,
+        ),
+        respuesta.respuesta_texto,
+      ]),
+    );
+
+    const opcionesPorInciso = new Map<string, Set<number>>();
+
+    for (const opcion of opcionesMarcadas) {
+      const clave = this.claveInciso(
+        opcion.pregunta_id,
+        opcion.letra,
+      );
+
+      const seleccionadas =
+        opcionesPorInciso.get(clave) ?? new Set<number>();
+
+      seleccionadas.add(opcion.nro_opcion);
+      opcionesPorInciso.set(clave, seleccionadas);
+    }
+
+    return {
+      examen_id: examenId,
+      preguntas: preguntas.map((pregunta) => ({
+        ...pregunta,
+        incisos: pregunta.incisos.map((inciso) => {
+          const claveProcedimiento = this.claveProcedimiento(
+            estudianteId,
+            examenId,
+            pregunta.pregunta_id,
+            inciso.letra,
+          );
+          return {
+            ...this.conRespuestaGuardada(
+              inciso,
+              pregunta.pregunta_id,
+              respuestasPorInciso,
+              opcionesPorInciso,
+            ),
+            modelos_permitidos:
+              modelosActivosPorPregunta.get(pregunta.pregunta_id) ?? [],
+            procedimiento:
+              procedimientosPorInciso.get(claveProcedimiento) ?? null,
+          };
+        }),
+        estado_respuesta: this.preguntaRespondida(
+          pregunta,
+          respuestasPorInciso,
+          opcionesPorInciso,
+          procedimientosValidosPorInciso,
+        )
+          ? 'respondida'
+          : 'pendiente',
+      })),
+    };
+  }
+
+  /** Devuelve únicamente los conteos para el monitoreo interno del docente. */
+  async obtenerProgresoMonitoreo(
+    manager: EntityManager,
+    examenId: number,
+    estudianteId: number,
+  ): Promise<{
+    total_preguntas: number;
+    preguntas_respondidas: number;
+  }> {
+    const resultado = await this.cargarPreguntasRendicion(
+      manager,
+      examenId,
+      estudianteId,
+      true,
+    );
+
+    return {
+      total_preguntas: resultado.preguntas.length,
+      preguntas_respondidas: resultado.preguntas.filter(
+        (pregunta) => pregunta.estado_respuesta === 'respondida',
+      ).length,
+    };
   }
 
   /**
@@ -650,304 +720,258 @@ export class RendicionService {
     dto: GuardarRespuestaEstudianteDto,
   ): Promise<RespuestaGuardadaEstudianteDto> {
     try {
-      return await this.dataSource.transaction(async (manager) => {
-        const rendicion = await manager.getRepository(Rendicion).findOne({
-          where: {
-            examen_id: examenId,
-            estudiante_id: estudianteId,
-          },
-          lock: { mode: 'pessimistic_write' },
-        });
-
-        if (!rendicion) {
-          throw new NotFoundException(
-            'La rendición activa no está disponible.',
-          );
-        }
-
-        await this.verificarTiempoActivo(
-          manager,
-          rendicion,
-          examenId,
-        );
-
-        const asignacion = await manager
-          .getRepository(AsignacionPregunta)
-          .findOne({
+      const resultado = await this.dataSource.transaction<RespuestaGuardadaEstudianteDto>(
+        async (manager) => {
+          const rendicion = await manager.getRepository(Rendicion).findOne({
             where: {
               examen_id: examenId,
               estudiante_id: estudianteId,
-              pregunta_id: preguntaId,
             },
-            select: { pregunta_id: true },
+            lock: { mode: 'pessimistic_write' },
           });
 
-        if (!asignacion) {
-          throw new NotFoundException(
-            'La pregunta no pertenece a esta rendición.',
-          );
-        }
-
-        const inciso = await manager.getRepository(Inciso).findOne({
-          where: {
-            pregunta_id: preguntaId,
-            letra,
-          },
-          select: {
-            pregunta_id: true,
-            letra: true,
-            tipo_respuesta: true,
-          },
-        });
-
-        if (!inciso) {
-          throw new NotFoundException(
-            'El inciso no pertenece a la pregunta.',
-          );
-        }
-
-        const tipo = inciso.tipo_respuesta;
-        const tieneDatosModelo =
-          dto.modelo_id !== undefined ||
-          dto.formula_ids !== undefined ||
-          dto.valores !== undefined ||
-          dto.resultado_final !== undefined;
-
-        const esTipoDeOpciones =
-          tipo === 'opcion_unica' ||
-          tipo === 'opcion_multiple' ||
-          tipo === 'verdadero_falso';
-
-        const usaRespuestaTexto =
-          tipo === 'desarrollo' ||
-          tipo === 'numerica';
-
-        if (esTipoDeOpciones) {
-          if (
-            dto.opciones === undefined &&
-            dto.respuesta_texto === undefined &&
-            tieneDatosModelo
-          ) {
-            // Una selección HU-23 puede enviarse sin una respuesta ordinaria.
-          } else if (
-            dto.opciones === undefined ||
-            dto.respuesta_texto !== undefined
-          ) {
-            throw new BadRequestException(
-              'Envía únicamente la lista de opciones seleccionadas.',
-            );
-          } else {
-            await this.validarOpciones(
-              manager,
-              preguntaId,
-              letra,
-              tipo,
-              dto.opciones,
+          if (!rendicion) {
+            throw new NotFoundException(
+              'La rendición activa no está disponible.',
             );
           }
-        } else if (usaRespuestaTexto) {
-          if (
-            dto.respuesta_texto === undefined &&
-            dto.opciones === undefined &&
-            tieneDatosModelo
-          ) {
-            // Una selección HU-23 puede enviarse sin una respuesta ordinaria.
-          } else if (
-            dto.respuesta_texto === undefined ||
-            dto.opciones !== undefined
-          ) {
-            throw new BadRequestException(
-              'Envía únicamente la respuesta en texto.',
-            );
-          } else {
-            this.validarRespuestaTexto(tipo, dto.respuesta_texto);
-          }
-        } else {
-          throw new BadRequestException(
-            'El tipo de respuesta de este inciso no está habilitado.',
+
+          await this.verificarTiempoActivo(
+            manager,
+            rendicion,
+            examenId,
           );
-        }
 
-        if (tieneDatosModelo) {
-          await this.validarSeleccionModelo(manager, preguntaId, dto);
-        }
-
-        const claveRespuesta = {
-          estudiante_id: estudianteId,
-          examen_id: examenId,
-          pregunta_id: preguntaId,
-          letra,
-        };
-
-        const guardadoEn = new Date();
-
-        const respuestaRepository =
-          manager.getRepository(RespuestaInciso);
-        const tieneRespuestaTradicional =
-          dto.respuesta_texto !== undefined ||
-          dto.opciones !== undefined;
-
-        if (tieneRespuestaTradicional) {
-          await respuestaRepository.upsert(
-            {
-              ...claveRespuesta,
-              respuesta_texto:
-                usaRespuestaTexto && dto.respuesta_texto !== undefined
-                  ? dto.respuesta_texto.trim() || null
-                  : null,
-              guardado_en: guardadoEn,
-            },
-            [
-              'estudiante_id',
-              'examen_id',
-              'pregunta_id',
-              'letra',
-            ],
-          );
-        } else if (tieneDatosModelo) {
-          const respuestaExistente = await respuestaRepository.findOne({
-            where: claveRespuesta,
-            select: { estudiante_id: true },
-          });
-
-          if (!respuestaExistente) {
-            await respuestaRepository.insert({
-              ...claveRespuesta,
-              respuesta_texto: null,
-              guardado_en: guardadoEn,
+          const asignacion = await manager
+            .getRepository(AsignacionPregunta)
+            .findOne({
+              where: {
+                examen_id: examenId,
+                estudiante_id: estudianteId,
+                pregunta_id: preguntaId,
+              },
+              select: { pregunta_id: true },
             });
-          }
-        }
 
-        if (dto.opciones !== undefined) {
-          const opcionMarcadaRepository =
-            manager.getRepository(OpcionMarcada);
-          await opcionMarcadaRepository.delete(claveRespuesta);
-
-          if (esTipoDeOpciones && dto.opciones.length > 0) {
-            await opcionMarcadaRepository.insert(
-              dto.opciones.map((nro_opcion) => ({
-                ...claveRespuesta,
-                nro_opcion,
-              })),
+          if (!asignacion) {
+            throw new NotFoundException(
+              'La pregunta no pertenece a esta rendición.',
             );
           }
-        }
 
-        if (tieneDatosModelo) {
-          const formulaIds = dto.formula_ids!;
-          const claveProcedimiento = {
+          const inciso = await manager.getRepository(Inciso).findOne({
+            where: {
+              pregunta_id: preguntaId,
+              letra,
+            },
+            select: {
+              pregunta_id: true,
+              letra: true,
+              tipo_respuesta: true,
+            },
+          });
+
+          if (!inciso) {
+            throw new NotFoundException(
+              'El inciso no pertenece a la pregunta.',
+            );
+          }
+
+          const tipo = inciso.tipo_respuesta;
+          const tieneDatosModelo =
+            dto.modelo_id !== undefined ||
+            dto.formula_ids !== undefined ||
+            dto.valores !== undefined ||
+            dto.resultado_final !== undefined;
+
+          const esTipoDeOpciones =
+            tipo === 'opcion_unica' ||
+            tipo === 'opcion_multiple' ||
+            tipo === 'verdadero_falso';
+
+          const usaRespuestaTexto =
+            tipo === 'desarrollo' ||
+            tipo === 'numerica';
+
+          if (esTipoDeOpciones) {
+            if (
+              dto.opciones === undefined &&
+              dto.respuesta_texto === undefined &&
+              tieneDatosModelo
+            ) {
+              // Una selección HU-23 puede enviarse sin una respuesta ordinaria.
+            } else if (
+              dto.opciones === undefined ||
+              dto.respuesta_texto !== undefined
+            ) {
+              throw new BadRequestException(
+                'Envía únicamente la lista de opciones seleccionadas.',
+              );
+            } else {
+              await this.validarOpciones(
+                manager,
+                preguntaId,
+                letra,
+                tipo,
+                dto.opciones,
+              );
+            }
+          } else if (usaRespuestaTexto) {
+            if (
+              dto.respuesta_texto === undefined &&
+              dto.opciones === undefined &&
+              tieneDatosModelo
+            ) {
+              // Una selección HU-23 puede enviarse sin una respuesta ordinaria.
+            } else if (
+              dto.respuesta_texto === undefined ||
+              dto.opciones !== undefined
+            ) {
+              throw new BadRequestException(
+                'Envía únicamente la respuesta en texto.',
+              );
+            } else {
+              this.validarRespuestaTexto(tipo, dto.respuesta_texto);
+            }
+          } else {
+            throw new BadRequestException(
+              'El tipo de respuesta de este inciso no está habilitado.',
+            );
+          }
+
+          if (tieneDatosModelo) {
+            await this.validarSeleccionModelo(manager, preguntaId, dto);
+          }
+
+          const claveRespuesta = {
             estudiante_id: estudianteId,
             examen_id: examenId,
             pregunta_id: preguntaId,
             letra,
           };
 
-          await manager.getRepository(RespuestaModelo).save({
-            ...claveProcedimiento,
-            modelo_id: dto.modelo_id!,
-            valores: dto.valores ?? {},
-            resultado_final: dto.resultado_final ?? null,
-          });
+          const guardadoEn = new Date();
 
-          const formulasElegidasRepository =
-            manager.getRepository(FormulaElegida);
-          await formulasElegidasRepository.delete(claveProcedimiento);
+          const respuestaRepository =
+            manager.getRepository(RespuestaInciso);
+          const tieneRespuestaTradicional =
+            dto.respuesta_texto !== undefined ||
+            dto.opciones !== undefined;
 
-          if (formulaIds.length > 0) {
-            await formulasElegidasRepository.insert(
-              formulaIds.map((formula_id) => ({
-                ...claveProcedimiento,
-                formula_id,
-              })),
+          if (tieneRespuestaTradicional) {
+            await respuestaRepository.upsert(
+              {
+                ...claveRespuesta,
+                respuesta_texto:
+                  usaRespuestaTexto && dto.respuesta_texto !== undefined
+                    ? dto.respuesta_texto.trim() || null
+                    : null,
+                guardado_en: guardadoEn,
+              },
+              [
+                'estudiante_id',
+                'examen_id',
+                'pregunta_id',
+                'letra',
+              ],
             );
+          } else if (tieneDatosModelo) {
+            const respuestaExistente = await respuestaRepository.findOne({
+              where: claveRespuesta,
+              select: { estudiante_id: true },
+            });
+
+            if (!respuestaExistente) {
+              await respuestaRepository.insert({
+                ...claveRespuesta,
+                respuesta_texto: null,
+                guardado_en: guardadoEn,
+              });
+            }
           }
-        }
 
-        const incisosPregunta = await manager
-          .getRepository(Inciso)
-          .find({
-            where: { pregunta_id: preguntaId },
-            select: {
-              letra: true,
-              tipo_respuesta: true,
-            },
-          });
+          if (dto.opciones !== undefined) {
+            const opcionMarcadaRepository =
+              manager.getRepository(OpcionMarcada);
+            await opcionMarcadaRepository.delete(claveRespuesta);
 
-        const [respuestasPregunta, opcionesPregunta, respuestasModeloPregunta] =
-          await Promise.all([
-          manager.getRepository(RespuestaInciso).find({
-            where: {
+            if (esTipoDeOpciones && dto.opciones.length > 0) {
+              await opcionMarcadaRepository.insert(
+                dto.opciones.map((nro_opcion) => ({
+                  ...claveRespuesta,
+                  nro_opcion,
+                })),
+              );
+            }
+          }
+
+          if (tieneDatosModelo) {
+            const formulaIds = dto.formula_ids!;
+            const claveProcedimiento = {
               estudiante_id: estudianteId,
               examen_id: examenId,
               pregunta_id: preguntaId,
-            },
-            select: {
-              pregunta_id: true,
-              letra: true,
-              respuesta_texto: true,
-            },
-          }),
-          manager.getRepository(OpcionMarcada).find({
-            where: {
-              estudiante_id: estudianteId,
-              examen_id: examenId,
-              pregunta_id: preguntaId,
-            },
-            select: {
-              pregunta_id: true,
-              letra: true,
-              nro_opcion: true,
-            },
-          }),
-          manager.getRepository(RespuestaModelo).find({
-            where: {
-              estudiante_id: estudianteId,
-              examen_id: examenId,
-              pregunta_id: preguntaId,
-            },
-            select: {
-              estudiante_id: true,
-              examen_id: true,
-              pregunta_id: true,
-              letra: true,
-              modelo_id: true,
-              valores: true,
-            },
-          }),
-        ]);
+              letra,
+            };
 
-        const respuestasPorInciso = new Map(
-          respuestasPregunta.map((respuesta) => [
-            this.claveInciso(
-              respuesta.pregunta_id,
-              respuesta.letra,
-            ),
-            respuesta.respuesta_texto,
-          ]),
-        );
+            await manager.getRepository(RespuestaModelo).save({
+              ...claveProcedimiento,
+              modelo_id: dto.modelo_id!,
+              valores: dto.valores ?? {},
+              resultado_final: dto.resultado_final ?? null,
+            });
 
-        const opcionesPorInciso = new Map<string, Set<number>>();
+            const formulasElegidasRepository =
+              manager.getRepository(FormulaElegida);
+            await formulasElegidasRepository.delete(claveProcedimiento);
 
-        for (const opcion of opcionesPregunta) {
-          const clave = this.claveInciso(
-            opcion.pregunta_id,
-            opcion.letra,
-          );
+            if (formulaIds.length > 0) {
+              await formulasElegidasRepository.insert(
+                formulaIds.map((formula_id) => ({
+                  ...claveProcedimiento,
+                  formula_id,
+                })),
+              );
+            }
+          }
 
-          const seleccionadas =
-            opcionesPorInciso.get(clave) ?? new Set<number>();
+          const incisosPregunta = await manager
+            .getRepository(Inciso)
+            .find({
+              where: { pregunta_id: preguntaId },
+              select: {
+                letra: true,
+                tipo_respuesta: true,
+              },
+            });
 
-          seleccionadas.add(opcion.nro_opcion);
-          opcionesPorInciso.set(clave, seleccionadas);
-        }
-
-        const formulasPorModeloPregunta = new Map<number, Set<number>>();
-        const procedimientosValidosPorInciso = new Set<string>();
-        if (respuestasModeloPregunta.length > 0) {
-          const [formulasElegidasPregunta, preguntasModeloPregunta] =
+          const [respuestasPregunta, opcionesPregunta, respuestasModeloPregunta] =
             await Promise.all([
-              manager.getRepository(FormulaElegida).find({
+              manager.getRepository(RespuestaInciso).find({
+                where: {
+                  estudiante_id: estudianteId,
+                  examen_id: examenId,
+                  pregunta_id: preguntaId,
+                },
+                select: {
+                  pregunta_id: true,
+                  letra: true,
+                  respuesta_texto: true,
+                },
+              }),
+              manager.getRepository(OpcionMarcada).find({
+                where: {
+                  estudiante_id: estudianteId,
+                  examen_id: examenId,
+                  pregunta_id: preguntaId,
+                },
+                select: {
+                  pregunta_id: true,
+                  letra: true,
+                  nro_opcion: true,
+                },
+              }),
+              manager.getRepository(RespuestaModelo).find({
                 where: {
                   estudiante_id: estudianteId,
                   examen_id: examenId,
@@ -958,106 +982,160 @@ export class RendicionService {
                   examen_id: true,
                   pregunta_id: true,
                   letra: true,
-                  formula_id: true,
-                },
-              }),
-              manager.getRepository(PreguntaModelo).find({
-                where: { pregunta_id: preguntaId },
-                relations: { modelo: true },
-                select: {
-                  pregunta_id: true,
                   modelo_id: true,
-                  modelo: {
-                    modelo_id: true,
-                    variables: true,
-                  },
+                  valores: true,
                 },
               }),
             ]);
-          const modeloIds = [
-            ...new Set(
-              respuestasModeloPregunta.map(
-                (respuesta) => respuesta.modelo_id,
+
+          const respuestasPorInciso = new Map(
+            respuestasPregunta.map((respuesta) => [
+              this.claveInciso(
+                respuesta.pregunta_id,
+                respuesta.letra,
               ),
-            ),
-          ];
-          const formulasModeloPregunta = await manager
-            .getRepository(ModeloFormula)
-            .find({
-              where: { modelo_id: In(modeloIds) },
-              select: { modelo_id: true, formula_id: true },
-            });
-          for (const formula of formulasModeloPregunta) {
-            const ids =
-              formulasPorModeloPregunta.get(formula.modelo_id) ??
-              new Set<number>();
-            ids.add(formula.formula_id);
-            formulasPorModeloPregunta.set(formula.modelo_id, ids);
-          }
-          const modelosPorPreguntaPregunta = new Map(
-            preguntasModeloPregunta.map((asociacion) => [
-              `${asociacion.pregunta_id}:${asociacion.modelo_id}`,
-              asociacion.modelo?.variables,
+              respuesta.respuesta_texto,
             ]),
           );
-          const formulasElegidasPorInciso = new Map<string, number[]>();
-          for (const formula of formulasElegidasPregunta) {
+
+          const opcionesPorInciso = new Map<string, Set<number>>();
+
+          for (const opcion of opcionesPregunta) {
             const clave = this.claveInciso(
-              formula.pregunta_id,
-              formula.letra,
+              opcion.pregunta_id,
+              opcion.letra,
             );
-            const ids = formulasElegidasPorInciso.get(clave) ?? [];
-            ids.push(formula.formula_id);
-            formulasElegidasPorInciso.set(clave, ids);
+
+            const seleccionadas =
+              opcionesPorInciso.get(clave) ?? new Set<number>();
+
+            seleccionadas.add(opcion.nro_opcion);
+            opcionesPorInciso.set(clave, seleccionadas);
           }
-          for (const respuestaModelo of respuestasModeloPregunta) {
-            const clave = this.claveInciso(
-              respuestaModelo.pregunta_id,
-              respuestaModelo.letra,
-            );
-            if (
-              this.procedimientoValido(
-                modelosPorPreguntaPregunta.get(
-                  `${respuestaModelo.pregunta_id}:${respuestaModelo.modelo_id}`,
+
+          const formulasPorModeloPregunta = new Map<number, Set<number>>();
+          const procedimientosValidosPorInciso = new Set<string>();
+          if (respuestasModeloPregunta.length > 0) {
+            const [formulasElegidasPregunta, preguntasModeloPregunta] =
+              await Promise.all([
+                manager.getRepository(FormulaElegida).find({
+                  where: {
+                    estudiante_id: estudianteId,
+                    examen_id: examenId,
+                    pregunta_id: preguntaId,
+                  },
+                  select: {
+                    estudiante_id: true,
+                    examen_id: true,
+                    pregunta_id: true,
+                    letra: true,
+                    formula_id: true,
+                  },
+                }),
+                manager.getRepository(PreguntaModelo).find({
+                  where: { pregunta_id: preguntaId },
+                  relations: { modelo: true },
+                  select: {
+                    pregunta_id: true,
+                    modelo_id: true,
+                    modelo: {
+                      modelo_id: true,
+                      variables: true,
+                    },
+                  },
+                }),
+              ]);
+            const modeloIds = [
+              ...new Set(
+                respuestasModeloPregunta.map(
+                  (respuesta) => respuesta.modelo_id,
                 ),
-                respuestaModelo.valores,
-                formulasElegidasPorInciso.get(clave) ?? [],
-                formulasPorModeloPregunta.get(respuestaModelo.modelo_id),
-              )
-            ) {
-              procedimientosValidosPorInciso.add(clave);
+              ),
+            ];
+            const formulasModeloPregunta = await manager
+              .getRepository(ModeloFormula)
+              .find({
+                where: { modelo_id: In(modeloIds) },
+                select: { modelo_id: true, formula_id: true },
+              });
+            for (const formula of formulasModeloPregunta) {
+              const ids =
+                formulasPorModeloPregunta.get(formula.modelo_id) ??
+                new Set<number>();
+              ids.add(formula.formula_id);
+              formulasPorModeloPregunta.set(formula.modelo_id, ids);
+            }
+            const modelosPorPreguntaPregunta = new Map(
+              preguntasModeloPregunta.map((asociacion) => [
+                `${asociacion.pregunta_id}:${asociacion.modelo_id}`,
+                asociacion.modelo?.variables,
+              ]),
+            );
+            const formulasElegidasPorInciso = new Map<string, number[]>();
+            for (const formula of formulasElegidasPregunta) {
+              const clave = this.claveInciso(
+                formula.pregunta_id,
+                formula.letra,
+              );
+              const ids = formulasElegidasPorInciso.get(clave) ?? [];
+              ids.push(formula.formula_id);
+              formulasElegidasPorInciso.set(clave, ids);
+            }
+            for (const respuestaModelo of respuestasModeloPregunta) {
+              const clave = this.claveInciso(
+                respuestaModelo.pregunta_id,
+                respuestaModelo.letra,
+              );
+              if (
+                this.procedimientoValido(
+                  modelosPorPreguntaPregunta.get(
+                    `${respuestaModelo.pregunta_id}:${respuestaModelo.modelo_id}`,
+                  ),
+                  respuestaModelo.valores,
+                  formulasElegidasPorInciso.get(clave) ?? [],
+                  formulasPorModeloPregunta.get(respuestaModelo.modelo_id),
+                )
+              ) {
+                procedimientosValidosPorInciso.add(clave);
+              }
             }
           }
-        }
 
-        const preguntaRespondida = this.preguntaRespondida(
-          {
+          const preguntaRespondida = this.preguntaRespondida(
+            {
+              pregunta_id: preguntaId,
+              incisos: incisosPregunta,
+            },
+            respuestasPorInciso,
+            opcionesPorInciso,
+            procedimientosValidosPorInciso,
+          );
+
+          // Si el tiempo terminó durante el guardado,
+          // la transacción se revierte completamente.
+          await this.verificarTiempoActivo(
+            manager,
+            rendicion,
+            examenId,
+          );
+
+          return {
+            examen_id: examenId,
             pregunta_id: preguntaId,
-            incisos: incisosPregunta,
-          },
-          respuestasPorInciso,
-          opcionesPorInciso,
-          procedimientosValidosPorInciso,
-        );
+            letra,
+            estado_respuesta: preguntaRespondida
+              ? 'respondida'
+              : 'pendiente',
+            guardado_en: guardadoEn,
+          };
+        });
+      this.monitoreo.notificarCambio(
+        examenId,
+        'respuesta_guardada',
+      );
 
-        // Si el tiempo terminó durante el guardado,
-        // la transacción se revierte completamente.
-        await this.verificarTiempoActivo(
-          manager,
-          rendicion,
-          examenId,
-        );
+      return resultado;
 
-        return {
-          examen_id: examenId,
-          pregunta_id: preguntaId,
-          letra,
-          estado_respuesta: preguntaRespondida
-            ? 'respondida'
-            : 'pendiente',
-          guardado_en: guardadoEn,
-        };
-      });
     } catch (error) {
       return this.finalizarTrasErrorDeTiempo(
         error,
@@ -1583,7 +1661,7 @@ export class RendicionService {
     examenId: number,
     estudianteId: number,
   ): Promise<boolean> {
-    return this.dataSource.transaction(async (manager) => {
+    const finalizada = await this.dataSource.transaction(async (manager) => {
       const rendicionRepository =
         manager.getRepository(Rendicion);
 
@@ -1668,6 +1746,14 @@ export class RendicionService {
       // automático y, si corresponde, la nota final de la rendición.
       return true;
     });
+    if (finalizada) {
+      this.monitoreo.notificarCambio(
+        examenId,
+        'rendicion_finalizada',
+      );
+    }
+
+    return finalizada;
   }
 
   /**
@@ -1678,55 +1764,82 @@ export class RendicionService {
    * envío no falla. La corrección automática (HU-29) se ejecuta una sola vez,
    * en la misma transacción que marca la rendición como enviada.
    */
+
   async finalizarRendicion(
     examenId: number,
     estudianteId: number,
   ): Promise<RendicionFinalizadaEstudianteDto> {
-    return this.dataSource.transaction(async (manager) => {
-      const rendicionRepository = manager.getRepository(Rendicion);
 
-      const rendicion = await rendicionRepository.findOne({
-        where: {
-          examen_id: examenId,
-          estudiante_id: estudianteId,
-        },
-        lock: { mode: 'pessimistic_write' },
-      });
+    const resultado = await this.dataSource.transaction(
+      async (manager) => {
+        const rendicionRepository =
+          manager.getRepository(Rendicion);
 
-      if (!rendicion) {
-        throw new NotFoundException(
-          'No se encontró la rendición del estudiante.',
-        );
-      }
+        const rendicion = await rendicionRepository.findOne({
+          where: {
+            examen_id: examenId,
+            estudiante_id: estudianteId,
+          },
+          lock: { mode: 'pessimistic_write' },
+        });
 
-      if (rendicion.estado === 'en_curso') {
-        if (rendicion.bloqueada_seguridad_en !== null) {
-          throw new ConflictException('HU43_RENDICION_BLOQUEADA: El docente debe desbloquear tu rendición antes de finalizarla.');
-        }
-        rendicion.estado = 'enviada';
-        rendicion.fecha_envio = rendicion.fecha_envio ?? new Date();
-
-        const correccion =
-          await this.correccionRendicionService.corregirRendicion(
-            manager,
-            examenId,
-            estudianteId,
+        if (!rendicion) {
+          throw new NotFoundException(
+            'No se encontró la rendición del estudiante.',
           );
-
-        if (correccion.completa) {
-          rendicion.estado = 'corregida';
-          rendicion.nota_final = correccion.notaFinal;
         }
 
-        await rendicionRepository.save(rendicion);
-      }
+        let finalizadaAhora = false;
 
-      return {
-        examen_id: examenId,
-        estado: rendicion.estado as 'enviada' | 'corregida',
-        fecha_envio: rendicion.fecha_envio ?? null,
-      };
-    });
+        if (rendicion.estado === 'en_curso') {
+
+          if (rendicion.bloqueada_seguridad_en !== null) {
+            throw new ConflictException(
+              'HU43_RENDICION_BLOQUEADA: El docente debe desbloquear tu rendición antes de finalizarla.',
+            );
+          }
+
+          rendicion.estado = 'enviada';
+          rendicion.fecha_envio =
+            rendicion.fecha_envio ?? new Date();
+
+          const correccion =
+            await this.correccionRendicionService.corregirRendicion(
+              manager,
+              examenId,
+              estudianteId,
+            );
+
+          if (correccion.completa) {
+            rendicion.estado = 'corregida';
+            rendicion.nota_final = correccion.notaFinal;
+          }
+
+          await rendicionRepository.save(rendicion);
+
+          finalizadaAhora = true;
+        }
+
+        return {
+          finalizadaAhora,
+          respuesta: {
+            examen_id: examenId,
+            estado: rendicion.estado as 'enviada' | 'corregida',
+            fecha_envio: rendicion.fecha_envio ?? null,
+          },
+        };
+      },
+    );
+
+    // Emitir únicamente si realmente se finalizó ahora.
+    if (resultado.finalizadaAhora) {
+      this.monitoreo.notificarCambio(
+        examenId,
+        'rendicion_finalizada',
+      );
+    }
+
+    return resultado.respuesta;
   }
 
   async obtenerEstadoRendicion(
@@ -1790,10 +1903,10 @@ export class RendicionService {
 
     const fechaLimite = rendicion.fecha_inicio
       ? this.calcularFechaLimite(
-          rendicion.fecha_inicio,
-          examen.duracion_min,
-          examen.disponible_hasta,
-        )
+        rendicion.fecha_inicio,
+        examen.duracion_min,
+        examen.disponible_hasta,
+      )
       : null;
 
     const ahora = new Date();
