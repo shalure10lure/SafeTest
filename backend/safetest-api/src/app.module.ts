@@ -62,6 +62,7 @@ import { CorreccionIaModule } from './correccionia/correccionia.module';
 import { EstadisticasModule } from './estadisticas/estadisticas.module';
 import { PanelDocenteModule } from './panel-docente/panel-docente.module';
 import { ConfiguracionAcademicaModule } from './configuracion-academica/configuracion-academica.module';
+import { RetroalimentacionModule } from './retroalimentacion/retroalimentacion.module';
 import { IaModule } from './ia/ia.module';
 import { IaGeneracionModule } from './iageneracion/iageneracion.module';
 import { MaterialAcademicoModule } from './materialacademico/materialacademico.module';
@@ -153,6 +154,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     EstadisticasModule,
     PanelDocenteModule,
     ConfiguracionAcademicaModule,
+    RetroalimentacionModule,
   ],
 
   controllers: [AppController],
