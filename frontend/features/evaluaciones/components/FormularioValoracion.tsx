@@ -3,6 +3,8 @@
 import type { ReactNode } from 'react';
 // Tipo del inciso que viene del backend
 import type { IncisoCalificacion } from '../calificaciones.types';
+import TextoConFormulas from '@/features/preguntas/components/TextoConFormulas';
+import RecursosEnunciado from './RecursosEnunciado';
 
 // Borrador que el docente va escribiendo; vive en el componente padre
 // (RevisionEstudiante) para poder guardar todos los incisos de una sola vez
@@ -67,6 +69,8 @@ export default function FormularioValoracion({
           <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Pregunta</p>
           <p className="whitespace-pre-wrap text-sm font-semibold">{enunciadoPregunta}</p>
           {inciso.enunciado_inciso && <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">{inciso.enunciado_inciso}</p>}
+          {/* Fórmula / tabla / imagen del ejercicio: lo que el estudiante vio */}
+          <RecursosEnunciado preguntaId={preguntaId} />
         </div>
 
         {/* Respuesta del estudiante (texto, opciones y/o procedimiento) */}
@@ -89,7 +93,7 @@ export default function FormularioValoracion({
             <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-slate-600 hover:text-blue-700 dark:text-slate-300">Ver solución esperada / rúbrica</summary>
             <div className="space-y-2 border-t border-slate-100 px-3 py-3 text-sm dark:border-slate-800">
               {inciso.solucion_numerica !== null && <p>Valor correcto: <strong>{inciso.solucion_numerica}</strong></p>}
-              {inciso.solucion_referencia && <p className="whitespace-pre-wrap">{inciso.solucion_referencia}</p>}
+              {inciso.solucion_referencia && <p className="leading-relaxed"><TextoConFormulas texto={inciso.solucion_referencia} /></p>}
               {inciso.opciones.filter((o) => o.correcta).map((o) => <p key={o.nro_opcion} className="text-emerald-700 dark:text-emerald-300">✓ {o.nro_opcion}. {o.texto_opcion}</p>)}
             </div>
           </details>
@@ -138,6 +142,9 @@ export default function FormularioValoracion({
     </article>
   );
 }
+
+
+
 
 
 

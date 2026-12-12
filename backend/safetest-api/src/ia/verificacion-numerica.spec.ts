@@ -47,6 +47,31 @@ describe('calcularComprobacion', () => {
     ).toBeCloseTo(9, 6);
   });
 
+  it('calcula límites al infinito y de sucesiones (n → ∞), como los de la captura', () => {
+    const casos: [string, number][] = [
+      // sucesión de la captura: n / (sqrt(n^2 + n) + n)  →  1/2
+      ['n / (sqrt(n^2 + n) + n)', 0.5],
+      // (n + n^3) / (2n^3 + n)  →  1/2
+      ['(n + n^3) / (2*n^3 + n)', 0.5],
+      // (1/n + 1/n^3) / (2 + 1/n^2)  →  0
+      ['(1/n + 1/n^3) / (2 + 1/n^2)', 0],
+      ['(1 + 1/n)^n', Math.E],
+    ];
+
+    for (const [expresion, esperado] of casos) {
+      const resultado = calcularComprobacion({ tipo: 'limite_infinito', expresion, variable: 'n' });
+      expect(valorDe(resultado)).toBeCloseTo(esperado, 5);
+    }
+  });
+
+  it('el límite al infinito soporta -∞ y rechaza lo que diverge u oscila', () => {
+    expect(
+      valorDe(calcularComprobacion({ tipo: 'limite_infinito', expresion: '1/x', variable: 'x', direccion: 'menos_infinito' })),
+    ).toBeCloseTo(0, 6);
+    expect(calcularComprobacion({ tipo: 'limite_infinito', expresion: 'n^2', variable: 'n' }).estado).toBe('no_verificable');
+    expect(calcularComprobacion({ tipo: 'limite_infinito', expresion: 'sin(n)', variable: 'n' }).estado).toBe('no_verificable');
+  });
+
   it('no inventa un resultado cuando el límite no existe (laterales distintos)', () => {
     const resultado = calcularComprobacion({ tipo: 'limite', expresion: 'abs(x)/x', variable: 'x', punto: 0 });
 

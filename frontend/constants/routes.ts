@@ -42,6 +42,7 @@ export const ROUTES = {
         preguntaEditar: (id: number | string) =>
             `/docente/preguntas/${id}/editar`,
         preguntaIA: '/docente/preguntas/generar-ia',
+        preguntaIAHistorial: '/docente/preguntas/generar-ia/historial',
         preguntaIAGeneracion: (id: number | string) =>
             `/docente/preguntas/generar-ia/${id}`,
         temas: '/docente/temas',
@@ -345,6 +346,27 @@ export const NAV_DOCENTE: NavSection[] = [
                         },
                     },
                 ],
+            },
+            {
+                label: 'Historial de IA',
+                href: ROUTES.docente.preguntaIAHistorial,
+                icono: History,
+                disponible: true,
+                topbar: {
+                    seccion: 'Banco de preguntas',
+                    migaFinal: 'Historial de IA',
+                    titulo: 'Historial de generaciones con IA',
+                    subtitulo: 'Todo lo que generaste y qué pasó con cada pregunta',
+                    acciones: [
+                        {
+                            label: 'Generar con IA',
+                            href: ROUTES.docente.preguntaIA,
+                            variante: 'primaria',
+                            icono: Sparkles,
+                            disponible: true,
+                        },
+                    ],
+                },
             },
             {
                 label: 'Generar con IA',

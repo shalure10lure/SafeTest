@@ -14,7 +14,12 @@ import { all, create } from 'mathjs';
 // "no_verificable": nunca inventa un resultado.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type TipoComprobacion = 'valor' | 'limite' | 'derivada' | 'integral';
+export type TipoComprobacion =
+  | 'valor'
+  | 'limite'
+  | 'limite_infinito'
+  | 'derivada'
+  | 'integral';
 
 /** Lo que el verificador transcribe del enunciado (sintaxis de mathjs). */
 export interface ComprobacionNumerica {
@@ -22,6 +27,8 @@ export interface ComprobacionNumerica {
   expresion: string;
   variable?: string;
   punto?: number;
+  /** Solo en `limite_infinito`: hacia dónde crece la variable (por defecto, +∞). */
+  direccion?: 'mas_infinito' | 'menos_infinito';
   desde?: number;
   hasta?: number;
 }
@@ -146,6 +153,30 @@ function calcularLimite(
   return (derecha[2] + izquierda[2]) / 2;
 }
 
+/**
+ * Límite cuando la variable tiende a ±∞ (también sirve para sucesiones con
+ * n → ∞). Se evalúa en valores enormes y se exige que los resultados converjan.
+ */
+function calcularLimiteInfinito(
+  funcion: Compilada,
+  variable: string,
+  direccion: 'mas_infinito' | 'menos_infinito',
+): number {
+  const signo = direccion === 'menos_infinito' ? '-' : '';
+  const puntos = ['1e10', '1e14', '1e18'].map((p) => grande(`${signo}${p}`));
+  const valores = puntos.map((x) => evaluarEn(funcion, variable, x));
+
+  const cerca = (a: number, b: number) =>
+    Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+
+  // Debe estabilizarse: si sigue creciendo o oscila, el límite no es finito.
+  if (!cerca(valores[1], valores[2])) {
+    throw new Error('El límite no converge a un valor finito.');
+  }
+
+  return valores[2];
+}
+
 function calcularDerivada(
   funcion: Compilada,
   variable: string,
@@ -201,6 +232,15 @@ export function calcularComprobacion(
             numeroFinito(comprobacion.punto, 'el punto'),
           ),
         };
+      case 'limite_infinito':
+        return {
+          estado: 'calculado',
+          valor: calcularLimiteInfinito(
+            funcion,
+            leerVariable(comprobacion.variable),
+            comprobacion.direccion === 'menos_infinito' ? 'menos_infinito' : 'mas_infinito',
+          ),
+        };
       case 'derivada':
         return {
           estado: 'calculado',
@@ -251,7 +291,13 @@ export function leerComprobacion(cruda: unknown): ComprobacionNumerica | null {
   }
 
   const dato = cruda as Record<string, unknown>;
-  const tipos: TipoComprobacion[] = ['valor', 'limite', 'derivada', 'integral'];
+  const tipos: TipoComprobacion[] = [
+    'valor',
+    'limite',
+    'limite_infinito',
+    'derivada',
+    'integral',
+  ];
 
   if (
     typeof dato.expresion !== 'string' ||
@@ -268,6 +314,8 @@ export function leerComprobacion(cruda: unknown): ComprobacionNumerica | null {
     expresion: dato.expresion,
     variable: typeof dato.variable === 'string' ? dato.variable : undefined,
     punto: numero(dato.punto),
+    direccion:
+      dato.direccion === 'menos_infinito' ? 'menos_infinito' : dato.direccion === 'mas_infinito' ? 'mas_infinito' : undefined,
     desde: numero(dato.desde),
     hasta: numero(dato.hasta),
   };

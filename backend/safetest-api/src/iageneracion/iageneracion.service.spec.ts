@@ -1165,8 +1165,9 @@ describe('IaGeneracionService', () => {
         conteo[metodo].mockReturnValue(conteo);
       }
       conteo.getRawMany.mockResolvedValue([
-        { generacion_id: 3, estado: 'pendiente', total: '2' },
-        { generacion_id: 3, estado: 'aceptada', total: '1' },
+        { generacion_id: 3, estado: 'pendiente', total: '2', insertadas: '0' },
+        { generacion_id: 3, estado: 'aceptada', total: '1', insertadas: '1' },
+        { generacion_id: 3, estado: 'descartada', total: '1', insertadas: '0' },
       ]);
       propuesta.createQueryBuilder.mockReturnValue(conteo as never);
 
@@ -1213,6 +1214,8 @@ describe('IaGeneracionService', () => {
           cantidad_generada: 2,
           propuestas_pendientes: 2,
           propuestas_aceptadas: 1,
+          propuestas_descartadas: 1,
+          propuestas_insertadas: 1,
         }),
       );
     });

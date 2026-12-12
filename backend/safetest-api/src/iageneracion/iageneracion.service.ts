@@ -167,27 +167,43 @@ export class IaGeneracionService implements AlmacenGeneraciones {
     });
 
     // Cuántas propuestas siguen pendientes de revisar en cada generación.
-    const conteos = new Map<number, { pendientes: number; aceptadas: number }>();
+    const conteos = new Map<
+      number,
+      { pendientes: number; aceptadas: number; descartadas: number; insertadas: number }
+    >();
     if (generaciones.length > 0) {
       const filas = await this.propuestaRepository
         .createQueryBuilder('p')
         .select('p.generacion_id', 'generacion_id')
         .addSelect('p.estado', 'estado')
         .addSelect('COUNT(*)', 'total')
+        .addSelect(
+          'SUM(CASE WHEN p.pregunta_id IS NOT NULL THEN 1 ELSE 0 END)',
+          'insertadas',
+        )
         .where('p.generacion_id IN (:...ids)', {
           ids: generaciones.map((g) => g.generacion_id),
         })
         .groupBy('p.generacion_id')
         .addGroupBy('p.estado')
-        .getRawMany<{ generacion_id: number; estado: string; total: string }>();
+        .getRawMany<{
+          generacion_id: number;
+          estado: string;
+          total: string;
+          insertadas?: string | null;
+        }>();
 
       for (const fila of filas) {
         const actual = conteos.get(Number(fila.generacion_id)) ?? {
           pendientes: 0,
           aceptadas: 0,
+          descartadas: 0,
+          insertadas: 0,
         };
         if (fila.estado === 'pendiente') actual.pendientes += Number(fila.total);
         if (fila.estado === 'aceptada') actual.aceptadas += Number(fila.total);
+        if (fila.estado === 'descartada') actual.descartadas += Number(fila.total);
+        actual.insertadas += Number(fila.insertadas ?? 0);
         conteos.set(Number(fila.generacion_id), actual);
       }
     }
@@ -197,6 +213,10 @@ export class IaGeneracionService implements AlmacenGeneraciones {
         conteos.get(generacion.generacion_id)?.pendientes ?? 0,
       propuestas_aceptadas:
         conteos.get(generacion.generacion_id)?.aceptadas ?? 0,
+      propuestas_descartadas:
+        conteos.get(generacion.generacion_id)?.descartadas ?? 0,
+      propuestas_insertadas:
+        conteos.get(generacion.generacion_id)?.insertadas ?? 0,
       generacion_id: generacion.generacion_id,
       estado: generacion.estado,
       tipo_respuesta: generacion.tipo_respuesta,
@@ -1085,6 +1105,9 @@ function describirMateriales(materiales: MaterialAcademico[]): string {
     .map((material) => `"${material.titulo}" (${material.material_id})`)
     .join(', ');
 }
+
+
+
 
 
 

@@ -1,6 +1,7 @@
 'use client';
 
 import FormulaRenderizada from '@/features/preguntas/components/FormulaRenderizada';
+import TextoConFormulas from '@/features/preguntas/components/TextoConFormulas';
 import TablaRecurso from '@/features/preguntas/components/TablaRecurso';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -155,7 +156,9 @@ function RespuestaCorrecta({
 
     return (
         <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">
-            {contenido.solucion_referencia || 'Sin solución de referencia.'}
+            <TextoConFormulas
+                texto={contenido.solucion_referencia || 'Sin solución de referencia.'}
+            />
         </p>
     );
 }
@@ -270,9 +273,9 @@ function PropuestaCard({
                         </h4>
                         <RespuestaCorrecta propuesta={propuesta} />
                         {contenido.explicacion && (
-                            <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">
+                            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                                 <strong>Explicación:</strong>{' '}
-                                {contenido.explicacion}
+                                <TextoConFormulas texto={contenido.explicacion} />
                             </p>
                         )}
                     </section>

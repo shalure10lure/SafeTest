@@ -164,6 +164,10 @@ export interface ResumenGeneracionIa {
     fecha: string;
     propuestas_pendientes: number;
     propuestas_aceptadas: number;
+    /** Propuestas que el docente descartó. */
+    propuestas_descartadas?: number;
+    /** Propuestas ya guardadas en el banco de preguntas. */
+    propuestas_insertadas?: number;
 }
 
 
