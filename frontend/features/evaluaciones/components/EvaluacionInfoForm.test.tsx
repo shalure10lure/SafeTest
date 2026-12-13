@@ -171,6 +171,10 @@ function renderizarFormulario() {
     );
 }
 
+function renderizarCreacion() {
+    render(<EvaluacionInfoForm />);
+}
+
 function elegir(etiqueta: string | RegExp, valor: string) {
     fireEvent.change(screen.getByLabelText(etiqueta), {
         target: { value: valor },
@@ -205,8 +209,7 @@ afterEach(() => {
     cleanup();
 });
 
-describe('EvaluacionInfoForm — advertencia de reinicio de asignaciones', () => {
-    it('advierte al cambiar la materia', () => {
+describe('EvaluacionInfoForm — advertencia de reinicio de asignaciones', () => {    it('advierte al cambiar la materia', () => {
         renderizarFormulario();
 
         elegir('Materia', '3');
@@ -446,6 +449,73 @@ describe('EvaluacionInfoForm — advertencia de reinicio de asignaciones', () =>
         expect(mocks.push).toHaveBeenCalledWith(
             '/docente/evaluaciones/5/preguntas',
         );
+    });
+});
+
+describe('EvaluacionInfoForm — creación de evaluación', () => {
+    it('crea la evaluación y avanza al paso 2', async () => {
+        mocks.create.mockResolvedValueOnce({
+            examen_id: 42,
+            titulo: 'Nueva evaluación',
+            estado: 'borrador',
+        });
+
+        renderizarCreacion();
+
+        elegir('Nombre de la evaluación', 'Nueva evaluación');
+        elegir('Materia', '1');
+        elegir('Paralelo o contexto', '10');
+        enviarFormulario();
+
+        await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+        expect(mocks.create).toHaveBeenCalledWith({
+            titulo: 'Nueva evaluación',
+            materia_id: 1,
+            semestre_id: 2,
+            paralelo_id: 10,
+            instrucciones: undefined,
+        });
+        expect(mocks.push).toHaveBeenCalledWith(
+            '/docente/evaluaciones/42/preguntas',
+        );
+    });
+
+    it('no crea nada si faltan datos obligatorios', () => {
+        renderizarCreacion();
+
+        elegir('Nombre de la evaluación', 'Nueva evaluación');
+        enviarFormulario();
+
+        expect(mocks.create).not.toHaveBeenCalled();
+        expect(mocks.push).not.toHaveBeenCalled();
+        expect(
+            screen.getByText('Selecciona una materia.'),
+        ).toBeTruthy();
+    });
+
+    it('muestra el error del backend y permite volver a intentar', async () => {
+        mocks.create.mockRejectedValueOnce(new Error('fallo de red'));
+
+        renderizarCreacion();
+
+        elegir('Nombre de la evaluación', 'Nueva evaluación');
+        elegir('Materia', '1');
+        elegir('Paralelo o contexto', '10');
+        enviarFormulario();
+
+        await waitFor(() =>
+            expect(screen.getByRole('alert').textContent).toContain(
+                'No se pudo guardar la evaluación. Inténtalo de nuevo.',
+            ),
+        );
+        expect(mocks.push).not.toHaveBeenCalled();
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: /Siguiente/,
+                }) as HTMLInputElement
+            ).disabled,
+        ).toBe(false);
     });
 });
 

@@ -138,6 +138,7 @@ export class ExamenGestionService {
           criterios.map((fila) => ({
             examen_id: copia.examen_id,
             tema_id: fila.tema_id,
+            dificultad: fila.dificultad,
             cantidad: fila.cantidad,
           })),
         );

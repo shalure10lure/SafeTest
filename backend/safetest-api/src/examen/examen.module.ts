@@ -23,6 +23,7 @@ import { ModeloFormula } from '../modeloformula/entity/modeloformula.entity';
 import { PreguntaModelo } from '../preguntamodelo/entity/preguntamodelo.entity';
 import { RespuestaModelo } from '../respuestamodelo/entity/respuestamodelo.entity';
 
+import { MonitoreoModule } from '../monitoreo/monitoreo.module';
 import { ExamenController } from './examen.controller';
 import { ExamenEstudianteController } from './examen-estudiante.controller';
 import { ExamenEstudianteRecursosController } from './examen-estudiante-recursos.controller';
@@ -97,6 +98,10 @@ import {
         }),
         ReglaCorreccionModule,
         ConexionCorreoModule,
+        PreguntaModule,
+        ReglaCorreccionModule,
+        ConexionCorreoModule,
+        MonitoreoModule,
     ],
     controllers: [
         ExamenController,

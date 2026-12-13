@@ -603,6 +603,38 @@ describe('PreguntaService — protección de preguntas congeladas', () => {
     expect(montaje.manager.save).toHaveBeenCalled();
   });
 
+  it('guarda un puntaje técnico de 1 cuando el banco no envía puntaje_max', async () => {
+    montaje.manager.findOne.mockResolvedValue({
+      materia_id: 1,
+      docente_id: 1,
+      activo: true,
+    });
+    montaje.manager.findOneBy.mockResolvedValue({
+      tema_id: 1,
+      materia_id: 1,
+    });
+
+    const resultado = await montaje.servicio.create(
+      {
+        enunciado: 'Pregunta sin puntaje',
+        materia_id: 1,
+        tema_id: 1,
+        tipo_respuesta: 'opcion_unica',
+        opciones: [
+          { texto_opcion: 'A', es_correcta: true },
+          { texto_opcion: 'B', es_correcta: false },
+        ],
+      },
+      1,
+    );
+
+    expect(resultado.pregunta_id).toBe(99);
+    expect(montaje.manager.create).toHaveBeenCalledWith(
+      Inciso,
+      expect.objectContaining({ puntaje_max: '1' }),
+    );
+  });
+
   it('no consulta el estado de la evaluación ni las rendiciones', async () => {
     montaje.snapshotPregunta.countBy.mockResolvedValue(1);
 

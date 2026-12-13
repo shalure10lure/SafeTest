@@ -58,6 +58,8 @@ import { EstudianteGuard } from './guards/estudiante.guard';
     JwtAuthGuard,
     DocenteGuard,
     EstudianteGuard,
+    JwtModule,
+    JwtStrategy,
   ],
 })
 export class AuthModule {}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, LockKeyhole, MessageSquareText } from 'lucide-react';
+import { ROUTES } from '@/constants/routes';
 import type { DetalleResultadoEstudiante } from '@/features/resultados-estudiante/resultados.types';
 import { mensajeErrorResultado, resultadosEstudianteService } from '@/features/resultados-estudiante/resultados.service';
 
@@ -12,23 +13,24 @@ const formato = (valor: string | number) => Number(valor).toLocaleString('es-BO'
 export default function DetalleResultadoPage() {
   const { id } = useParams<{ id: string }>();
   const examenId = Number(id);
+  const idValido = Number.isSafeInteger(examenId) && examenId > 0;
   const [detalle, setDetalle] = useState<DetalleResultadoEstudiante | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!Number.isSafeInteger(examenId) || examenId <= 0) {
-      setError('El identificador de la evaluación es inválido.');
-      setCargando(false);
-      return;
-    }
     let activo = true;
-    resultadosEstudianteService.detalle(examenId)
-      .then((r) => { if (activo) setDetalle(r); })
-      .catch((e: unknown) => { if (activo) setError(mensajeErrorResultado(e)); })
-      .finally(() => { if (activo) setCargando(false); });
+    if (idValido) {
+      resultadosEstudianteService.detalle(examenId)
+        .then((r) => { if (activo) setDetalle(r); })
+        .catch((e: unknown) => { if (activo) setError(mensajeErrorResultado(e)); })
+        .finally(() => { if (activo) setCargando(false); });
+    }
     return () => { activo = false; };
-  }, [examenId]);
+  }, [examenId, idValido]);
+
+  const errorMostrado = idValido ? error : 'El identificador de la evaluación es inválido.';
+  const cargandoMostrado = idValido ? cargando : false;
 
   const porcentaje = useMemo(() => {
     const valor = Number(detalle?.nota_final ?? NaN);
@@ -52,9 +54,14 @@ export default function DetalleResultadoPage() {
           {detalle?.titulo && <p className="mt-1 text-sm text-muted-foreground">{detalle.titulo}{detalle.materia ? ` — ${detalle.materia}` : ''}</p>}
         </div>
         <Link href="/estudiante/resultados" className="rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold hover:bg-muted">← Volver a resultados</Link>
+        {detalle && (
+          <Link href={ROUTES.estudiante.retroalimentacionDetalle(examenId)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400">
+            Ver retroalimentación personalizada
+          </Link>
+        )}
       </div>
-      {error && <div role="alert" className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300">{error}</div>}
-      {cargando ? <p role="status" className="text-sm text-muted-foreground">Cargando resultado oficial…</p> : detalle && (
+      {errorMostrado && <div role="alert" className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300">{errorMostrado}</div>}
+      {cargandoMostrado ? <p role="status" className="text-sm text-muted-foreground">Cargando resultado oficial…</p> : detalle && (
         <>
           {/* Encabezado: círculo con el porcentaje + datos (sin superposición). */}
           <section className="grid gap-5 rounded-xl border border-border bg-card p-5 @min-[640px]:grid-cols-[7rem_minmax(0,1fr)] @min-[640px]:items-center sm:p-6">

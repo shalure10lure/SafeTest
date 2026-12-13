@@ -528,11 +528,16 @@ function prepararServicio({
       completa: false,
     }),
   };
+  const monitoreo = {
+    notificarCambio: jest.fn(),
+  };
+
 
   const service = new RendicionService(
     dataSource as unknown as DataSource,
     examenAccesoService as never,
     correccionRendicionService as never,
+    monitoreo as never,
   );
 
   return {

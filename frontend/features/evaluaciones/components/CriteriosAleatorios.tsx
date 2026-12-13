@@ -1,38 +1,58 @@
 import { Minus, Plus, X } from 'lucide-react';
 
+import { ETIQUETAS_DIFICULTAD } from '@/features/iageneracion/etiquetas';
+import type { DificultadPregunta } from '@/features/preguntas/types';
+
 import type { TemaBanco } from '../types';
 
 export interface FilaCriterio {
     /** Identificador local de la fila (solo para React). */
     clave: number;
     tema_id: number | null;
+    dificultad: DificultadPregunta | null;
     cantidad: number;
 }
+
+/** Preguntas disponibles por tema y nivel de dificultad. */
+export type DisponiblesPorDificultad = Record<
+    number,
+    Partial<Record<DificultadPregunta, number>>
+>;
+
+const DIFICULTADES: DificultadPregunta[] = ['facil', 'media', 'dificil'];
 
 interface CriteriosAleatoriosProps {
     filas: FilaCriterio[];
     temas: TemaBanco[];
+    disponiblesPorDificultad: DisponiblesPorDificultad;
     materiaNombre: string;
     /** Preguntas de la materia en el banco. */
     totalMateria: number;
     cargando: boolean;
     error: string;
     onCambiarTema: (clave: number, temaId: number | null) => void;
+    onCambiarDificultad: (
+        clave: number,
+        dificultad: DificultadPregunta | null,
+    ) => void;
     onCambiarCantidad: (clave: number, cantidad: number) => void;
     onAgregar: () => void;
     onQuitar: (clave: number) => void;
 }
 
-const COLUMNAS = 'grid grid-cols-[1.5rem_minmax(0,1fr)_7rem_1.5rem] items-center gap-3';
+const COLUMNAS =
+    'grid grid-cols-[1.5rem_minmax(0,1fr)_7.5rem_7rem_1.5rem] items-center gap-2 sm:gap-3';
 
 export default function CriteriosAleatorios({
     filas,
     temas,
+    disponiblesPorDificultad,
     materiaNombre,
     totalMateria,
     cargando,
     error,
     onCambiarTema,
+    onCambiarDificultad,
     onCambiarCantidad,
     onAgregar,
     onQuitar,
@@ -79,6 +99,9 @@ export default function CriteriosAleatorios({
                                 Tema
                             </span>
                             <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                                Dificultad
+                            </span>
+                            <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
                                 Cantidad
                             </span>
                             <span />
@@ -86,7 +109,13 @@ export default function CriteriosAleatorios({
 
                         {filas.map((fila, indice) => {
                             const tema = temas.find((item) => item.tema_id === fila.tema_id);
-                            const maximo = tema ? tema.disponibles : 99;
+                            const conteos =
+                                fila.tema_id === null
+                                    ? {}
+                                    : (disponiblesPorDificultad[fila.tema_id] ?? {});
+                            const maximo = fila.dificultad
+                                ? (conteos[fila.dificultad] ?? 0)
+                                : 0;
 
                             return (
                                 <div key={fila.clave} className={COLUMNAS}>
@@ -126,6 +155,37 @@ export default function CriteriosAleatorios({
                                         })}
                                     </select>
 
+                                    <select
+                                        value={fila.dificultad ?? ''}
+                                        onChange={(e) =>
+                                            onCambiarDificultad(
+                                                fila.clave,
+                                                (e.target.value || null) as
+                                                    | DificultadPregunta
+                                                    | null,
+                                            )
+                                        }
+                                        disabled={fila.tema_id === null}
+                                        aria-label={`Dificultad del criterio ${indice + 1}`}
+                                        className="h-10 min-w-0 rounded-lg border border-slate-200 dark:border-slate-800 bg-card px-2 text-sm text-slate-900 dark:text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        <option value="">Nivel</option>
+                                        {DIFICULTADES.map((dificultad) => {
+                                            const disponibles = conteos[dificultad] ?? 0;
+
+                                            return (
+                                                <option
+                                                    key={dificultad}
+                                                    value={dificultad}
+                                                    disabled={disponibles === 0}
+                                                >
+                                                    {ETIQUETAS_DIFICULTAD[dificultad]} (
+                                                    {disponibles})
+                                                </option>
+                                            );
+                                        })}
+                                    </select>
+
                                     <div
                                         role="group"
                                         aria-label={`Cantidad del criterio ${indice + 1}`}
@@ -136,7 +196,7 @@ export default function CriteriosAleatorios({
                                             onClick={() =>
                                                 onCambiarCantidad(fila.clave, fila.cantidad - 1)
                                             }
-                                            disabled={fila.cantidad <= 1}
+                                            disabled={fila.cantidad <= 1 || maximo === 0}
                                             aria-label="Disminuir cantidad"
                                             className="flex h-full w-8 items-center justify-center rounded-l-lg text-slate-500 dark:text-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
                                         >
@@ -155,7 +215,7 @@ export default function CriteriosAleatorios({
                                             onClick={() =>
                                                 onCambiarCantidad(fila.clave, fila.cantidad + 1)
                                             }
-                                            disabled={fila.cantidad >= maximo}
+                                            disabled={maximo === 0 || fila.cantidad >= maximo}
                                             aria-label="Aumentar cantidad"
                                             className="flex h-full w-8 items-center justify-center rounded-r-lg text-slate-500 dark:text-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
                                         >
@@ -188,8 +248,8 @@ export default function CriteriosAleatorios({
 
                     <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-4 py-3">
                         <p className="text-xs text-blue-800 dark:text-blue-100">
-                            SafeTest seleccionará preguntas disponibles según estos
-                            criterios.
+                            SafeTest seleccionará preguntas del mismo nivel de
+                            dificultad según estos criterios.
                         </p>
                         <p
                             className="shrink-0 text-sm font-semibold text-blue-700 dark:text-blue-300 tabular-nums"
@@ -203,4 +263,3 @@ export default function CriteriosAleatorios({
         </section>
     );
 }
-

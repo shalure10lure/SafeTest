@@ -79,6 +79,8 @@ export const ROUTES = {
         resultados: '/estudiante/resultados',
         resultadoDetalle: (id: number | string) =>
             `/estudiante/resultados/${id}`,
+        retroalimentacionDetalle: (id: number | string) =>
+            `/estudiante/resultados/${id}/retroalimentacion`,
         historial: '/estudiante/historial',
         perfil: '/estudiante/perfil',
     },
@@ -660,6 +662,17 @@ export const NAV_ESTUDIANTE: NavSection[] = [
                     subtitulo: 'Solo se muestran resultados publicados por tus docentes',
                 },
                 rutasExtra: [
+                    {
+                        patron: /^\/estudiante\/resultados\/\d+\/retroalimentacion\/?$/,
+                        topbar: {
+                            seccion: 'Resultados',
+                            seccionHref: ROUTES.estudiante.resultados,
+                            titulo: 'Retroalimentación personalizada',
+                            subtitulo:
+                                'Análisis de tus respuestas por tema y recomendaciones de estudio',
+                            migaFinal: 'Retroalimentación',
+                        },
+                    },
                     {
                         patron: /^\/estudiante\/resultados\/\d+$/,
                         topbar: {

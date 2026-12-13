@@ -45,12 +45,34 @@ export function useBancoPreguntas(
 
                     for (const pregunta of datos.preguntas) {
                         // El banco solo devuelve preguntas activas. Se conserva
-                        // el puntaje propio ya guardado en la evaluación.
+                        // el puntaje propio y los pesos por inciso ya guardados
+                        // en la evaluación.
+                        const previa = previas[pregunta.pregunta_id];
+                        const incisos = (
+                            pregunta.incisos ??
+                            previa?.incisos ??
+                            []
+                        ).map((inciso) => {
+                            const anterior = previa?.incisos?.find(
+                                (item) => item.letra === inciso.letra,
+                            );
+
+                            return {
+                                letra: inciso.letra,
+                                puntaje_max: inciso.puntaje_max,
+                                puntaje:
+                                    anterior?.puntaje ??
+                                    inciso.puntaje_max,
+                            };
+                        });
+
                         siguientes[pregunta.pregunta_id] = {
                             ...pregunta,
+                            incisos,
                             activo: true,
-                            puntaje:
-                                previas[pregunta.pregunta_id]?.puntaje ?? null,
+                            puntaje: previa?.puntaje ?? null,
+                            puntajes_incisos:
+                                previa?.puntajes_incisos ?? null,
                         };
                     }
 

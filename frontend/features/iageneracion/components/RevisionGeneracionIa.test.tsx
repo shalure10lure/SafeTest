@@ -167,7 +167,7 @@ describe('RevisionGeneracionIa', () => {
         },
     );
 
-    it('identifica el puntaje de la propuesta como puntaje mÃƒÆ’Ã‚Â¡ximo del inciso', async () => {
+    it('muestra el puntaje técnico de la propuesta pero no permite editarlo', async () => {
         vi.mocked(iageneracionService.obtener).mockResolvedValue(
             detalle([propuesta('opcion_unica')]),
         );
@@ -181,13 +181,8 @@ describe('RevisionGeneracionIa', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
 
         expect(
-            await screen.findByLabelText('Puntaje máximo del inciso'),
-        ).toBeTruthy();
-        expect(
-            screen.getByText(
-                'Se asignará al inciso que se crea para esta pregunta.',
-            ),
-        ).toBeTruthy();
+            screen.queryByLabelText('Puntaje máximo del inciso'),
+        ).toBeNull();
     });
 
     it('muestra correctamente acentos, eÃƒÆ’Ã‚Â±es y signos de interrogaciÃƒÆ’Ã‚Â³n ya normalizados', async () => {

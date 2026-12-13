@@ -34,28 +34,19 @@ afterEach(() => {
     cleanup();
 });
 
-describe('PreguntaForm — semántica del puntaje', () => {
-    it('etiqueta el campo como puntaje máximo del inciso', async () => {
+describe('PreguntaForm — el banco no pide puntajes', () => {
+    it('no muestra el campo de puntaje del inciso', async () => {
         render(<PreguntaForm />);
 
+        await screen.findByLabelText('Tipo de pregunta');
+
         expect(
-            await screen.findByLabelText('Puntaje máximo del inciso'),
-        ).toBeDefined();
+            screen.queryByLabelText('Puntaje máximo del inciso'),
+        ).toBeNull();
         expect(
-            screen.getByText(
+            screen.queryByText(
                 /Se guarda en el inciso que crea este formulario/i,
             ),
-        ).toBeDefined();
-        expect(screen.queryByLabelText('Puntaje máximo')).toBeNull();
-    });
-
-    it('explica que el puntaje de la pregunta suma sus incisos', async () => {
-        render(<PreguntaForm />);
-
-        expect(
-            await screen.findByText(
-                /El puntaje de la pregunta es la suma de los puntajes máximos de sus incisos/i,
-            ),
-        ).toBeDefined();
+        ).toBeNull();
     });
 });

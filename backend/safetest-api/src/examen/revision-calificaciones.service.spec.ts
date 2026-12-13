@@ -303,6 +303,41 @@ describe('RevisionCalificacionesService', () => {
     });
   });
 
+  it('pondera los incisos configurados en el examen al recalcular la nota manual', async () => {
+    const contexto = montarServicio();
+    // El examen reparte 20 puntos entre dos incisos con pesos distintos a los
+    // del banco (50/50): inciso a = 16, inciso b = 4.
+    contexto.rendicion.estado = 'corregida';
+    contexto.repositorioInciso.find.mockResolvedValue([
+      { pregunta_id: 40, letra: 'a', puntaje_max: '5.00' },
+      { pregunta_id: 40, letra: 'b', puntaje_max: '5.00' },
+    ]);
+    contexto.repositorios.get(ExamenPregunta)?.find.mockResolvedValue([
+      {
+        pregunta_id: 40,
+        puntaje: '20.00',
+        puntajes_incisos: { a: 16, b: 4 },
+      },
+    ]);
+
+    const resultado = await contexto.servicio.valorarInciso(
+      10,
+      30,
+      40,
+      'a',
+      20,
+      { puntaje: 5 },
+    );
+
+    // Sin ponderación el aporte sería (5 + 0) / 10 * 20 = 10.
+    // Con los pesos del examen: 16 * (5/5) + 4 * (0/5) = 16.
+    expect(resultado.nota_final).toBe('16.00');
+    expect(contexto.rendicion).toMatchObject({
+      estado: 'corregida',
+      nota_final: '16.00',
+    });
+  });
+
   it('aplicarValoracionOficial usa el manager recibido sin iniciar otra transacción y conserva ia_*', async () => {
     const contexto = montarServicio();
 

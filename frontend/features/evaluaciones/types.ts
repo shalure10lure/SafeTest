@@ -1,3 +1,5 @@
+import type { DificultadPregunta } from '@/features/preguntas/types';
+
 /** El backend solo guarda estos dos. "Completada" y "Pendiente" se derivarán después. */
 export type EstadoExamen = 'borrador' | 'publicado';
 
@@ -225,6 +227,8 @@ export interface EvaluacionCreada {
 
 export interface CriterioTema {
     tema_id: number;
+    /** Nivel común a las preguntas seleccionadas; `null` en criterios antiguos. */
+    dificultad: DificultadPregunta | null;
     cantidad: number;
 }
 
@@ -241,16 +245,30 @@ export interface EvaluacionDetalle extends Evaluacion {
     criterios: CriterioTema[];
 }
 
+/** Inciso del banco con su puntaje máximo. */
+export interface IncisoBanco {
+    letra: string;
+    puntaje_max: number;
+}
+
+/** Inciso con el peso que tiene dentro de una evaluación concreta. */
+export interface IncisoPuntajeEvaluacion extends IncisoBanco {
+    /** Peso del inciso en la escala de la evaluación. */
+    puntaje: number;
+}
+
 export interface PreguntaBanco {
     pregunta_id: number;
     enunciado: string;
-    dificultad: string | null;
+    dificultad: DificultadPregunta | null;
     /** Valor crudo del backend (ej. "opcion_unica"); ver `tipos-pregunta.ts`. */
     tipo_respuesta: string | null;
     /** Puntaje de la pregunta: suma de los puntajes máximos de sus incisos. */
     puntos: number;
     /** En cuántas otras evaluaciones ya se usó. */
     usada_en: number;
+    /** Incisos del banco; se usa para desglosar el puntaje de la evaluación. */
+    incisos?: IncisoBanco[];
     tema: {
         tema_id: number;
         nombre_tema: string;
@@ -267,10 +285,13 @@ export interface PreguntaSeleccionada extends PreguntaBanco {
     activo: boolean;
     /**
      * Puntaje propio de la pregunta en esta evaluación. `null` en evaluaciones
-     * guardadas antes de que existiera esta columna; en ese caso se usa
-     * `puntos` (el valor del banco).
+     * antiguas; en ese caso se propone un reparto equitativo del total.
      */
     puntaje: number | null;
+    /** Pesos por inciso guardados en esta evaluación; `null` si no hay desglose. */
+    puntajes_incisos?: Record<string, number> | null;
+    /** Incisos con su máximo de banco y el peso efectivo en la evaluación. */
+    incisos?: IncisoPuntajeEvaluacion[];
     /** Cantidad de incisos de la pregunta (lo devuelve `GET /examenes/:id/resumen`). */
     total_incisos?: number;
     /** Incisos cuyo `puntaje_max` no es mayor que 0. */
@@ -297,16 +318,56 @@ export interface PuntajePreguntaSeleccion {
     pregunta_id: number;
     /** Número positivo con un máximo de 2 decimales. */
     puntaje: number;
+    /**
+     * Desglose del puntaje entre los incisos. Solo se envía para preguntas con
+     * más de un inciso; la suma debe coincidir con `puntaje`.
+     */
+    incisos?: IncisoPuntajeSeleccion[];
+}
+
+/** Peso que recibe un inciso dentro del puntaje de su pregunta. */
+export interface IncisoPuntajeSeleccion {
+    letra: string;
+    /** Número positivo con un máximo de 2 decimales. */
+    puntaje: number;
 }
 
 export type GuardarSeleccionDto =
     | {
         modo_seleccion: 'manual';
         pregunta_ids: number[];
-        /** Si falta una pregunta, el backend usa el puntaje del banco. */
+        /** Puntaje asignado a cada pregunta; el paso 3 lo redistribuye. */
         puntajes?: PuntajePreguntaSeleccion[];
     }
     | { modo_seleccion: 'aleatorio'; criterios: CriterioTema[] };
+
+/** Puntaje uniforme que recibe cada pregunta de un tema aleatorio. */
+export interface PuntajeTemaSeleccion {
+    tema_id: number;
+    /** Número positivo con un máximo de 6 decimales. */
+    puntaje: number;
+}
+
+/**
+ * Puntajes propios de las preguntas ya seleccionadas (paso 2 y paso 5).
+ * En modo manual se envían los puntajes por pregunta; en aleatorio, el valor
+ * uniforme de cada tema.
+ */
+export type GuardarPuntajesDto =
+    | {
+        /**
+         * Lista de puntajes. Las preguntas omitidas conservan su valor
+         * guardado; la suma resultante no puede superar el total configurado.
+         */
+        puntajes: PuntajePreguntaSeleccion[];
+    }
+    | {
+        /**
+         * Puntaje de cada pregunta por tema. Debe incluir todos los temas y la
+         * suma de los totales por tema debe coincidir con el total configurado.
+         */
+        puntajes_temas: PuntajeTemaSeleccion[];
+    };
 
 export interface SeleccionGuardada {
     modo_seleccion: ModoSeleccion;
@@ -394,6 +455,8 @@ export interface AsignacionGuardada {
 export interface CriterioResumen {
     tema_id: number;
     nombre_tema: string;
+    /** Nivel común a las preguntas del criterio; `null` en criterios antiguos. */
+    dificultad: DificultadPregunta | null;
     /** Cantidad definitiva (o prevista, en borrador) por estudiante. */
     cantidad: number;
 }
@@ -443,6 +506,11 @@ export interface TemaPuntajeResumen {
     garantizado: boolean;
     motivo: MotivoPuntajeNoGarantizado | null;
     detalle: string | null;
+    /**
+     * Puntaje uniforme de cada pregunta del tema. En modo aleatorio se puede
+     * editar en el paso 5; en manual es `null`.
+     */
+    puntaje_por_pregunta?: number | null;
 }
 
 export interface ResumenPuntajes {
@@ -530,13 +598,29 @@ export interface RendicionSeguridadDocente {
     estado: string;
     bloqueada_seguridad_en: string | null;
     eventos: EventoSeguridadDocente[];
-}
+    fecha_inicio?: string | null;
+    fecha_envio?: string | null;
+    fecha_limite?: string | null;
 
+    vencida?: boolean;
+    asignado_actualmente?: boolean;
+
+    total_preguntas?: number;
+    preguntas_respondidas?: number;
+}
 export interface ResumenSeguridadDocente {
     examen_id: number;
     titulo: string | null;
     bloquear_primer_cambio_pestana?: boolean;
     rendiciones: RendicionSeguridadDocente[];
+
+    tiempo_servidor?: string;
+    total_asignados?: number;
+
+    estudiantes_sin_iniciar?: {
+        estudiante_id: number;
+        nombre_completo: string;
+    }[];
 }
 
 /** Resultado de ampliar el tiempo de una evaluación publicada. */

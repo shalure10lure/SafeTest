@@ -21,8 +21,8 @@ afterEach(() => {
     cleanup();
 });
 
-describe('PreguntasSeleccionadas — presentación del puntaje total', () => {
-    it('suma el puntaje de las preguntas seleccionadas', () => {
+describe('PreguntasSeleccionadas — sin puntaje de banco', () => {
+    it('no presenta un total de puntos del banco', () => {
         render(
             <PreguntasSeleccionadas
                 preguntas={[pregunta(1, 5), pregunta(2, 10)]}
@@ -30,7 +30,7 @@ describe('PreguntasSeleccionadas — presentación del puntaje total', () => {
             />,
         );
 
-        expect(screen.getByText(/Puntaje total:/)).toBeDefined();
-        expect(screen.getByText('15 pts')).toBeDefined();
+        expect(screen.queryByText(/Puntaje total:/)).toBeNull();
+        expect(screen.queryByText('15 pts')).toBeNull();
     });
 });
