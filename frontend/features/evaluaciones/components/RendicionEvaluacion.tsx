@@ -23,6 +23,7 @@ import type {
     RespuestaRendicion,
 } from '../types';
 import { infoTipoPregunta } from '../tipos-pregunta';
+import FotoProcedimientoInciso from './FotoProcedimientoInciso';
 import RecursosRendicion from './RecursosRendicion';
 
 interface EstadoGuardadoLocal {
@@ -520,6 +521,13 @@ function PreguntaActiva({
                                         )
                                     }
                                 />
+                                {pregunta.requiere_procedimiento && (
+                                    <FotoProcedimientoInciso
+                                        examenId={examenId}
+                                        preguntaId={pregunta.pregunta_id}
+                                        letra={inciso.letra}
+                                    />
+                                )}
                             </section>
                         );
                     })}
@@ -1076,6 +1084,8 @@ export default function RendicionEvaluacion({
         </main>
     );
 }
+
+
 
 
 

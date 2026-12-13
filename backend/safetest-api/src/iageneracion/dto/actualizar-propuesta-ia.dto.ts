@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsNotEmpty,
   IsNumber,
@@ -85,4 +86,10 @@ export class ActualizarPropuestaIaDto {
     message: 'La explicación no puede superar los 2000 caracteres',
   })
   explicacion?: string;
+
+  @IsOptional()
+  @IsBoolean({ message: 'Indica con verdadero o falso si se pide foto del procedimiento' })
+  requiere_procedimiento?: boolean;
 }
+
+

@@ -27,6 +27,11 @@ export function errorLatex(latex: string): string {
     }
 }
 
+/** HTML de una fórmula LaTeX (para incrustarla dentro de un texto). */
+export function latexAHtml(latex: string, enLinea: boolean): string {
+    return katex.renderToString(latex, { ...OPCIONES, displayMode: !enLinea });
+}
+
 interface FormulaRenderizadaProps {
     latex: string;
     /** Si es true se dibuja dentro de una línea de texto, sin centrarla. */
@@ -54,3 +59,6 @@ export default function FormulaRenderizada({
         />
     );
 }
+
+
+

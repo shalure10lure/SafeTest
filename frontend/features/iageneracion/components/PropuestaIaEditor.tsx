@@ -102,6 +102,9 @@ export default function PropuestaIaEditor({
     const [explicacion, setExplicacion] = useState(
         contenido.explicacion ?? '',
     );
+    const [requiereProcedimiento, setRequiereProcedimiento] = useState(
+        contenido.requiere_procedimiento ?? false,
+    );
     const [mostrarErrores, setMostrarErrores] = useState(false);
 
     const validacion = useMemo(
@@ -224,6 +227,7 @@ export default function PropuestaIaEditor({
             ...(explicacion.trim()
                 ? { explicacion: explicacion.trim() }
                 : {}),
+            requiere_procedimiento: requiereProcedimiento,
         });
     }
 
@@ -322,6 +326,21 @@ export default function PropuestaIaEditor({
                 />
             </Campo>
 
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-muted/30 p-3">
+                <input
+                    type="checkbox"
+                    checked={requiereProcedimiento}
+                    onChange={(evento) => setRequiereProcedimiento(evento.target.checked)}
+                    className="mt-0.5 size-4 accent-[var(--primary)]"
+                />
+                <span className="text-sm">
+                    <span className="font-medium text-foreground">Pedir foto del procedimiento</span>
+                    <span className="block text-xs text-muted-foreground">
+                        La IA lo sugiere en ejercicios de cálculo; tú decides.
+                    </span>
+                </span>
+            </label>
+
             <div className="flex flex-wrap justify-end gap-2">
                 <button
                     type="button"
@@ -342,3 +361,5 @@ export default function PropuestaIaEditor({
         </form>
     );
 }
+
+

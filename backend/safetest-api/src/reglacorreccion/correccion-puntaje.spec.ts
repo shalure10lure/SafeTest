@@ -1,4 +1,6 @@
 import {
+  PESO_PROCEDIMIENTO,
+  puntajeSinProcedimiento,
   escalarPuntajeProporcional,
   formatearPuntaje,
   puntajeNumerico,
@@ -220,5 +222,18 @@ describe('correccion-puntaje', () => {
     it('rechaza máximos inválidos para el escalado', () => {
       expect(() => escalarPuntajeProporcional(1, 5, 0)).toThrow(RangeError);
     });
+  });
+});
+
+describe('procedimiento del inciso', () => {
+  it('sin foto solo se obtiene el 60 % del puntaje calculado', () => {
+    expect(PESO_PROCEDIMIENTO).toBe(0.4);
+    expect(puntajeSinProcedimiento(10)).toBe(6);
+    expect(puntajeSinProcedimiento(5)).toBe(3);
+    expect(puntajeSinProcedimiento(0)).toBe(0);
+  });
+
+  it('nunca supera el puntaje original', () => {
+    expect(puntajeSinProcedimiento(7.5)).toBeLessThan(7.5);
   });
 });

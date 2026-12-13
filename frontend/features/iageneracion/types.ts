@@ -23,13 +23,26 @@ export type RecursoPropuestaIa =
     | { tipo: 'formula'; contenido: string }
     | { tipo: 'tabla'; contenido: ContenidoTabla };
 
+/** Cómo comprobó el backend que la respuesta propuesta es correcta. */
+export interface VerificacionPropuestaIa {
+    estado: 'verificada' | 'sin_verificar';
+    metodo: 'calculo' | 'segunda_revision' | 'ninguno';
+    detalle?: string;
+    /** La cita de apoyo de la IA se encontró en los materiales. */
+    evidencia_en_material?: boolean;
+}
+
 interface ContenidoPropuestaBase {
     enunciado: string;
     recursos?: RecursoPropuestaIa[];
+    /** La IA sugiere (y el docente confirma) pedir foto del procedimiento. */
+    requiere_procedimiento?: boolean;
     dificultad: DificultadPregunta;
     /** Puntaje máximo del inciso que se crea al insertar esta propuesta. */
     puntaje_max: number;
     explicacion?: string;
+    /** Ausente en propuestas antiguas o editadas por el docente. */
+    verificacion?: VerificacionPropuestaIa;
 }
 
 export type ContenidoPropuestaIa<Tipo extends TipoRespuestaPregunta> =
@@ -90,6 +103,7 @@ export interface ActualizarPropuestaIaDto {
     tolerancia?: number;
     solucion_referencia?: string;
     explicacion?: string;
+    requiere_procedimiento?: boolean;
 }
 
 export interface ResultadoPropuestaIa {
@@ -150,4 +164,13 @@ export interface ResumenGeneracionIa {
     fecha: string;
     propuestas_pendientes: number;
     propuestas_aceptadas: number;
+    /** Propuestas que el docente descartó. */
+    propuestas_descartadas?: number;
+    /** Propuestas ya guardadas en el banco de preguntas. */
+    propuestas_insertadas?: number;
 }
+
+
+
+
+

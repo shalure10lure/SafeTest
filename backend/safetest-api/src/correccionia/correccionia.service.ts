@@ -1,3 +1,6 @@
+import type { AnalisisFotoCorreccion } from '../ia/ai.types';
+import { mapearAnalisisFoto } from './correccionia.analisis-foto';
+import { RespuestaImagen } from '../respuestaimagen/entity/respuestaimagen.entity';
 import {
   BadRequestException,
   ConflictException,
@@ -66,6 +69,7 @@ const CAMPOS_PUBLICOS_CORRECCION_IA = {
   valoracion: true,
   explicacion: true,
   errores: true,
+  analisis_foto: true,
   confianza: true,
   criterio_fuente: true,
   criterio_hash: true,
@@ -103,6 +107,8 @@ export interface CorreccionIaDto {
   valoracion: string | null;
   explicacion: string | null;
   errores: ErrorCorreccionIaDto[] | null;
+  /** Solo si el estudiante adjuntó fotos. */
+  analisis_foto: AnalisisFotoCorreccion | null;
   confianza: string | null;
   criterio_fuente: string | null;
   criterio_hash: string | null;
@@ -914,6 +920,7 @@ export class CorreccionIaService {
         tipo_respuesta: inciso.tipo_respuesta,
         respuesta_texto: respuesta.respuesta_texto,
         opciones_marcadas: opcionesMarcadas,
+        tiene_fotos: await this.tieneFotos(manager, claveRespuesta),
         puntaje_max: inciso.puntaje_max,
         solucion_inciso: solucionInciso,
         solucion_referencia: solucionReferencia,
@@ -1048,6 +1055,7 @@ export class CorreccionIaService {
       tipo_respuesta: inciso.tipo_respuesta,
       respuesta_texto: respuesta.respuesta_texto,
       opciones_marcadas: opcionesMarcadas,
+      tiene_fotos: await this.tieneFotos(manager, claveRespuesta),
       puntaje_max: inciso.puntaje_max,
       solucion_inciso: solucionInciso,
       solucion_referencia: solucionReferencia,
@@ -1126,6 +1134,27 @@ export class CorreccionIaService {
       select: { examen_id: true },
     });
     return examen !== null;
+  }
+
+  /** ¿El estudiante adjuntó al menos una foto del procedimiento en este inciso? */
+  private async tieneFotos(
+    manager: EntityManager,
+    clave: {
+      estudiante_id: number;
+      examen_id: number;
+      pregunta_id: number;
+      letra: string;
+    },
+  ): Promise<boolean> {
+    const total = await manager.getRepository(RespuestaImagen).count({
+      where: {
+        estudiante_id: clave.estudiante_id,
+        examen_id: clave.examen_id,
+        pregunta_id: clave.pregunta_id,
+        letra: clave.letra,
+      },
+    });
+    return total > 0;
   }
 
   private validarSolicitud(
@@ -1425,6 +1454,7 @@ function mapearCorreccionIaDto(propuesta: CorreccionIa): CorreccionIaDto {
     valoracion: propuesta.valoracion,
     explicacion: propuesta.explicacion,
     errores: mapearErroresCorreccionIa(propuesta.errores),
+    analisis_foto: mapearAnalisisFoto(propuesta.analisis_foto),
     confianza: propuesta.confianza,
     criterio_fuente: propuesta.criterio_fuente,
     criterio_hash: propuesta.criterio_hash,

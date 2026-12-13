@@ -74,6 +74,10 @@ export default function GeneracionesRecientesIa({ recargar }: { recargar: number
                         Aquí siguen tus propuestas hasta que las aceptes o las descartes.
                     </p>
                 </div>
+                <div className="flex flex-wrap items-center gap-4">
+                <Link href={ROUTES.docente.preguntaIAHistorial} className="text-sm font-medium text-primary hover:underline">
+                    Ver historial completo
+                </Link>
                 <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
                     <input
                         type="checkbox"
@@ -83,6 +87,7 @@ export default function GeneracionesRecientesIa({ recargar }: { recargar: number
                     />
                     Solo por revisar
                 </label>
+                </div>
             </div>
 
             {error ? (
@@ -125,3 +130,6 @@ export default function GeneracionesRecientesIa({ recargar }: { recargar: number
         </section>
     );
 }
+
+
+

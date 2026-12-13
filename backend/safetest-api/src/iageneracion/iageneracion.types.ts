@@ -3,8 +3,7 @@ import type {
   DificultadIa,
   MaterialIa,
   OpcionIa,
-  TokensIa,
-} from '../ia/ai.types';
+  TokensIa, VerificacionIa } from '../ia/ai.types';
 import type { TipoRespuesta } from '../pregunta/entity/dtos/create-pregunta.dto';
 
 /** Estados de una generación, tal como se guardan en la base de datos. */
@@ -65,6 +64,10 @@ export interface ContenidoPropuesta {
   explicacion?: string;
   /** Fórmulas y tablas que se crean junto con la pregunta al insertarla. */
   recursos?: RecursoIa[];
+  /** Si es true, el estudiante debe adjuntar foto de su procedimiento. */
+  requiere_procedimiento?: boolean;
+  /** Cómo se comprobó la respuesta (se pierde si el docente edita la propuesta). */
+  verificacion?: VerificacionIa;
 }
 
 /** Resultado que el worker persiste cuando la generación termina bien. */
@@ -106,5 +109,10 @@ export interface AlmacenGeneraciones {
   /** Devuelve a 'pendiente' las generaciones 'procesando' vencidas. */
   recuperarInterrumpidas(ahora: Date, antiguedadMs: number): Promise<number>;
 }
+
+
+
+
+
 
 

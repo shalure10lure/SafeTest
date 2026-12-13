@@ -16,9 +16,13 @@ export interface RespuestaGemini {
 export interface PeticionGemini {
   modelo: string;
   contenido: string;
+  /** Imágenes adjuntas al mismo mensaje (p. ej. foto del procedimiento). */
+  imagenes?: { mime: string; base64: string }[];
   instruccionSistema: string;
   esquemaJson: unknown;
   maxOutputTokens: number;
+  /** 0 = determinista (cálculos y verificación). Si falta se usa 0.4. */
+  temperatura?: number;
   timeoutMs: number;
   senalAborto: AbortSignal;
 }
@@ -46,14 +50,27 @@ export function crearClienteGeminiSdk(
     async generarContenido(peticion) {
       const respuesta = await sdk.models.generateContent({
         model: peticion.modelo,
-        contents: peticion.contenido,
+        contents:
+          peticion.imagenes && peticion.imagenes.length > 0
+            ? [
+                {
+                  role: 'user',
+                  parts: [
+                    { text: peticion.contenido },
+                    ...peticion.imagenes.map((imagen) => ({
+                      inlineData: { mimeType: imagen.mime, data: imagen.base64 },
+                    })),
+                  ],
+                },
+              ]
+            : peticion.contenido,
         config: {
           systemInstruction: peticion.instruccionSistema,
           responseMimeType: 'application/json',
           responseJsonSchema: peticion.esquemaJson,
           maxOutputTokens: peticion.maxOutputTokens,
           // Baja la variabilidad sin volver las preguntas repetitivas.
-          temperature: 0.4,
+          temperature: peticion.temperatura ?? 0.4,
           abortSignal: peticion.senalAborto,
           httpOptions: { timeout: peticion.timeoutMs },
         },
@@ -72,3 +89,8 @@ export function crearClienteGeminiSdk(
     },
   };
 }
+
+
+
+
+

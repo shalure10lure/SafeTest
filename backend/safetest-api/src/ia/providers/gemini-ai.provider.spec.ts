@@ -58,6 +58,8 @@ function crearConfig(env: Record<string, string> = {}): IaConfig {
     GEMINI_API_KEY: 'clave-de-prueba',
     GEMINI_MODEL: 'modelo-de-prueba',
     GEMINI_TIMEOUT_MS: '50',
+    // Estas pruebas cubren una sola llamada; la verificación tiene su propio spec.
+    IA_VERIFICAR_PREGUNTAS: 'false',
     ...env,
   });
 }
@@ -149,6 +151,8 @@ describe('GeminiAiProvider', () => {
         },
       ],
       confianza: 0.87,
+      // Sin fotos adjuntas, el análisis de foto es null.
+      analisis_foto: null,
       proveedor: 'gemini',
       modelo: 'modelo-de-prueba',
     });
@@ -722,5 +726,8 @@ describe('GeminiAiProvider', () => {
     expect(cliente.peticiones).toHaveLength(0);
   });
 });
+
+
+
 
 

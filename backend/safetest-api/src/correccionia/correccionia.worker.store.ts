@@ -1,3 +1,7 @@
+import { Optional } from '@nestjs/common';
+import { AlmacenImagenesRespuesta } from '../examen/almacen-imagenes-respuesta';
+import type { ImagenCorreccion } from '../ia/ai.types';
+import { RespuestaImagen } from '../respuestaimagen/entity/respuestaimagen.entity';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, IsNull, Not } from 'typeorm';
@@ -7,6 +11,7 @@ import { IaSolucionReferencia } from '../iasolucionreferencia/entity/iasolucionr
 import type { CriterioCorreccionIa } from '../ia/ai.types';
 import { Inciso } from '../inciso/entity/inciso.entity';
 import { OpcionMarcada } from '../opcionmarcada/entity/opcionmarcada.entity';
+import { PreguntaRecurso } from '../preguntarecurso/entity/preguntarecurso.entity';
 import { TIPOS_RESPUESTA } from '../pregunta/entity/dtos/create-pregunta.dto';
 import type { TipoRespuesta } from '../pregunta/entity/dtos/create-pregunta.dto';
 import { RespuestaInciso } from '../respuestainciso/entity/respuestainciso.entity';
@@ -128,7 +133,40 @@ const SQL_AGOTAR = `
 
 @Injectable()
 export class CorreccionIaWorkerStore implements AlmacenCorreccionIa {
-  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly dataSource: DataSource,
+    @Optional() private readonly almacenFotos?: AlmacenImagenesRespuesta,
+  ) {}
+
+  /** Lee las fotos del procedimiento del inciso; una foto ilegible se omite. */
+  private async cargarFotos(clave: {
+    examen_id: number;
+    estudiante_id: number;
+    pregunta_id: number;
+    letra: string;
+  }): Promise<ImagenCorreccion[]> {
+    if (!this.almacenFotos) return [];
+
+    const filas = await this.dataSource.getRepository(RespuestaImagen).find({
+      where: clave,
+      order: { creada_en: 'ASC' },
+      take: 3,
+    });
+
+    const imagenes: ImagenCorreccion[] = [];
+    for (const fila of filas) {
+      try {
+        const contenido = await this.almacenFotos.leer(fila.clave);
+        imagenes.push({
+          mime: fila.mime_type as ImagenCorreccion['mime'],
+          base64: contenido.toString('base64'),
+        });
+      } catch {
+        // Si el archivo falta se corrige con el resto de la información.
+      }
+    }
+    return imagenes;
+  }
 
   async reclamar(ahora: Date): Promise<number | null> {
     const filas = extraerFilas(
@@ -234,6 +272,15 @@ export class CorreccionIaWorkerStore implements AlmacenCorreccionIa {
         order: { revisada_en: 'DESC' },
       });
 
+    // Fórmulas, tablas e imágenes del enunciado: sin ellas la IA no ve la
+    // "expresión mostrada" y termina inventando o mezclando datos.
+    const recursos = await this.dataSource
+      .getRepository(PreguntaRecurso)
+      .find({
+        where: { pregunta_id: propuesta.pregunta_id },
+        order: { creado_en: 'ASC' },
+      });
+
     const { criterio, fuente } = construirCriterio(
       solucion,
       referencia,
@@ -245,7 +292,7 @@ export class CorreccionIaWorkerStore implements AlmacenCorreccionIa {
       examen_cerrado:
         examen.calificaciones_revisadas_en !== null ||
         examen.resultados_publicados_en !== null,
-      enunciado: construirEnunciado(inciso),
+      enunciado: construirEnunciado(inciso, recursos),
       tipo_respuesta: inciso.tipo_respuesta as TipoRespuesta,
       respuesta_estudiante: construirRespuestaEstudiante(
         respuesta?.respuesta_texto ?? null,
@@ -254,6 +301,7 @@ export class CorreccionIaWorkerStore implements AlmacenCorreccionIa {
       criterio,
       criterio_fuente: fuente,
       puntaje_max: puntajeMaximo,
+      imagenes: await this.cargarFotos(claveRespuesta),
     };
   }
 
@@ -306,6 +354,7 @@ export class CorreccionIaWorkerStore implements AlmacenCorreccionIa {
       propuesta.valoracion = resultado.valoracion;
       propuesta.explicacion = resultado.explicacion;
       propuesta.errores = resultado.errores;
+      propuesta.analisis_foto = resultado.analisis_foto ?? null;
       propuesta.confianza =
         resultado.confianza === null ? null : resultado.confianza.toFixed(2);
       propuesta.proveedor = resultado.proveedor;
@@ -424,13 +473,54 @@ function convertirNumero(
   return Number.isFinite(numero) ? numero : null;
 }
 
-function construirEnunciado(inciso: Inciso): string {
+/** Texto plano de los recursos del enunciado que la IA puede leer. */
+export function describirRecursos(recursos: PreguntaRecurso[]): string {
+  const lineas: string[] = [];
+  let imagenes = 0;
+
+  for (const recurso of recursos) {
+    if (recurso.tipo === 'formula' && recurso.contenido) {
+      lineas.push(`- Fórmula (LaTeX): ${recurso.contenido.trim()}`);
+    } else if (recurso.tipo === 'tabla' && recurso.contenido) {
+      try {
+        const tabla = JSON.parse(recurso.contenido) as { filas?: unknown };
+        if (Array.isArray(tabla.filas)) {
+          const filas = tabla.filas
+            .filter((fila): fila is unknown[] => Array.isArray(fila))
+            .map((fila) => fila.map((celda) => String(celda)).join(' | '));
+          lineas.push(`- Tabla:\n${filas.join('\n')}`);
+        }
+      } catch {
+        // Tabla mal formada: se ignora, no debe frenar la corrección.
+      }
+    } else if (recurso.tipo === 'imagen') {
+      imagenes += 1;
+    }
+  }
+
+  if (imagenes > 0) {
+    lineas.push(
+      `- (El enunciado incluye ${imagenes} imagen(es) que no puedes ver: no supongas su contenido.)`,
+    );
+  }
+
+  return lineas.length > 0
+    ? `Recursos del enunciado:\n${lineas.join('\n')}`
+    : '';
+}
+
+function construirEnunciado(
+  inciso: Inciso,
+  recursos: PreguntaRecurso[] = [],
+): string {
   const partes = [inciso.pregunta?.enunciado, inciso.enunciado_inciso]
     .filter((parte): parte is string => typeof parte === 'string')
     .map((parte) => parte.trim())
     .filter((parte) => parte.length > 0);
 
-  return [...new Set(partes)].join('\n');
+  const texto = [...new Set(partes)].join('\n');
+  const adjuntos = describirRecursos(recursos);
+  return adjuntos ? `${texto}\n${adjuntos}` : texto;
 }
 
 function construirRespuestaEstudiante(
@@ -503,5 +593,10 @@ function textoDesdeContenido(contenido: unknown): string {
 
   return partes.join('\n');
 }
+
+
+
+
+
 
 

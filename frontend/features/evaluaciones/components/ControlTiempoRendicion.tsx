@@ -8,6 +8,7 @@ import { AlertTriangle, CheckCircle2, Clock3, RefreshCw } from 'lucide-react';
 
 import { useToast } from '@/components/ui/ToastProvider';
 import { ROUTES } from '@/constants/routes';
+import { seguridadPausada } from '@/lib/pausa-seguridad';
 import { useTiempoRendicion } from '../hooks/useTiempoRendicion';
 
 type TipoEventoSeguridad = 'pestana_oculta' | 'ventana_sin_foco';
@@ -101,6 +102,10 @@ export default function ControlTiempoRendicion({
       }
     };
     const alPerderFoco = () => {
+      // Al abrir la cámara el navegador muestra su aviso de permiso y la ventana
+      // pierde el foco: no es que el estudiante se haya ido del examen. La cámara
+      // pide una pausa corta y acotada. Cambiar de pestaña NO se pausa nunca.
+      if (seguridadPausada()) return;
       if (document.visibilityState === 'visible') {
         // También sucede al seleccionar la barra del navegador o DevTools.
         // El estudiante debe conocer este riesgo ANTES de iniciar.
@@ -337,5 +342,8 @@ export default function ControlTiempoRendicion({
     </>
   );
 }
+
+
+
 
 

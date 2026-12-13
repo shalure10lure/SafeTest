@@ -47,6 +47,17 @@ import { Rendicion } from '../rendicion/entity/rendicion.entity';
 import { SeguridadRendicionService } from '../seguridad/seguridad-rendicion.service';
 import { SeguridadRendicionEstudianteController, SeguridadRendicionDocenteController } from '../seguridad/seguridad-rendicion.controller';
 
+import { MulterModule } from '@nestjs/platform-express';
+import { RecursosConfigModule } from '../pregunta/recursos/recursos-config.module';
+import { RECURSOS_CONFIG, type RecursosConfig } from '../pregunta/recursos/recursos.config';
+import { RespuestaImagen } from '../respuestaimagen/entity/respuestaimagen.entity';
+import { AlmacenImagenesRespuesta } from './almacen-imagenes-respuesta';
+import { RespuestaImagenService } from './respuesta-imagen.service';
+import {
+    RespuestaImagenDocenteController,
+    RespuestaImagenEstudianteController,
+} from './respuesta-imagen.controller';
+
 @Module({
     imports: [
         TypeOrmModule.forFeature([
@@ -74,8 +85,17 @@ import { SeguridadRendicionEstudianteController, SeguridadRendicionDocenteContro
             EnvioCalificacion,
             EventoSeguridad,
             Rendicion,
+            RespuestaImagen,
         ]),
         PreguntaModule,
+        RecursosConfigModule,
+        MulterModule.registerAsync({
+            imports: [RecursosConfigModule],
+            inject: [RECURSOS_CONFIG],
+            useFactory: (config: RecursosConfig) => ({
+                limits: { fileSize: config.maxBytesImagen, files: 1 },
+            }),
+        }),
         ReglaCorreccionModule,
         ConexionCorreoModule,
         PreguntaModule,
@@ -93,8 +113,12 @@ import { SeguridadRendicionEstudianteController, SeguridadRendicionDocenteContro
         PublicacionResultadosEstudianteController,
         SeguridadRendicionEstudianteController,
         SeguridadRendicionDocenteController,
+        RespuestaImagenEstudianteController,
+        RespuestaImagenDocenteController,
     ],
     providers: [
+        RespuestaImagenService,
+        AlmacenImagenesRespuesta,
         ExamenService,
         ExamenGestionService,
         ExamenAccesoService,
@@ -105,8 +129,10 @@ import { SeguridadRendicionEstudianteController, SeguridadRendicionDocenteContro
         EnvioResultadosCorreoService,
         SeguridadRendicionService,
     ],
-    exports: [RevisionCalificacionesService],
+    exports: [RevisionCalificacionesService, AlmacenImagenesRespuesta],
 })
 export class ExamenModule { }
+
+
 
 

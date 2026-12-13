@@ -40,6 +40,19 @@ export interface ResultadoSugerenciaTemas {
 
 import type { RecursoIa } from './recursos-ia';
 
+/** Cómo se comprobó que la respuesta de una pregunta generada es correcta. */
+export type MetodoVerificacionIa = 'calculo' | 'segunda_revision' | 'ninguno';
+
+export interface VerificacionIa {
+  /** `verificada`: una comprobación independiente coincide con la respuesta. */
+  estado: 'verificada' | 'sin_verificar';
+  metodo: MetodoVerificacionIa;
+  /** Frase corta para el docente (por ejemplo, "El cálculo independiente da 0.5"). */
+  detalle?: string;
+  /** La cita de apoyo del modelo se encontró en los materiales. */
+  evidencia_en_material?: boolean;
+}
+
 export interface OpcionIa {
   texto_opcion: string;
   es_correcta: boolean;
@@ -64,6 +77,12 @@ export interface PreguntaIa {
   explicacion?: string;
   /** Fórmulas (LaTeX) y tablas que acompañan al enunciado. */
   recursos?: RecursoIa[];
+  /** La IA sugiere pedir foto del procedimiento (ejercicios de cálculo). */
+  requiere_procedimiento?: boolean;
+  /** Cita textual del material que respalda la respuesta (solo para verificar). */
+  evidencia?: string;
+  /** Resultado de la verificación automática (lo completa el proveedor). */
+  verificacion?: VerificacionIa;
 }
 
 export interface TokensIa {
@@ -90,6 +109,13 @@ export interface CriterioCorreccionIa {
   solucion_referencia?: string;
 }
 
+/** Foto del procedimiento del estudiante que se envía al modelo. */
+export interface ImagenCorreccion {
+  mime: 'image/png' | 'image/jpeg' | 'image/webp';
+  /** Contenido en base64 (sin prefijo data:). */
+  base64: string;
+}
+
 /** Entrada del proveedor para corregir una respuesta abierta o cerrada. */
 export interface SolicitudCorreccionRespuesta {
   enunciado: string;
@@ -97,6 +123,8 @@ export interface SolicitudCorreccionRespuesta {
   respuesta_estudiante: string;
   criterio: CriterioCorreccionIa;
   puntaje_max: number;
+  /** Fotos del procedimiento (hasta 3). Son datos no confiables. */
+  imagenes?: ImagenCorreccion[];
 }
 
 export interface ErrorCorreccionRespuesta {
@@ -109,14 +137,64 @@ export interface ErrorCorreccionRespuesta {
  * Resultado crudo del proveedor. El worker lo normaliza (puntaje recortado y
  * redondeado) y lo valida antes de persistirlo.
  */
+/** Cómo se compara la respuesta escrita con lo que aparece en la foto. */
+export type CoincidenciaFoto =
+  | 'coincide'
+  | 'parcial'
+  | 'no_coincide'
+  | 'solo_foto'
+  | 'ilegible';
+
+export type EstadoProcedimientoFoto =
+  | 'correcto'
+  | 'incompleto'
+  | 'incorrecto'
+  | 'no_evaluable';
+
+/** Lo que la IA ve en la foto del procedimiento y cómo lo valora. */
+export interface AnalisisFotoCorreccion {
+  /** Resumen de lo que se lee en la foto: pasos y resultado final. */
+  lectura: string;
+  coincidencia: CoincidenciaFoto;
+  procedimiento: EstadoProcedimientoFoto;
+  comentario: string;
+  /**
+   * Número final que la IA lee en la foto (solo en ejercicios numéricos).
+   * El sistema lo compara por su cuenta con la respuesta escrita y con el valor
+   * correcto: la IA solo lee, no decide si dos números coinciden.
+   */
+  resultado_foto?: number | null;
+}
+
+export const COINCIDENCIAS_FOTO: readonly CoincidenciaFoto[] = [
+  'coincide',
+  'parcial',
+  'no_coincide',
+  'solo_foto',
+  'ilegible',
+];
+export const ESTADOS_PROCEDIMIENTO_FOTO: readonly EstadoProcedimientoFoto[] = [
+  'correcto',
+  'incompleto',
+  'incorrecto',
+  'no_evaluable',
+];
+
 export interface ResultadoCorreccionRespuesta {
   puntaje_sugerido: number;
   valoracion: string;
   explicacion: string;
   errores: ErrorCorreccionRespuesta[];
   confianza: number | null;
+  /** Solo cuando hubo fotos adjuntas. */
+  analisis_foto?: AnalisisFotoCorreccion | null;
   proveedor: string;
   modelo: string | null;
 }
+
+
+
+
+
 
 

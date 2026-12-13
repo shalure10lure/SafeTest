@@ -203,6 +203,7 @@ export class PreguntaService {
         'pregunta.explicacion',
         'pregunta.tema_id',
         'pregunta.dificultad',
+        'pregunta.requiere_procedimiento',
         'pregunta.origen',
         'pregunta.activo',
         'pregunta.creado_en',
@@ -500,6 +501,7 @@ export class PreguntaService {
       explicacion: dto.explicacion?.trim() || null,
       tema_id: tema.tema_id,
       dificultad: dto.dificultad ?? null,
+      requiere_procedimiento: dto.requiere_procedimiento ?? false,
       origen,
       activo: true,
     });
@@ -671,10 +673,14 @@ export class PreguntaService {
         tema_id: number;
         enunciado?: string;
         dificultad?: string;
+        requiere_procedimiento?: boolean;
       } = { tema_id: temaId };
 
       if (enunciado !== undefined) cambios.enunciado = enunciado;
       if (dto.dificultad !== undefined) cambios.dificultad = dto.dificultad;
+      if (dto.requiere_procedimiento !== undefined) {
+        cambios.requiere_procedimiento = dto.requiere_procedimiento;
+      }
 
       await manager.update(Pregunta, { pregunta_id: id }, cambios);
 
@@ -751,3 +757,5 @@ export class PreguntaService {
     };
   }
 }
+
+

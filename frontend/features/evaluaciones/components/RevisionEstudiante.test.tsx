@@ -28,6 +28,11 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
+// La fórmula del enunciado se pide al backend: aquí no hay recursos.
+vi.mock('@/features/preguntas/services/preguntas.service', () => ({
+  preguntasService: { getRecursos: vi.fn().mockResolvedValue([]) },
+}));
+
 vi.mock('next/link', () => ({
   default: ({
     href,
@@ -593,5 +598,8 @@ describe('propuesta modificada', () => {
     expect(screen.getByRole('button', { name: 'Descartar' })).toBeDefined();
   });
 });
+
+
+
 
 

@@ -111,6 +111,7 @@ export const INSTRUCCION_SISTEMA = [
   'Redacta enunciados claros, sin ambigüedades y sin datos personales.',
   'No repitas preguntas ni opciones dentro de la misma respuesta.',
   'Si el tipo de pregunta es numérica, indica unidades en el enunciado.',
+  'Marca "requiere_procedimiento" en true solo en ejercicios de cálculo o desarrollo matemático donde el estudiante deba mostrar sus pasos; déjalo en false en preguntas conceptuales, de verdadero o falso y de opción múltiple de teoría.',
   'Escribe en español correcto, con tildes, eñes y los signos de apertura ¿ y ¡.',
   'Cuando el ejercicio parta de una expresión matemática (por ejemplo una función como x(t) = 4.0t + 2.0t^2, una ecuación dada o un sistema), pon esa expresión del ejercicio en "recursos" como fórmula LaTeX en lugar de escribirla con ^ o / en el enunciado.',
   'NUNCA pongas en "recursos", en el enunciado ni en las opciones la fórmula o el método con el que se resuelve el ejercicio (por ejemplo la derivada, el teorema o la fórmula del producto punto): el estudiante debe saber qué usar. Esa fórmula de resolución va solo en "explicacion" y en "solucion_referencia".',
@@ -126,6 +127,11 @@ export const INSTRUCCION_SISTEMA = [
   'La dificultad solicitada define el nivel de razonamiento exigido: complétala con los criterios indicados y no la sustituyas cambiando solo la etiqueta ni alargando el enunciado.',
   'No inventes hechos, respuestas, páginas, citas ni referencias que no aparezcan en los materiales.',
   'En opción única o múltiple, crea distractores plausibles y coherentes con el contenido, pero claramente incorrectos según este.',
+  'En "explicacion" y "solucion_referencia" escribe TODA expresión matemática en LaTeX entre signos de dólar, por ejemplo $\\frac{1}{2}$, $\\sqrt{n^2+n}$ o $\\lim_{n\\to\\infty}$. Nunca uses notación de texto como sqrt(), ^ o 1/(...): debe verse como una fórmula. El resto de la explicación va en español claro y breve, con los pasos en orden.',
+  'En preguntas numéricas, resuelve el ejercicio paso a paso, comprueba el resultado por otro camino (por ejemplo sustituyendo o con otro método) y escribe en "valor_correcto" exactamente ese resultado; la "explicacion" debe mostrar el cálculo. Si no estás seguro del resultado, no generes esa pregunta.',
+  'El enunciado debe ser autosuficiente: solo puedes decir "la expresión mostrada" o "la tabla mostrada" si esa expresión o tabla está incluida en "recursos"; los demás datos van completos dentro del enunciado.',
+  'Antes de escribir las opciones o el valor_correcto, completa "razonamiento": resuelve la pregunta paso a paso (máximo 600 caracteres) y deja que la respuesta salga de ese razonamiento, nunca al revés. Si el razonamiento revela que la pregunta es ambigua o que el resultado no es claro, cambia la pregunta.',
+  'En preguntas de opción única, múltiple, verdadero/falso y desarrollo, escribe en "evidencia" una cita textual breve (una o dos frases, copiadas tal cual) del material que respalda la respuesta correcta. Si no puedes citarla del material, no generes esa pregunta.',
   'Evita preguntas duplicadas y no incluyas información externa como si procediera de los materiales.',
   'Si los materiales no contienen información suficiente para generar la cantidad solicitada, devuelve "preguntas": [] en vez de completar con preguntas genéricas o inventadas.',
 ].join(' ');
@@ -206,6 +212,16 @@ export function construirEsquemaRespuesta(): unknown {
               type: 'string',
               description: 'Texto de la pregunta.',
             },
+            razonamiento: {
+              type: 'string',
+              description:
+                'Resolución paso a paso de la pregunta ANTES de dar la respuesta (máximo 600 caracteres).',
+            },
+            evidencia: {
+              type: 'string',
+              description:
+                'Cita textual del material que respalda la respuesta correcta (preguntas no numéricas).',
+            },
             opciones: {
               type: 'array',
               description:
@@ -237,6 +253,11 @@ export function construirEsquemaRespuesta(): unknown {
               type: 'string',
               description: 'Justificación breve de la respuesta correcta.',
             },
+            requiere_procedimiento: {
+              type: 'boolean',
+              description:
+                'true si el ejercicio exige mostrar el procedimiento (cálculo o desarrollo matemático).',
+            },
             recursos: {
               type: 'array',
               description:
@@ -264,16 +285,20 @@ export function construirEsquemaRespuesta(): unknown {
               },
             },
           },
-          required: ['enunciado'],
+          required: ['enunciado', 'razonamiento'],
           additionalProperties: false,
+          // El razonamiento va ANTES de la respuesta: el modelo la deduce, no la adivina.
           propertyOrdering: [
             'enunciado',
+            'recursos',
+            'razonamiento',
+            'evidencia',
             'opciones',
             'valor_correcto',
             'tolerancia',
             'solucion_referencia',
             'explicacion',
-            'recursos',
+            'requiere_procedimiento',
           ],
         },
       },
@@ -283,7 +308,7 @@ export function construirEsquemaRespuesta(): unknown {
   };
 }
 
-function recortarMateriales(
+export function recortarMateriales(
   materiales: MaterialIa[],
   maxMateriales: number,
   maxCaracteresTotales: number,
@@ -319,10 +344,15 @@ function recortarMateriales(
  * Evita que un material cierre el bloque de datos e inyecte instrucciones
  * fuera de las etiquetas.
  */
-function neutralizarDelimitadores(texto: string): string {
+export function neutralizarDelimitadores(texto: string): string {
   return texto
     .replace(/<\s*\/?\s*materiales\s*>/gi, '[etiqueta-materiales]')
     .trim();
 }
+
+
+
+
+
 
 

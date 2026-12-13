@@ -9,6 +9,22 @@
 
 const DECIMALES_PUNTAJE = 2;
 
+/**
+ * Peso del procedimiento en un inciso que lo exige (pregunta con
+ * `requiere_procedimiento`). Si el estudiante NO adjunta foto del
+ * procedimiento, solo puede obtener el resto del puntaje (60 %), aunque la
+ * respuesta sea correcta.
+ */
+export const PESO_PROCEDIMIENTO = 0.4;
+
+/** Puntaje máximo alcanzable sin procedimiento, aplicado al puntaje ya calculado. */
+export function puntajeSinProcedimiento(puntajeCalculado: number): number {
+  return redondear(
+    puntajeCalculado * (1 - PESO_PROCEDIMIENTO),
+    DECIMALES_PUNTAJE,
+  );
+}
+
 /** Redondeo decimal seguro para evitar ruido de punto flotante. */
 export function redondear(valor: number, decimales: number): number {
   const factor = 10 ** decimales;
@@ -176,3 +192,6 @@ export function puntajeNumerico({
   // Pequeño margen para errores de punto flotante al comparar decimales.
   return diferencia <= margen + 1e-9 ? puntajeSeguro(puntajeMax) : 0;
 }
+
+
+
