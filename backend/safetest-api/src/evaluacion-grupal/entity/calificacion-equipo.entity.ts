@@ -76,6 +76,14 @@ export class CalificacionEquipo {
   @Column({ name: 'ia_mensaje_error', type: 'text', nullable: true })
   ia_mensaje_error: string | null;
 
+  /**
+   * true cuando el docente ya resolvió la propuesta vigente (la aceptó o
+   * puso su propia nota a partir de ella). Una propuesta resuelta no se puede
+   * volver a aceptar ni descartar; solo se puede pedir una revisión nueva.
+   */
+  @Column({ name: 'ia_resuelta', type: 'boolean', default: false })
+  ia_resuelta: boolean;
+
   @ManyToOne(() => EvaluacionGrupal, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'evaluacion_grupal_id' })
   evaluacion: Relation<EvaluacionGrupal>;

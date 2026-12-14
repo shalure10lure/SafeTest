@@ -230,6 +230,7 @@ export class CalificacionGrupalService {
         observaciones: dto.observaciones?.trim() || null,
         nota_origen: origen,
         calificada_en: new Date(),
+        ...(iaLista ? { ia_resuelta: true } : {}),
       },
     );
 
@@ -339,7 +340,13 @@ export class CalificacionGrupalService {
     const solicitadaEn = new Date();
     await this.dataSource.getRepository(CalificacionEquipo).update(
       { calificacion_equipo_id: fila.calificacion_equipo_id },
-      { ia_estado: 'procesando', ia_solicitada_en: solicitadaEn, ia_mensaje_error: null },
+      {
+        ia_estado: 'procesando',
+        ia_solicitada_en: solicitadaEn,
+        ia_mensaje_error: null,
+        // Una revisión nueva es una propuesta nueva: queda pendiente de resolver.
+        ia_resuelta: false,
+      },
     );
 
     // La IA puede tardar más que el timeout HTTP del navegador: se responde ya
@@ -359,6 +366,21 @@ export class CalificacionGrupalService {
       throw new ConflictException('No hay una propuesta de la IA para aceptar.');
     }
 
+    if (fila.ia_resuelta) {
+      throw new ConflictException(
+        'Esta propuesta ya fue resuelta. Para cambiar la nota edítala, o pide una nueva revisión.',
+      );
+    }
+
+    const entrega = await this.dataSource.getRepository(EntregaGrupal).findOne({
+      where: { evaluacion_grupal_id: evaluacionId, equipo_grupal_id: equipoId },
+    });
+    if (entrega && fila.ia_entrega_version !== null && fila.ia_entrega_version !== entrega.version) {
+      throw new ConflictException(
+        'El equipo cambió su entrega después de esta revisión. Pide una nueva revisión antes de aceptar.',
+      );
+    }
+
     const observaciones =
       fila.observaciones?.trim() ||
       [
@@ -376,6 +398,7 @@ export class CalificacionGrupalService {
         observaciones: observaciones || null,
         nota_origen: 'ia',
         calificada_en: new Date(),
+        ia_resuelta: true,
       },
     );
 
@@ -385,6 +408,16 @@ export class CalificacionGrupalService {
   async descartarIa(docenteId: number, evaluacionId: number, equipoId: number) {
     await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
     await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId);
+
+    const actual = await this.obtenerOCrearCalificacion(evaluacionId, equipoId);
+    if (actual.ia_estado === 'procesando') {
+      throw new ConflictException('La IA todavía está revisando. Espera a que termine.');
+    }
+    if (actual.ia_resuelta) {
+      throw new ConflictException(
+        'Esta propuesta ya fue usada para calificar. Solo puedes editar la nota o pedir una nueva revisión.',
+      );
+    }
 
     await this.dataSource.getRepository(CalificacionEquipo).update(
       { evaluacion_grupal_id: evaluacionId, equipo_grupal_id: equipoId },
@@ -400,6 +433,7 @@ export class CalificacionGrupalService {
         ia_solicitada_en: null,
         ia_entrega_version: null,
         ia_mensaje_error: null,
+        ia_resuelta: false,
       },
     );
 
@@ -659,6 +693,7 @@ export class CalificacionGrupalService {
           ? 'La corrección tardó demasiado. Vuelve a solicitarla.'
           : (fila?.ia_mensaje_error ?? null),
         // La entrega cambió después del análisis: la propuesta quedó vieja.
+        resuelta: fila?.ia_resuelta ?? false,
         desactualizada:
           fila?.ia_estado === 'lista' &&
           entrega !== null &&
