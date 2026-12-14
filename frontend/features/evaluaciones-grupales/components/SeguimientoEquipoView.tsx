@@ -53,8 +53,21 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
     const ia = calificacion.ia;
     const volver = `${ROUTES.docente.evaluacionGrupal(evaluacionId)}?tab=calificaciones`;
 
+    const respuestas = datos.preguntas.flatMap((p) => p.respuestas);
+    const respuestasCalificadas = respuestas.filter((r) => r.puntaje !== null).length;
+    const conNotaIndividual = datos.integrantes.filter((i) => i.nota_individual !== null).length;
+    const propuestaPendiente = ia.estado === 'lista' && !ia.resuelta;
+
+    const solicitar = async () => {
+        const nuevo = await ejecutar(
+            () => servicio.solicitarIa(evaluacionId, equipoId),
+            'No se pudo solicitar la corrección con IA',
+        );
+        if (nuevo) setDatos(nuevo);
+    };
+
     return (
-        <div className="space-y-6">
+        <div className="space-y-5">
             <BotonVolver href={volver}>Volver al seguimiento</BotonVolver>
 
             <header>
@@ -62,32 +75,51 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                 <p className="text-sm text-muted-foreground">{evaluacion.titulo}</p>
             </header>
 
-            {/* ----------------- Nota del equipo ----------------- */}
-            <NotaEquipo
-                key={`${calificacion.nota_grupal}-${calificacion.observaciones}`}
-                datos={datos}
-                ocupado={ocupado}
-                onGuardar={async (valor, observaciones) => {
-                    const nuevo = await ejecutar(
-                        () => servicio.calificarEquipo(evaluacionId, equipoId, valor, observaciones),
-                        'No se pudo guardar la nota del equipo',
-                        'Nota del equipo guardada.',
-                    );
-                    if (nuevo) setDatos(nuevo);
-                }}
-            />
+            {/* ----------------- Resumen ----------------- */}
+            <Card className="p-4">
+                <h2 className="sr-only">Resumen del equipo</h2>
+                <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 lg:grid-cols-5">
+                    {usaDocumento && (
+                        <Dato
+                            etiqueta="Documento"
+                            valor={entrega ? `Entregado (v${entrega.version})` : 'Sin entregar'}
+                        />
+                    )}
+                    {usaDocumento && (
+                        <Dato
+                            etiqueta="Propuesta de IA"
+                            valor={
+                                ia.estado === 'procesando'
+                                    ? 'Revisando…'
+                                    : ia.estado === 'error'
+                                      ? 'Con error'
+                                      : ia.estado === 'lista'
+                                        ? ia.resuelta
+                                            ? 'Resuelta'
+                                            : 'Pendiente de ti'
+                                        : 'No solicitada'
+                            }
+                        />
+                    )}
+                    <Dato etiqueta="Nota del equipo" valor={nota(calificacion.nota_grupal)} />
+                    {usaPreguntas && (
+                        <Dato etiqueta="Respuestas calificadas" valor={`${respuestasCalificadas}/${respuestas.length}`} />
+                    )}
+                    <Dato etiqueta="Notas individuales" valor={`${conNotaIndividual}/${datos.integrantes.length}`} />
+                </dl>
+            </Card>
 
             {/* ----------------- Documento + IA ----------------- */}
             {usaDocumento && (
                 <Card className="space-y-4 p-5">
-                    <CardHeader titulo="Documento entregado" descripcion="Una entrega oficial por equipo." />
+                    <CardHeader titulo="Documento del equipo" />
                     {entrega ? (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
                             <div className="min-w-0 text-sm">
                                 <p className="truncate font-medium">{entrega.nombre_archivo}</p>
                                 <p className="text-xs text-muted-foreground">
-                                    {tamano(entrega.tamano_bytes)} · entregado {fechaHora(entrega.entregado_en)}
-                                    {entrega.entregado_por ? ` por ${entrega.entregado_por}` : ''} · versión {entrega.version}
+                                    {tamano(entrega.tamano_bytes)} · {fechaHora(entrega.entregado_en)}
+                                    {entrega.entregado_por ? ` · ${entrega.entregado_por}` : ''}
                                 </p>
                             </div>
                             <button
@@ -109,7 +141,7 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
 
                     {entrega && !entrega.tiene_texto && (
                         <Alerta tono="aviso" titulo="No se pudo leer el texto del documento">
-                            Probablemente es un PDF escaneado. La IA no puede analizarlo: corrígelo manualmente.
+                            Probablemente es un PDF escaneado. Corrígelo manualmente.
                         </Alerta>
                     )}
 
@@ -118,20 +150,14 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h3 className="flex items-center gap-2 text-sm font-semibold">
                                     <Sparkles className="size-4 text-primary" aria-hidden="true" /> Propuesta de la IA
+                                    {ia.estado === 'lista' && ia.resuelta && (
+                                        <Badge tono="emerald">
+                                            {calificacion.nota_origen === 'ia' ? 'Aceptada' : 'Usada (nota editada)'}
+                                        </Badge>
+                                    )}
                                 </h3>
                                 {ia.estado !== 'procesando' && (
-                                    <button
-                                        type="button"
-                                        className={FORM_SECONDARY}
-                                        disabled={ocupado}
-                                        onClick={async () => {
-                                            const nuevo = await ejecutar(
-                                                () => servicio.solicitarIa(evaluacionId, equipoId),
-                                                'No se pudo solicitar la corrección con IA',
-                                            );
-                                            if (nuevo) setDatos(nuevo);
-                                        }}
-                                    >
+                                    <button type="button" className={FORM_SECONDARY} disabled={ocupado} onClick={() => void solicitar()}>
                                         {ia.estado === 'sin_solicitar' ? 'Corregir con IA' : 'Pedir nueva revisión'}
                                     </button>
                                 )}
@@ -147,67 +173,89 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                                     {ia.mensaje_error ?? 'Inténtalo de nuevo o corrige manualmente.'}
                                 </Alerta>
                             )}
+
                             {ia.estado === 'lista' && ia.puntaje !== null && (
                                 <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
                                     {ia.desactualizada && (
                                         <Alerta tono="aviso" titulo="El equipo cambió su entrega después de esta revisión">
-                                            Pide una nueva revisión para que la propuesta corresponda al documento actual.
+                                            Pide una nueva revisión: esta propuesta ya no corresponde al documento actual.
                                         </Alerta>
                                     )}
                                     <p className="text-sm">
                                         Nota propuesta: <strong className="text-2xl tabular-nums">{nota(ia.puntaje)}</strong>
                                         <span className="text-muted-foreground"> / 100</span>
                                         {ia.confianza !== null && (
-                                            <span className="ml-3 text-xs text-muted-foreground">
-                                                confianza {Math.round(ia.confianza * 100)}%
-                                            </span>
+                                            <span className="ml-3 text-xs text-muted-foreground">confianza {Math.round(ia.confianza * 100)}%</span>
                                         )}
                                     </p>
                                     {ia.valoracion && <p className="text-sm font-medium">{ia.valoracion}</p>}
-                                    {ia.explicacion && <p className="whitespace-pre-line text-sm">{ia.explicacion}</p>}
                                     {ia.errores.length > 0 && (
-                                        <ul className="list-disc space-y-1 pl-5 text-sm">
-                                            {ia.errores.map((e, i) => (
+                                        <ul className="list-disc space-y-0.5 pl-5 text-sm">
+                                            {ia.errores.slice(0, 3).map((e, i) => (
                                                 <li key={`${e.tipo}-${i}`}>{e.descripcion}</li>
                                             ))}
                                         </ul>
                                     )}
-                                    <p className="text-xs text-muted-foreground">
-                                        Es solo una propuesta para tu revisión. No cuenta como nota hasta que la aceptes o la
-                                        edites arriba.
-                                    </p>
-                                    <div className="flex flex-wrap gap-2">
-                                        <button
-                                            type="button"
-                                            className={FORM_PRIMARY}
-                                            disabled={ocupado}
-                                            onClick={async () => {
-                                                const nuevo = await ejecutar(
-                                                    () => servicio.aceptarIa(evaluacionId, equipoId),
-                                                    'No se pudo aceptar la propuesta',
-                                                    'Propuesta aceptada como nota del equipo.',
-                                                );
-                                                if (nuevo) setDatos(nuevo);
-                                            }}
-                                        >
-                                            Aceptar propuesta
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className={FORM_SECONDARY}
-                                            disabled={ocupado}
-                                            onClick={async () => {
-                                                const nuevo = await ejecutar(
-                                                    () => servicio.descartarIa(evaluacionId, equipoId),
-                                                    'No se pudo descartar la propuesta',
-                                                    'Propuesta descartada.',
-                                                );
-                                                if (nuevo) setDatos(nuevo);
-                                            }}
-                                        >
-                                            Descartar y calificar manualmente
-                                        </button>
-                                    </div>
+                                    {(ia.explicacion || ia.errores.length > 3) && (
+                                        <details className="text-sm">
+                                            <summary className="cursor-pointer text-xs font-medium text-primary">Ver análisis completo</summary>
+                                            {ia.explicacion && <p className="mt-2 whitespace-pre-line">{ia.explicacion}</p>}
+                                            {ia.errores.length > 3 && (
+                                                <ul className="mt-2 list-disc space-y-0.5 pl-5">
+                                                    {ia.errores.slice(3).map((e, i) => (
+                                                        <li key={`${e.tipo}-r-${i}`}>{e.descripcion}</li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </details>
+                                    )}
+
+                                    {propuestaPendiente && !ia.desactualizada && (
+                                        <div className="space-y-2 border-t border-border pt-3">
+                                            <p className="text-xs text-muted-foreground">
+                                                Es solo una propuesta: no cuenta como nota hasta que la aceptes. Al aceptar se usa como nota del equipo y se
+                                                copian las observaciones (puedes editarlas después).
+                                            </p>
+                                            <div className="flex flex-wrap gap-2">
+                                                <button
+                                                    type="button"
+                                                    className={FORM_PRIMARY}
+                                                    disabled={ocupado}
+                                                    onClick={async () => {
+                                                        const nuevo = await ejecutar(
+                                                            () => servicio.aceptarIa(evaluacionId, equipoId),
+                                                            'No se pudo aceptar la propuesta',
+                                                            'Propuesta aceptada como nota del equipo.',
+                                                        );
+                                                        if (nuevo) setDatos(nuevo);
+                                                    }}
+                                                >
+                                                    Aceptar propuesta
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className={FORM_SECONDARY}
+                                                    disabled={ocupado}
+                                                    onClick={async () => {
+                                                        const nuevo = await ejecutar(
+                                                            () => servicio.descartarIa(evaluacionId, equipoId),
+                                                            'No se pudo descartar la propuesta',
+                                                            'Propuesta descartada.',
+                                                        );
+                                                        if (nuevo) setDatos(nuevo);
+                                                    }}
+                                                >
+                                                    Descartar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                    {ia.resuelta && (
+                                        <p className="border-t border-border pt-3 text-xs text-muted-foreground">
+                                            Ya usaste esta propuesta. Para cambiar la nota edítala abajo, o pide una nueva revisión (la nota actual
+                                            no cambia hasta que aceptes la nueva).
+                                        </p>
+                                    )}
                                 </div>
                             )}
                         </div>
@@ -215,59 +263,76 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                 </Card>
             )}
 
+            {/* ----------------- Nota del equipo ----------------- */}
+            <NotaEquipo
+                key={`${calificacion.nota_grupal}-${calificacion.observaciones}`}
+                datos={datos}
+                ocupado={ocupado}
+                onGuardar={async (valor, observaciones) => {
+                    const nuevo = await ejecutar(
+                        () => servicio.calificarEquipo(evaluacionId, equipoId, valor, observaciones),
+                        'No se pudo guardar la nota del equipo',
+                        'Nota del equipo guardada.',
+                    );
+                    if (nuevo) setDatos(nuevo);
+                }}
+            />
+
             {/* ----------------- Preguntas ----------------- */}
             {usaPreguntas && (
-                <Card className="space-y-4 p-5">
+                <Card className="space-y-3 p-5">
                     <CardHeader
                         titulo="Respuestas a las preguntas"
                         descripcion={
-                            evaluacion.modo_respuesta === 'colaborativa'
-                                ? 'Respuesta conjunta del equipo.'
-                                : 'Respuesta de cada integrante.'
+                            evaluacion.modo_respuesta === 'colaborativa' ? 'Respuesta conjunta del equipo.' : 'Respuesta de cada integrante.'
                         }
                     />
                     {datos.sugerencia_preguntas_equipo && (
                         <SugerenciaTexto s={datos.sugerencia_preguntas_equipo} texto="Sugerencia para la nota del equipo" />
                     )}
-                    {datos.preguntas.map((pregunta, indice) => (
-                        <div key={pregunta.id} className="space-y-3 rounded-lg border border-border p-4">
-                            <p className="text-sm font-semibold">
-                                {indice + 1}. {pregunta.enunciado}{' '}
-                                <span className="font-normal text-muted-foreground">({nota(pregunta.puntaje_max)} pts)</span>
-                            </p>
-                            {pregunta.respuestas.length === 0 && (
-                                <p className="text-sm text-muted-foreground">Sin respuesta todavía.</p>
-                            )}
-                            {pregunta.respuestas.map((respuesta) => (
-                                <FilaRespuesta
-                                    key={`${respuesta.id}-${respuesta.puntaje}-${respuesta.retroalimentacion}`}
-                                    respuesta={respuesta}
-                                    maximo={pregunta.puntaje_max}
-                                    ocupado={ocupado}
-                                    onGuardar={async (puntaje, texto) => {
-                                        const nuevo = await ejecutar(
-                                            () => servicio.calificarRespuesta(evaluacionId, respuesta.id, puntaje, texto),
-                                            'No se pudo guardar el puntaje',
-                                            'Puntaje guardado.',
-                                        );
-                                        if (nuevo) setDatos(nuevo);
-                                    }}
-                                />
-                            ))}
-                        </div>
-                    ))}
+                    {datos.preguntas.map((pregunta, indice) => {
+                        const calificadas = pregunta.respuestas.filter((r) => r.puntaje !== null).length;
+                        return (
+                            <details key={pregunta.id} className="rounded-lg border border-border">
+                                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 p-3 text-sm font-medium">
+                                    <span className="min-w-0 flex-1">
+                                        {indice + 1}. {pregunta.enunciado}
+                                    </span>
+                                    <Badge tono={pregunta.respuestas.length > 0 && calificadas === pregunta.respuestas.length ? 'emerald' : 'slate'}>
+                                        {pregunta.respuestas.length === 0 ? 'Sin respuesta' : `${calificadas}/${pregunta.respuestas.length} calificadas`}
+                                    </Badge>
+                                </summary>
+                                <div className="space-y-3 border-t border-border p-3">
+                                    {pregunta.respuestas.length === 0 && <p className="text-sm text-muted-foreground">Sin respuesta todavía.</p>}
+                                    {pregunta.respuestas.map((respuesta) => (
+                                        <FilaRespuesta
+                                            key={`${respuesta.id}-${respuesta.puntaje}-${respuesta.retroalimentacion}`}
+                                            respuesta={respuesta}
+                                            maximo={pregunta.puntaje_max}
+                                            ocupado={ocupado}
+                                            onGuardar={async (puntaje, texto) => {
+                                                const nuevo = await ejecutar(
+                                                    () => servicio.calificarRespuesta(evaluacionId, respuesta.id, puntaje, texto),
+                                                    'No se pudo guardar el puntaje',
+                                                    'Puntaje guardado.',
+                                                );
+                                                if (nuevo) setDatos(nuevo);
+                                            }}
+                                        />
+                                    ))}
+                                </div>
+                            </details>
+                        );
+                    })}
                 </Card>
             )}
 
             {/* ----------------- Integrantes ----------------- */}
             <Card className="space-y-4 p-5">
                 <CardHeader
-                    titulo="Aporte individual"
-                    descripcion="La nota individual mide el aporte y los conocimientos de cada estudiante."
+                    titulo="Nota individual de cada integrante"
+                    descripcion="La decides tú. La IA no califica personas: el documento es del equipo y no sabe quién escribió qué."
                 />
-                <Alerta tono="info" titulo="Las evidencias apoyan tu decisión, no la reemplazan">
-                    Tener más acciones registradas no significa haber trabajado mejor: los números de abajo son orientativos.
-                </Alerta>
                 {datos.integrantes.map((integrante) => (
                     <FilaIntegrante
                         key={`${integrante.estudiante_id}-${integrante.nota_individual}-${integrante.observaciones_individual}`}
@@ -286,12 +351,12 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                 ))}
             </Card>
 
-            {/* ----------------- Tareas y actividad ----------------- */}
-            <div className="grid gap-4 lg:grid-cols-2">
-                <Card className="space-y-3 p-5">
-                    <CardHeader titulo="Tareas del equipo" />
-                    {datos.tareas.length === 0 && <p className="text-sm text-muted-foreground">No registraron tareas.</p>}
-                    <ul className="divide-y divide-border">
+            {/* ----------------- Tareas y actividad (plegadas) ----------------- */}
+            <Card className="space-y-3 p-5">
+                <details>
+                    <summary className="cursor-pointer text-sm font-semibold">Tareas del equipo ({datos.tareas.length})</summary>
+                    {datos.tareas.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No registraron tareas.</p>}
+                    <ul className="mt-2 divide-y divide-border">
                         {datos.tareas.map((t) => (
                             <li key={t.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                                 <span className="min-w-0">
@@ -304,11 +369,11 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                             </li>
                         ))}
                     </ul>
-                </Card>
-                <Card className="space-y-3 p-5">
-                    <CardHeader titulo="Historial de actividad" descripcion="Evidencia de participación (más reciente primero)." />
-                    {datos.actividad.length === 0 && <p className="text-sm text-muted-foreground">Sin actividad registrada.</p>}
-                    <ul className="max-h-96 divide-y divide-border overflow-y-auto">
+                </details>
+                <details>
+                    <summary className="cursor-pointer text-sm font-semibold">Historial de actividad ({datos.actividad.length})</summary>
+                    <p className="mt-1 text-xs text-muted-foreground">Evidencia de participación, no una nota: más acciones no significa mejor trabajo.</p>
+                    <ul className="mt-2 max-h-96 divide-y divide-border overflow-y-auto">
                         {datos.actividad.map((a) => (
                             <li key={a.id} className="py-2 text-sm">
                                 <span className="font-medium">{a.estudiante ?? 'Sistema'}</span> {a.detalle.charAt(0).toLowerCase() + a.detalle.slice(1)}
@@ -316,8 +381,8 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                             </li>
                         ))}
                     </ul>
-                </Card>
-            </div>
+                </details>
+            </Card>
         </div>
     );
 }
@@ -466,6 +531,25 @@ function FilaRespuesta({
     );
 }
 
+/**
+ * Sugerencia numérica SIN IA, solo con evidencias que ya existen:
+ *  - el % obtenido en sus respuestas individuales (si las hubo),
+ *  - la valoración de sus compañeros (1 a 5, llevada a 100 multiplicando por 20).
+ * Es una referencia: el docente decide.
+ */
+function sugerirNotaIndividual(i: IntegranteSeguimiento, pares: boolean): { valor: number; base: string } | null {
+    const partes: { valor: number; base: string }[] = [];
+    if (i.sugerencia_preguntas?.porcentaje !== null && i.sugerencia_preguntas?.porcentaje !== undefined) {
+        partes.push({ valor: i.sugerencia_preguntas.porcentaje, base: 'sus respuestas' });
+    }
+    if (pares && i.valoracion_companeros !== null) {
+        partes.push({ valor: i.valoracion_companeros * 20, base: 'la valoración de sus compañeros' });
+    }
+    if (partes.length === 0) return null;
+    const promedio = partes.reduce((suma, p) => suma + p.valor, 0) / partes.length;
+    return { valor: Math.round(promedio * 100) / 100, base: partes.map((p) => p.base).join(' y ') };
+}
+
 function FilaIntegrante({
     integrante,
     pares,
@@ -480,6 +564,7 @@ function FilaIntegrante({
     const [valor, setValor] = useState(integrante.nota_individual === null ? '' : String(integrante.nota_individual));
     const [observaciones, setObservaciones] = useState(integrante.observaciones_individual ?? '');
     const [error, setError] = useState('');
+    const sugerencia = sugerirNotaIndividual(integrante, pares);
 
     const guardar = () => {
         const numero = Number(valor);
@@ -491,36 +576,15 @@ function FilaIntegrante({
     };
 
     return (
-        <div className="space-y-3 rounded-lg border border-border p-4">
-            <div>
+        <div className="space-y-2 rounded-lg border border-border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold">{integrante.nombre_completo}</h3>
-                <p className="text-xs text-muted-foreground">{integrante.correo}</p>
+                <p className="text-xs text-muted-foreground">
+                    {integrante.acciones} acciones · tareas {integrante.tareas_completadas}/{integrante.tareas_asignadas}
+                    {pares && integrante.valoracion_companeros !== null && ` · compañeros ${nota(integrante.valoracion_companeros)}/5`}
+                    {pares && integrante.autoevaluacion !== null && ` · autoeval. ${integrante.autoevaluacion}/5`}
+                </p>
             </div>
-
-            <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                <Dato etiqueta="Acciones registradas" valor={String(integrante.acciones)} />
-                <Dato
-                    etiqueta="Tareas completadas"
-                    valor={`${integrante.tareas_completadas}/${integrante.tareas_asignadas}`}
-                />
-                {pares && (
-                    <>
-                        <Dato
-                            etiqueta="Valoración de compañeros"
-                            valor={
-                                integrante.valoracion_companeros === null
-                                    ? '—'
-                                    : `${nota(integrante.valoracion_companeros)} / 5 (${integrante.cantidad_valoraciones})`
-                            }
-                        />
-                        <Dato etiqueta="Autoevaluación" valor={integrante.autoevaluacion === null ? '—' : `${integrante.autoevaluacion} / 5`} />
-                    </>
-                )}
-            </dl>
-
-            {integrante.sugerencia_preguntas && (
-                <SugerenciaTexto s={integrante.sugerencia_preguntas} texto="Sugerencia por sus respuestas" />
-            )}
 
             {pares && (integrante.comentarios_recibidos.length > 0 || integrante.comentario_autoevaluacion) && (
                 <details className="text-sm">
@@ -540,10 +604,19 @@ function FilaIntegrante({
                 </details>
             )}
 
+            {sugerencia && (
+                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    Referencia según {sugerencia.base}: <strong className="text-foreground">{nota(sugerencia.valor)}</strong>
+                    <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => setValor(String(sugerencia.valor))}>
+                        Usar este valor
+                    </button>
+                </p>
+            )}
+
             {error && <p className="text-xs text-destructive" role="alert">{error}</p>}
-            <div className="grid gap-3 sm:grid-cols-[8rem_1fr_auto] sm:items-end">
-                <label className="text-sm font-medium">
-                    Nota individual
+            <div className="grid gap-2 sm:grid-cols-[7rem_1fr_auto] sm:items-end">
+                <label className="text-xs font-medium">
+                    Nota (0–100)
                     <input
                         type="number"
                         min={0}
@@ -555,7 +628,7 @@ function FilaIntegrante({
                         onChange={(e) => setValor(e.target.value)}
                     />
                 </label>
-                <label className="text-sm font-medium">
+                <label className="text-xs font-medium">
                     Observaciones
                     <input
                         className={FORM_INPUT}

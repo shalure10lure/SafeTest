@@ -115,6 +115,8 @@ export interface PropuestaIa {
     confianza: number | null;
     modelo: string | null;
     mensaje_error: string | null;
+    /** El docente ya aceptó la propuesta o la usó para calificar. */
+    resuelta: boolean;
     desactualizada: boolean;
 }
 
