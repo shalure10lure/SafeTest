@@ -1,0 +1,365 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { FileText, ListChecks, Layers } from 'lucide-react';
+
+import Alerta from '@/components/ui/Alerta';
+import { Card } from '@/components/ui/Card';
+import { FORM_INPUT, FORM_PRIMARY } from '@/components/ui/form-styles';
+import { paralelosService } from '@/features/paralelos/services/paralelos.service';
+import type { Paralelo } from '@/features/paralelos/types';
+import { cn } from '@/lib/utils';
+
+import { aInputFecha, desdeInputFecha } from '../formato';
+import type { DatosEvaluacionGrupal, Modalidad, ModoRespuesta } from '../types';
+
+interface Props {
+    /** Si se pasa, el formulario edita; si no, crea (y muestra el selector de paralelo). */
+    inicial?: DatosEvaluacionGrupal;
+    textoBoton: string;
+    ocupado: boolean;
+    onGuardar: (datos: DatosEvaluacionGrupal, paraleloId: number | null) => void;
+}
+
+const VACIO: DatosEvaluacionGrupal = {
+    titulo: '',
+    descripcion: null,
+    instrucciones: null,
+    rubrica: null,
+    modalidad: 'documento',
+    modo_respuesta: 'colaborativa',
+    integrantes_por_equipo: 3,
+    ver_otros_equipos: false,
+    evaluacion_pares: true,
+    ponderacion_grupal: 70,
+    disponible_desde: null,
+    disponible_hasta: null,
+};
+
+const MODALIDADES: { valor: Modalidad; titulo: string; texto: string; icono: typeof FileText }[] = [
+    {
+        valor: 'documento',
+        titulo: 'Documento o proyecto',
+        texto: 'Cada equipo entrega un archivo. La IA puede proponer una nota que tú apruebas.',
+        icono: FileText,
+    },
+    {
+        valor: 'preguntas',
+        titulo: 'Preguntas',
+        texto: 'Los equipos responden preguntas abiertas, juntos o cada uno por su cuenta.',
+        icono: ListChecks,
+    },
+    {
+        valor: 'mixta',
+        titulo: 'Preguntas y documento',
+        texto: 'Combina ambas: preguntas más una entrega final del equipo.',
+        icono: Layers,
+    },
+];
+
+const MODOS: { valor: ModoRespuesta; titulo: string; texto: string }[] = [
+    {
+        valor: 'colaborativa',
+        titulo: 'El equipo responde junto',
+        texto: 'Una sola respuesta por pregunta, escrita entre todos. Evalúa el resultado del equipo.',
+    },
+    {
+        valor: 'individual',
+        titulo: 'Cada integrante responde',
+        texto: 'Cada estudiante responde las mismas preguntas. Te permite ver qué sabe cada uno.',
+    },
+];
+
+export default function FormularioEvaluacionGrupal({ inicial, textoBoton, ocupado, onGuardar }: Props) {
+    const editando = Boolean(inicial);
+    const [datos, setDatos] = useState<DatosEvaluacionGrupal>(inicial ?? VACIO);
+    const [desde, setDesde] = useState(aInputFecha(inicial?.disponible_desde));
+    const [hasta, setHasta] = useState(aInputFecha(inicial?.disponible_hasta));
+    const [paralelos, setParalelos] = useState<Paralelo[]>([]);
+    const [paraleloId, setParaleloId] = useState('');
+    const [errorParalelos, setErrorParalelos] = useState('');
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        if (editando) return;
+        paralelosService
+            .getAll()
+            .then(setParalelos)
+            .catch(() => setErrorParalelos('No se pudieron cargar tus paralelos.'));
+    }, [editando]);
+
+    const cambiar = <K extends keyof DatosEvaluacionGrupal>(clave: K, valor: DatosEvaluacionGrupal[K]) =>
+        setDatos((actual) => ({ ...actual, [clave]: valor }));
+
+    const usaPreguntas = datos.modalidad !== 'documento';
+    const usaDocumento = datos.modalidad !== 'preguntas';
+
+    const enviar = (evento: FormEvent) => {
+        evento.preventDefault();
+        setError('');
+
+        if (!datos.titulo.trim()) return setError('Escribe un título para la evaluación.');
+        if (!editando && !paraleloId) return setError('Selecciona el paralelo al que va dirigida.');
+        if (desde && hasta && new Date(hasta) <= new Date(desde)) {
+            return setError('La fecha límite debe ser posterior a la fecha de inicio.');
+        }
+
+        onGuardar(
+            {
+                ...datos,
+                titulo: datos.titulo.trim(),
+                disponible_desde: desdeInputFecha(desde),
+                disponible_hasta: desdeInputFecha(hasta),
+            },
+            editando ? null : Number(paraleloId),
+        );
+    };
+
+    return (
+        <form onSubmit={enviar} className="space-y-6" noValidate>
+            {error && <Alerta tono="error" titulo={error} />}
+            {errorParalelos && <Alerta tono="error" titulo={errorParalelos} />}
+
+            <Card className="space-y-4 p-5">
+                <h2 className="text-sm font-semibold">1. ¿Qué evaluación es?</h2>
+
+                <label className="block space-y-1.5 text-sm font-medium">
+                    Título
+                    <input
+                        className={FORM_INPUT}
+                        value={datos.titulo}
+                        maxLength={200}
+                        onChange={(e) => cambiar('titulo', e.target.value)}
+                        placeholder="Ej.: Proyecto de investigación — Unidad 2"
+                    />
+                </label>
+
+                {!editando && (
+                    <label className="block space-y-1.5 text-sm font-medium">
+                        Paralelo
+                        <select
+                            className={FORM_INPUT}
+                            value={paraleloId}
+                            onChange={(e) => setParaleloId(e.target.value)}
+                        >
+                            <option value="">Selecciona un paralelo…</option>
+                            {paralelos.map((p) => (
+                                <option key={p.paralelo_id} value={p.paralelo_id}>
+                                    {p.materia?.nombre ?? 'Materia'} — {p.nombre_paralelo}
+                                    {p.semestre ? ` (${p.semestre.gestion})` : ''}
+                                </option>
+                            ))}
+                        </select>
+                        <span className="block text-xs font-normal text-muted-foreground">
+                            Los equipos se arman con los estudiantes inscritos en este paralelo.
+                        </span>
+                    </label>
+                )}
+
+                <label className="block space-y-1.5 text-sm font-medium">
+                    Descripción breve <span className="font-normal text-muted-foreground">(opcional)</span>
+                    <textarea
+                        className={cn(FORM_INPUT, 'min-h-20')}
+                        value={datos.descripcion ?? ''}
+                        maxLength={2000}
+                        onChange={(e) => cambiar('descripcion', e.target.value || null)}
+                    />
+                </label>
+            </Card>
+
+            <Card className="space-y-4 p-5">
+                <h2 className="text-sm font-semibold">2. ¿Qué tienen que hacer los equipos?</h2>
+
+                <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Modalidad">
+                    {MODALIDADES.map(({ valor, titulo, texto, icono: Icono }) => (
+                        <button
+                            key={valor}
+                            type="button"
+                            role="radio"
+                            aria-checked={datos.modalidad === valor}
+                            onClick={() => cambiar('modalidad', valor)}
+                            className={cn(
+                                'rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                                datos.modalidad === valor
+                                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                    : 'border-border bg-card hover:bg-muted',
+                            )}
+                        >
+                            <Icono className="mb-2 size-5 text-primary" aria-hidden="true" />
+                            <p className="text-sm font-semibold">{titulo}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">{texto}</p>
+                        </button>
+                    ))}
+                </div>
+
+                {usaPreguntas && (
+                    <div className="space-y-2">
+                        <p className="text-sm font-medium">¿Cómo responden las preguntas?</p>
+                        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Modo de respuesta">
+                            {MODOS.map(({ valor, titulo, texto }) => (
+                                <button
+                                    key={valor}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={datos.modo_respuesta === valor}
+                                    onClick={() => cambiar('modo_respuesta', valor)}
+                                    className={cn(
+                                        'rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                                        datos.modo_respuesta === valor
+                                            ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                            : 'border-border bg-card hover:bg-muted',
+                                    )}
+                                >
+                                    <p className="text-sm font-semibold">{titulo}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">{texto}</p>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {usaDocumento && (
+                    <>
+                        <label className="block space-y-1.5 text-sm font-medium">
+                            Instrucciones del documento o proyecto
+                            <textarea
+                                className={cn(FORM_INPUT, 'min-h-32')}
+                                value={datos.instrucciones ?? ''}
+                                maxLength={8000}
+                                onChange={(e) => cambiar('instrucciones', e.target.value || null)}
+                                placeholder="Qué deben entregar, extensión, formato, temas a cubrir…"
+                            />
+                            <span className="block text-xs font-normal text-muted-foreground">
+                                Los estudiantes lo leen, y la IA lo usa para saber qué se pedía.
+                            </span>
+                        </label>
+
+                        <label className="block space-y-1.5 text-sm font-medium">
+                            Rúbrica o criterios de evaluación
+                            <textarea
+                                className={cn(FORM_INPUT, 'min-h-32')}
+                                value={datos.rubrica ?? ''}
+                                maxLength={8000}
+                                onChange={(e) => cambiar('rubrica', e.target.value || null)}
+                                placeholder={'Ej.:\n- Desarrollo del tema (40 pts)\n- Estructura y claridad (30 pts)\n- Conclusiones (30 pts)'}
+                            />
+                            <span className="block text-xs font-normal text-muted-foreground">
+                                Los estudiantes la ven para saber cómo se evalúa, y la IA la aplica al corregir.
+                            </span>
+                        </label>
+                    </>
+                )}
+            </Card>
+
+            <Card className="space-y-4 p-5">
+                <h2 className="text-sm font-semibold">3. Equipos y calificación</h2>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block space-y-1.5 text-sm font-medium">
+                        Máximo de integrantes por equipo
+                        <input
+                            type="number"
+                            min={2}
+                            max={10}
+                            className={FORM_INPUT}
+                            value={datos.integrantes_por_equipo}
+                            onChange={(e) => cambiar('integrantes_por_equipo', Number(e.target.value))}
+                        />
+                    </label>
+                </div>
+
+                <div className="space-y-2">
+                    <label htmlFor="ponderacion" className="block text-sm font-medium">
+                        ¿Cuánto vale cada nota?
+                    </label>
+                    <input
+                        id="ponderacion"
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={datos.ponderacion_grupal}
+                        onChange={(e) => cambiar('ponderacion_grupal', Number(e.target.value))}
+                        className="w-full accent-primary"
+                    />
+                    <div className="flex justify-between text-sm">
+                        <span>
+                            <strong>{datos.ponderacion_grupal}%</strong> nota del equipo
+                        </span>
+                        <span>
+                            <strong>{100 - datos.ponderacion_grupal}%</strong> nota individual
+                        </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        La nota del equipo mide el resultado del trabajo. La individual mide el aporte y los conocimientos de
+                        cada estudiante. Nota final = equipo × {datos.ponderacion_grupal}% + individual × {100 - datos.ponderacion_grupal}%.
+                    </p>
+                </div>
+
+                <label className="flex items-start gap-3 text-sm">
+                    <input
+                        type="checkbox"
+                        className="mt-1 size-4 accent-primary"
+                        checked={datos.evaluacion_pares}
+                        onChange={(e) => cambiar('evaluacion_pares', e.target.checked)}
+                    />
+                    <span>
+                        <strong className="font-medium">Pedir autoevaluación y valoración entre compañeros</strong>
+                        <span className="block text-xs text-muted-foreground">
+                            Cada estudiante valora su aporte y el de su equipo (1 a 5). Solo tú ves los resultados y los
+                            comentarios; te ayudan a decidir la nota individual.
+                        </span>
+                    </span>
+                </label>
+
+                <label className="flex items-start gap-3 text-sm">
+                    <input
+                        type="checkbox"
+                        className="mt-1 size-4 accent-primary"
+                        checked={datos.ver_otros_equipos}
+                        onChange={(e) => cambiar('ver_otros_equipos', e.target.checked)}
+                    />
+                    <span>
+                        <strong className="font-medium">Permitir ver la composición de los otros equipos</strong>
+                        <span className="block text-xs text-muted-foreground">
+                            Cada estudiante siempre ve a su propio equipo. Si lo activas, también verá quién está en los demás.
+                        </span>
+                    </span>
+                </label>
+            </Card>
+
+            <Card className="space-y-4 p-5">
+                <h2 className="text-sm font-semibold">4. Fechas</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block space-y-1.5 text-sm font-medium">
+                        Disponible desde <span className="font-normal text-muted-foreground">(opcional)</span>
+                        <input
+                            type="datetime-local"
+                            className={FORM_INPUT}
+                            value={desde}
+                            onChange={(e) => setDesde(e.target.value)}
+                        />
+                    </label>
+                    <label className="block space-y-1.5 text-sm font-medium">
+                        Fecha límite <span className="font-normal text-muted-foreground">(opcional)</span>
+                        <input
+                            type="datetime-local"
+                            className={FORM_INPUT}
+                            value={hasta}
+                            onChange={(e) => setHasta(e.target.value)}
+                        />
+                    </label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                    Fuera de estas fechas los estudiantes pueden leer la actividad, pero no modificar ni entregar nada.
+                </p>
+            </Card>
+
+            <div className="flex justify-end">
+                <button type="submit" className={FORM_PRIMARY} disabled={ocupado}>
+                    {ocupado ? 'Guardando…' : textoBoton}
+                </button>
+            </div>
+        </form>
+    );
+}
