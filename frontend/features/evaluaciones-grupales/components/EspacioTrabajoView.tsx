@@ -13,6 +13,7 @@ import { ETIQUETA_MODALIDAD, ETIQUETA_MODO, ETIQUETA_VENTANA, fechaHora, nota } 
 import { estudianteGrupalService } from '../services/estudiante-grupal.service';
 import type { EspacioTrabajo } from '../types';
 import EntregaEquipo from './EntregaEquipo';
+import EntregaFinal from './EntregaFinal';
 import RespuestasPreguntas from './RespuestasPreguntas';
 import TareasEquipo from './TareasEquipo';
 import ValoracionesEquipo from './ValoracionesEquipo';
@@ -41,7 +42,9 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
 
     const { evaluacion, equipo } = espacio;
     const abierta = evaluacion.estado_ventana === 'abierta';
-    const soloLectura = !abierta;
+    // Fuera de fecha o tras la entrega final el trabajo del equipo queda en solo lectura.
+    const trabajoBloqueado = !abierta || Boolean(equipo?.entregado);
+    const soloLectura = trabajoBloqueado;
     const usaPreguntas = evaluacion.modalidad !== 'documento';
     const usaDocumento = evaluacion.modalidad !== 'preguntas';
     const actualizar = (nuevo: EspacioTrabajo) => setLocal(nuevo);
@@ -128,7 +131,9 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                     <TareasEquipo espacio={espacio} soloLectura={soloLectura} onActualizar={actualizar} />
                     {usaPreguntas && <RespuestasPreguntas espacio={espacio} soloLectura={soloLectura} />}
                     {usaDocumento && <EntregaEquipo espacio={espacio} soloLectura={soloLectura} onActualizar={actualizar} />}
-                    <ValoracionesEquipo espacio={espacio} soloLectura={soloLectura} onActualizar={actualizar} />
+                    {!espacio.calificacion && <EntregaFinal espacio={espacio} fueraDeFecha={!abierta} onActualizar={actualizar} />}
+                    {/* La valoración entre compañeros es individual: sigue abierta hasta la fecha límite. */}
+                    <ValoracionesEquipo espacio={espacio} soloLectura={!abierta} onActualizar={actualizar} />
 
                     <Card className="space-y-3 p-5">
                         <CardHeader titulo="Actividad reciente del equipo" descripcion="Sirve como registro de quién hizo qué." />

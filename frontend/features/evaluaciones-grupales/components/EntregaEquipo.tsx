@@ -58,8 +58,8 @@ export default function EntregaEquipo({ espacio, soloLectura, onActualizar }: Pr
     return (
         <Card className="space-y-4 p-5">
             <CardHeader
-                titulo="Entrega del equipo"
-                descripcion="Se registra una sola entrega oficial por equipo. Cualquier integrante puede subirla o reemplazarla antes de la fecha límite."
+                titulo="Documento del equipo"
+                descripcion="Sube el documento final. Puedes reemplazarlo mientras el equipo no haya hecho la entrega final (más abajo)."
             />
 
             {entrega ? (

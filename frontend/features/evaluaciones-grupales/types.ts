@@ -162,7 +162,7 @@ export interface SeguimientoEquipo {
         estado_ventana: EstadoVentana;
         calificaciones_publicadas_en: string | null;
     };
-    equipo: { id: number; nombre: string };
+    equipo: { id: number; nombre: string; entregado_en: string | null; entregado_por: string | null };
     integrantes: IntegranteSeguimiento[];
     tareas: TareaVista[];
     actividad: { id: number; estudiante: string | null; tipo: string; detalle: string; fecha: string }[];
@@ -261,6 +261,8 @@ export interface EspacioTrabajo {
     equipo: {
         id: number;
         nombre: string;
+        /** Con valor, el equipo ya hizo la entrega final y el trabajo está bloqueado. */
+        entregado: { en: string; por: string | null } | null;
         integrantes: { estudiante_id: number; nombre_completo: string; soy_yo: boolean }[];
     } | null;
     otros_equipos?: { id: number; nombre: string; integrantes: string[] }[];

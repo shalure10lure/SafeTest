@@ -112,6 +112,10 @@ class EvaluacionesGrupalesService extends BaseService {
         );
     }
 
+    reabrirEntrega(id: number, equipoId: number) {
+        return this.post<SeguimientoEquipo, Record<string, never>>(`/${id}/equipos/${equipoId}/reabrir`, {});
+    }
+
     solicitarIa(id: number, equipoId: number) {
         return this.post<SeguimientoEquipo, Record<string, never>>(`/${id}/equipos/${equipoId}/ia`, {});
     }

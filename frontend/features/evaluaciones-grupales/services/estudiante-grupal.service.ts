@@ -58,6 +58,10 @@ class EstudianteGrupalService extends BaseService {
         });
     }
 
+    entregarTrabajo(id: number) {
+        return this.post<EspacioTrabajo, Record<string, never>>(`/${id}/entregar`, {});
+    }
+
     guardarValoraciones(
         id: number,
         valoraciones: { evaluado_id: number; puntaje: number; comentario: string | null }[],

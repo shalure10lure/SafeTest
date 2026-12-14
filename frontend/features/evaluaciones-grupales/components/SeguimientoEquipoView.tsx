@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Download, Sparkles } from 'lucide-react';
+import { Download, RotateCcw, Sparkles } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
 import BotonVolver from '@/components/ui/BotonVolver';
 import { Badge, Card, CardHeader } from '@/components/ui/Card';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FORM_INPUT, FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 import { ROUTES } from '@/constants/routes';
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
@@ -31,6 +32,7 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
     );
     // Cada acción devuelve el seguimiento actualizado; reemplaza al cargado.
     const [local, setDatos] = useState<SeguimientoEquipo | null>(null);
+    const [confirmarReapertura, setConfirmarReapertura] = useState(false);
     const datos = local ?? cargado;
 
     // Mientras la IA trabaja se consulta el estado cada pocos segundos.
@@ -74,6 +76,31 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                 <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{datos.equipo.nombre}</h1>
                 <p className="text-sm text-muted-foreground">{evaluacion.titulo}</p>
             </header>
+
+            {/* ----------------- Estado de la entrega final ----------------- */}
+            {datos.equipo.entregado_en ? (
+                <Alerta tono="exito" titulo="El equipo hizo la entrega final">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <span>
+                            Entregado el {fechaHora(datos.equipo.entregado_en)}
+                            {datos.equipo.entregado_por ? ` por ${datos.equipo.entregado_por}` : ''}. Su trabajo está bloqueado.
+                        </span>
+                        <button
+                            type="button"
+                            className={FORM_SECONDARY}
+                            disabled={ocupado || evaluacion.calificaciones_publicadas_en !== null}
+                            title={evaluacion.calificaciones_publicadas_en ? 'Oculta las notas antes de reabrir' : undefined}
+                            onClick={() => setConfirmarReapertura(true)}
+                        >
+                            <RotateCcw className="size-4" aria-hidden="true" /> Reabrir para edición
+                        </button>
+                    </div>
+                </Alerta>
+            ) : (
+                <Alerta tono="info" titulo="El equipo todavía no hizo la entrega final">
+                    Puede seguir editando su trabajo. La corrección con IA estará disponible cuando entregue o cuando cierre la fecha límite.
+                </Alerta>
+            )}
 
             {/* ----------------- Resumen ----------------- */}
             <Card className="p-4">
@@ -383,6 +410,26 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                     </ul>
                 </details>
             </Card>
+
+            <ConfirmDialog
+                abierto={confirmarReapertura}
+                titulo="¿Reabrir la entrega del equipo?"
+                textoConfirmar="Reabrir"
+                procesando={ocupado}
+                onConfirmar={async () => {
+                    setConfirmarReapertura(false);
+                    const nuevo = await ejecutar(
+                        () => servicio.reabrirEntrega(evaluacionId, equipoId),
+                        'No se pudo reabrir la entrega',
+                        'Entrega reabierta: el equipo puede editar de nuevo.',
+                    );
+                    if (nuevo) setDatos(nuevo);
+                }}
+                onCancelar={() => setConfirmarReapertura(false)}
+            >
+                El equipo podrá modificar tareas, respuestas y documento, y tendrá que volver a entregar. Solo es posible mientras la fecha
+                límite no haya pasado y las notas no estén publicadas.
+            </ConfirmDialog>
         </div>
     );
 }
