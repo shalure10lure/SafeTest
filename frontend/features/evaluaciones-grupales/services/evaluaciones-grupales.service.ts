@@ -1,0 +1,160 @@
+import apiClient from '@/lib/axios/client';
+import { BaseService } from '@/services/api/base.service';
+
+import type {
+    CrearEvaluacionGrupalDto,
+    DatosEvaluacionGrupal,
+    DetalleEvaluacionGrupal,
+    ItemListaEvaluacionGrupal,
+    ListadoEquipos,
+    PreguntaEditable,
+    SeguimientoEquipo,
+    TablaCalificaciones,
+} from '../types';
+
+class EvaluacionesGrupalesService extends BaseService {
+    constructor() {
+        super('/evaluaciones-grupales');
+    }
+
+    listar() {
+        return this.get<ItemListaEvaluacionGrupal[]>('');
+    }
+
+    crear(datos: CrearEvaluacionGrupalDto) {
+        return this.post<{ evaluacion_grupal_id: number }, CrearEvaluacionGrupalDto>('', datos);
+    }
+
+    obtener(id: number) {
+        return this.get<DetalleEvaluacionGrupal>(`/${id}`);
+    }
+
+    actualizar(id: number, datos: Partial<DatosEvaluacionGrupal> & { equipos_bloqueados?: boolean }) {
+        return this.put<DetalleEvaluacionGrupal, typeof datos>(`/${id}`, datos);
+    }
+
+    eliminar(id: number) {
+        return this.delete<void>(`/${id}`);
+    }
+
+    guardarPreguntas(id: number, preguntas: PreguntaEditable[]) {
+        return this.put<DetalleEvaluacionGrupal, { preguntas: PreguntaEditable[] }>(
+            `/${id}/preguntas`,
+            { preguntas },
+        );
+    }
+
+    publicar(id: number) {
+        return this.post<DetalleEvaluacionGrupal, Record<string, never>>(`/${id}/publicar`, {});
+    }
+
+    despublicar(id: number) {
+        return this.post<DetalleEvaluacionGrupal, Record<string, never>>(`/${id}/despublicar`, {});
+    }
+
+    /* ---- Equipos ---- */
+
+    equipos(id: number) {
+        return this.get<ListadoEquipos>(`/${id}/equipos`);
+    }
+
+    formarEquipos(id: number, rehacer: boolean) {
+        return this.post<ListadoEquipos, { rehacer: boolean }>(`/${id}/equipos/automaticos`, { rehacer });
+    }
+
+    crearEquipo(id: number, datos: { nombre?: string; estudiante_ids?: number[] }) {
+        return this.post<ListadoEquipos, typeof datos>(`/${id}/equipos`, datos);
+    }
+
+    renombrarEquipo(id: number, equipoId: number, nombre: string) {
+        return this.put<ListadoEquipos, { nombre: string }>(`/${id}/equipos/${equipoId}`, { nombre });
+    }
+
+    eliminarEquipo(id: number, equipoId: number) {
+        return this.delete<ListadoEquipos>(`/${id}/equipos/${equipoId}`);
+    }
+
+    moverIntegrante(id: number, equipoId: number, estudianteId: number) {
+        return this.post<ListadoEquipos, { estudiante_id: number }>(
+            `/${id}/equipos/${equipoId}/integrantes`,
+            { estudiante_id: estudianteId },
+        );
+    }
+
+    quitarIntegrante(id: number, equipoId: number, estudianteId: number) {
+        return this.delete<ListadoEquipos>(`/${id}/equipos/${equipoId}/integrantes/${estudianteId}`);
+    }
+
+    /* ---- Seguimiento y notas ---- */
+
+    seguimiento(id: number, equipoId: number) {
+        return this.get<SeguimientoEquipo>(`/${id}/equipos/${equipoId}/seguimiento`);
+    }
+
+    calificarEquipo(id: number, equipoId: number, nota_grupal: number, observaciones: string) {
+        return this.put<SeguimientoEquipo, { nota_grupal: number; observaciones: string }>(
+            `/${id}/equipos/${equipoId}/calificacion`,
+            { nota_grupal, observaciones },
+        );
+    }
+
+    calificarIndividual(id: number, estudianteId: number, nota_individual: number, observaciones: string) {
+        return this.put<SeguimientoEquipo, { nota_individual: number; observaciones: string }>(
+            `/${id}/estudiantes/${estudianteId}/calificacion`,
+            { nota_individual, observaciones },
+        );
+    }
+
+    calificarRespuesta(id: number, respuestaId: number, puntaje: number, retroalimentacion: string) {
+        return this.put<SeguimientoEquipo, { puntaje: number; retroalimentacion: string }>(
+            `/${id}/respuestas/${respuestaId}/calificacion`,
+            { puntaje, retroalimentacion },
+        );
+    }
+
+    solicitarIa(id: number, equipoId: number) {
+        return this.post<SeguimientoEquipo, Record<string, never>>(`/${id}/equipos/${equipoId}/ia`, {});
+    }
+
+    aceptarIa(id: number, equipoId: number) {
+        return this.post<SeguimientoEquipo, Record<string, never>>(`/${id}/equipos/${equipoId}/ia/aceptar`, {});
+    }
+
+    descartarIa(id: number, equipoId: number) {
+        return this.post<SeguimientoEquipo, Record<string, never>>(`/${id}/equipos/${equipoId}/ia/descartar`, {});
+    }
+
+    tabla(id: number) {
+        return this.get<TablaCalificaciones>(`/${id}/calificaciones`);
+    }
+
+    publicarCalificaciones(id: number, forzar: boolean) {
+        return this.post<TablaCalificaciones, { forzar: boolean }>(`/${id}/calificaciones/publicar`, { forzar });
+    }
+
+    ocultarCalificaciones(id: number) {
+        return this.post<TablaCalificaciones, Record<string, never>>(`/${id}/calificaciones/ocultar`, {});
+    }
+
+    descargarEntrega(id: number, equipoId: number, nombre: string) {
+        return descargarArchivo(`/evaluaciones-grupales/${id}/equipos/${equipoId}/entrega/archivo`, nombre);
+    }
+}
+
+/**
+ * El archivo exige el token de sesión, por eso no se puede usar un enlace
+ * directo: se descarga con la sesión y se entrega al navegador como archivo.
+ */
+export async function descargarArchivo(ruta: string, nombre: string): Promise<void> {
+    const respuesta = await apiClient.get<Blob>(ruta, { responseType: 'blob', timeout: 60000 });
+    const url = URL.createObjectURL(respuesta.data);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombre;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    URL.revokeObjectURL(url);
+}
+
+export const evaluacionesGrupalesService = new EvaluacionesGrupalesService();

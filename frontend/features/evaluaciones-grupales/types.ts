@@ -1,0 +1,313 @@
+export type Modalidad = 'documento' | 'preguntas' | 'mixta';
+export type ModoRespuesta = 'colaborativa' | 'individual';
+export type EstadoEvaluacionGrupal = 'borrador' | 'publicada';
+export type EstadoVentana = 'borrador' | 'proxima' | 'abierta' | 'cerrada';
+export type EstadoTarea = 'pendiente' | 'en_proceso' | 'completada';
+export type EstadoIa = 'sin_solicitar' | 'procesando' | 'lista' | 'error';
+
+/* ------------------------------ Docente ------------------------------ */
+
+export interface ResumenEvaluacionGrupal {
+    id: number;
+    titulo: string;
+    modalidad: Modalidad;
+    modo_respuesta: ModoRespuesta;
+    estado: EstadoEvaluacionGrupal;
+    estado_ventana: EstadoVentana;
+    integrantes_por_equipo: number;
+    ver_otros_equipos: boolean;
+    equipos_bloqueados: boolean;
+    evaluacion_pares: boolean;
+    ponderacion_grupal: number;
+    disponible_desde: string | null;
+    disponible_hasta: string | null;
+    calificaciones_publicadas_en: string | null;
+    paralelo_id: number;
+    paralelo: string | null;
+    materia: string | null;
+    periodo: string | null;
+}
+
+export interface ItemListaEvaluacionGrupal extends ResumenEvaluacionGrupal {
+    total_equipos: number;
+    total_entregas: number;
+    total_estudiantes: number;
+}
+
+export interface PreguntaGrupal {
+    id: number;
+    enunciado: string;
+    puntaje: number;
+    orden: number;
+}
+
+export interface PreparacionEvaluacion {
+    problemas: string[];
+    advertencias: string[];
+}
+
+export interface DetalleEvaluacionGrupal extends ResumenEvaluacionGrupal {
+    descripcion: string | null;
+    instrucciones: string | null;
+    rubrica: string | null;
+    preguntas: PreguntaGrupal[];
+    preparacion: PreparacionEvaluacion;
+    tiene_trabajo: boolean;
+}
+
+export interface DatosEvaluacionGrupal {
+    titulo: string;
+    descripcion: string | null;
+    instrucciones: string | null;
+    rubrica: string | null;
+    modalidad: Modalidad;
+    modo_respuesta: ModoRespuesta;
+    integrantes_por_equipo: number;
+    ver_otros_equipos: boolean;
+    evaluacion_pares: boolean;
+    ponderacion_grupal: number;
+    disponible_desde: string | null;
+    disponible_hasta: string | null;
+}
+
+export interface CrearEvaluacionGrupalDto extends DatosEvaluacionGrupal {
+    paralelo_id: number;
+}
+
+export interface PreguntaEditable {
+    id?: number;
+    enunciado: string;
+    puntaje: number;
+}
+
+export interface PersonaEquipo {
+    estudiante_id: number;
+    nombre_completo: string;
+    correo: string;
+}
+
+export interface EquipoListado {
+    id: number;
+    nombre: string;
+    integrantes: PersonaEquipo[];
+}
+
+export interface ListadoEquipos {
+    equipos: EquipoListado[];
+    sin_equipo: PersonaEquipo[];
+    integrantes_por_equipo: number;
+    equipos_bloqueados: boolean;
+    advertencias: string[];
+}
+
+export interface ErrorIaDocumento {
+    tipo: string;
+    descripcion: string;
+    ubicacion?: string;
+}
+
+export interface PropuestaIa {
+    estado: EstadoIa;
+    puntaje: number | null;
+    valoracion: string | null;
+    explicacion: string | null;
+    errores: ErrorIaDocumento[];
+    confianza: number | null;
+    modelo: string | null;
+    mensaje_error: string | null;
+    desactualizada: boolean;
+}
+
+export interface SugerenciaPreguntas {
+    porcentaje: number | null;
+    calificadas: number;
+    total: number;
+}
+
+export interface IntegranteSeguimiento extends PersonaEquipo {
+    acciones: number;
+    ultima_accion: string | null;
+    tareas_asignadas: number;
+    tareas_completadas: number;
+    valoracion_companeros: number | null;
+    cantidad_valoraciones: number;
+    autoevaluacion: number | null;
+    comentarios_recibidos: { de: string; puntaje: number; comentario: string }[];
+    comentario_autoevaluacion: string | null;
+    nota_individual: number | null;
+    observaciones_individual: string | null;
+    sugerencia_preguntas: SugerenciaPreguntas | null;
+}
+
+export interface RespuestaSeguimiento {
+    id: number;
+    estudiante_id: number | null;
+    autor: string | null;
+    texto: string;
+    puntaje: number | null;
+    retroalimentacion: string | null;
+    actualizado_en: string;
+}
+
+export interface SeguimientoEquipo {
+    evaluacion: {
+        id: number;
+        titulo: string;
+        modalidad: Modalidad;
+        modo_respuesta: ModoRespuesta;
+        ponderacion_grupal: number;
+        evaluacion_pares: boolean;
+        estado_ventana: EstadoVentana;
+        calificaciones_publicadas_en: string | null;
+    };
+    equipo: { id: number; nombre: string };
+    integrantes: IntegranteSeguimiento[];
+    tareas: TareaVista[];
+    actividad: { id: number; estudiante: string | null; tipo: string; detalle: string; fecha: string }[];
+    preguntas: {
+        id: number;
+        enunciado: string;
+        puntaje_max: number;
+        respuestas: RespuestaSeguimiento[];
+    }[];
+    sugerencia_preguntas_equipo: SugerenciaPreguntas | null;
+    total_puntos_preguntas: number;
+    entrega: {
+        nombre_archivo: string;
+        tamano_bytes: number;
+        entregado_en: string;
+        entregado_por: string | null;
+        version: number;
+        tiene_texto: boolean;
+    } | null;
+    calificacion: {
+        nota_grupal: number | null;
+        observaciones: string | null;
+        nota_origen: 'manual' | 'ia' | 'ia_editada' | null;
+        ia: PropuestaIa;
+    };
+}
+
+export interface FilaCalificacion {
+    estudiante_id: number;
+    nombre_completo: string;
+    equipo_id: number | null;
+    equipo: string | null;
+    entrego: boolean;
+    nota_grupal: number | null;
+    nota_individual: number | null;
+    nota_final: number | null;
+    valoracion_companeros: number | null;
+    autoevaluacion: number | null;
+}
+
+export interface TablaCalificaciones {
+    evaluacion: {
+        id: number;
+        titulo: string;
+        ponderacion_grupal: number;
+        calificaciones_publicadas_en: string | null;
+    };
+    filas: FilaCalificacion[];
+    resumen: { total: number; con_nota_final: number; pendientes: number; promedio: number | null };
+}
+
+/* ----------------------------- Estudiante ---------------------------- */
+
+export interface TareaVista {
+    id: number;
+    titulo: string;
+    estado: EstadoTarea;
+    asignada_a_id: number | null;
+    asignada_a: string | null;
+}
+
+export interface ItemListaEstudiante {
+    id: number;
+    titulo: string;
+    modalidad: Modalidad;
+    materia: string | null;
+    paralelo: string;
+    disponible_desde: string | null;
+    disponible_hasta: string | null;
+    estado_ventana: EstadoVentana;
+    equipo: { id: number; nombre: string } | null;
+    entregado: boolean;
+    calificaciones_publicadas: boolean;
+    nota_final: number | null;
+}
+
+export interface EspacioTrabajo {
+    yo: number;
+    evaluacion: {
+        id: number;
+        titulo: string;
+        descripcion: string | null;
+        instrucciones: string | null;
+        rubrica: string | null;
+        modalidad: Modalidad;
+        modo_respuesta: ModoRespuesta;
+        evaluacion_pares: boolean;
+        ponderacion_grupal: number;
+        disponible_desde: string | null;
+        disponible_hasta: string | null;
+        estado_ventana: EstadoVentana;
+        materia: string | null;
+        paralelo: string;
+    };
+    /** null = todavía no te asignaron a un equipo. */
+    equipo: {
+        id: number;
+        nombre: string;
+        integrantes: { estudiante_id: number; nombre_completo: string; soy_yo: boolean }[];
+    } | null;
+    otros_equipos?: { id: number; nombre: string; integrantes: string[] }[];
+    tareas?: TareaVista[];
+    actividad?: { id: number; estudiante: string | null; detalle: string; fecha: string }[];
+    preguntas?: {
+        id: number;
+        enunciado: string;
+        puntaje: number;
+        orden: number;
+        respuesta: {
+            texto: string;
+            version: number;
+            actualizado_en: string;
+            actualizado_por: string | null;
+            puntaje: number | null;
+            retroalimentacion: string | null;
+        } | null;
+    }[];
+    entrega?: {
+        nombre_archivo: string;
+        tamano_bytes: number;
+        entregado_en: string;
+        entregado_por: string | null;
+        version: number;
+    } | null;
+    valoraciones?: {
+        habilitada: boolean;
+        integrantes: {
+            evaluado_id: number;
+            nombre_completo: string;
+            soy_yo: boolean;
+            puntaje: number | null;
+            comentario: string | null;
+        }[];
+    };
+    calificacion?: {
+        nota_grupal: number | null;
+        nota_individual: number | null;
+        nota_final: number | null;
+        observaciones_equipo: string | null;
+        observaciones_individual: string | null;
+    } | null;
+    aviso?: string | null;
+}
+
+export interface RespuestaGuardada {
+    pregunta_id: number;
+    texto: string;
+    version: number;
+    actualizado_en: string;
+}
