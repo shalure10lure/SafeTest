@@ -119,7 +119,12 @@ export class CalificacionGrupalService {
         estado_ventana: estadoVentana(evaluacion),
         calificaciones_publicadas_en: evaluacion.calificaciones_publicadas_en,
       },
-      equipo: { id: equipo.equipo_grupal_id, nombre: equipo.nombre },
+      equipo: {
+        id: equipo.equipo_grupal_id,
+        nombre: equipo.nombre,
+        entregado_en: equipo.entregado_en,
+        entregado_por: equipo.entregado_por_id ? (nombres.get(equipo.entregado_por_id) ?? null) : null,
+      },
       integrantes: integrantes.map((integrante) => {
         const id = integrante.estudiante_id;
         const recibidas = valoraciones.filter((v) => v.evaluado_id === id && v.evaluador_id !== id);
@@ -301,13 +306,41 @@ export class CalificacionGrupalService {
     return this.seguimientoEquipo(docenteId, evaluacionId, respuesta.equipo_grupal_id);
   }
 
+  /**
+   * El docente devuelve el trabajo al equipo para que lo corrija. Solo mientras
+   * las notas no estén publicadas, para no cambiar lo que ya vieron.
+   */
+  async reabrirEntrega(docenteId: number, evaluacionId: number, equipoId: number) {
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    const equipo = await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId);
+
+    if (!equipo.entregado_en) {
+      throw new ConflictException('Este equipo no tiene una entrega final que reabrir.');
+    }
+    if (evaluacion.calificaciones_publicadas_en) {
+      throw new ConflictException('Las notas ya están publicadas: oculta las notas antes de reabrir la entrega.');
+    }
+    if (estadoVentana(evaluacion) === 'cerrada') {
+      throw new ConflictException(
+        'La fecha límite ya pasó. Amplía la fecha límite en la configuración antes de reabrir la entrega.',
+      );
+    }
+
+    await this.dataSource
+      .getRepository(EquipoGrupal)
+      .update({ equipo_grupal_id: equipoId }, { entregado_en: null, entregado_por_id: null });
+    await this.acceso.registrarActividad(equipoId, null, 'entrega_reabierta', 'El docente reabrió la entrega del equipo');
+
+    return this.seguimientoEquipo(docenteId, evaluacionId, equipoId);
+  }
+
   // ------------------------------------------------------------------
   // Corrección con IA (propuesta, nunca nota automática)
   // ------------------------------------------------------------------
 
   async solicitarIa(docenteId: number, evaluacionId: number, equipoId: number) {
     const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
-    await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId);
+    const equipo = await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId);
 
     if (evaluacion.modalidad === 'preguntas') {
       throw new BadRequestException('Esta evaluación no recibe documentos, no hay nada que corregir con IA.');
@@ -319,6 +352,12 @@ export class CalificacionGrupalService {
 
     if (!entrega) {
       throw new ConflictException('El equipo todavía no entregó su documento.');
+    }
+
+    if (!equipo.entregado_en && estadoVentana(evaluacion) !== 'cerrada') {
+      throw new ConflictException(
+        'El equipo todavía no hizo la entrega final. Puedes corregir con IA cuando entregue o cuando cierre la fecha límite.',
+      );
     }
 
     if (!entrega.texto_extraido?.trim()) {
@@ -556,7 +595,7 @@ export class CalificacionGrupalService {
   /** Notas finales de todo el paralelo, listas para mostrar o publicar. */
   async armarTabla(evaluacion: EvaluacionGrupal) {
     const evaluacionId = evaluacion.evaluacion_grupal_id;
-    const [estudiantes, equipos, integrantes, califEquipos, califIndividuales, valoraciones, entregas] =
+    const [estudiantes, equipos, integrantes, califEquipos, califIndividuales, valoraciones] =
       await Promise.all([
         this.acceso.estudiantesDelParalelo(evaluacion.paralelo_id),
         this.dataSource.getRepository(EquipoGrupal).find({ where: { evaluacion_grupal_id: evaluacionId } }),
@@ -564,12 +603,11 @@ export class CalificacionGrupalService {
         this.dataSource.getRepository(CalificacionEquipo).find({ where: { evaluacion_grupal_id: evaluacionId } }),
         this.dataSource.getRepository(CalificacionIndividual).find({ where: { evaluacion_grupal_id: evaluacionId } }),
         this.dataSource.getRepository(ValoracionPar).find({ where: { evaluacion_grupal_id: evaluacionId } }),
-        this.dataSource.getRepository(EntregaGrupal).find({ where: { evaluacion_grupal_id: evaluacionId } }),
       ]);
 
     const equipoDe = new Map(integrantes.map((i) => [i.estudiante_id, i.equipo_grupal_id]));
     const nombreEquipo = new Map(equipos.map((e) => [e.equipo_grupal_id, e.nombre]));
-    const entregaron = new Set(entregas.map((e) => e.equipo_grupal_id));
+    const entregaron = new Set(equipos.filter((e) => e.entregado_en !== null).map((e) => e.equipo_grupal_id));
 
     const filas = estudiantes.map((estudiante) => {
       const id = estudiante.estudiante_id;

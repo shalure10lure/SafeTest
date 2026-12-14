@@ -57,8 +57,17 @@ export class EvaluacionGrupalService {
 
     const ids = evaluaciones.map((e) => e.evaluacion_grupal_id);
     const [equipos, entregas, estudiantes] = await Promise.all([
-      this.contarPor(EquipoGrupal, 'evaluacion_grupal_id', ids),
-      this.contarPor(EntregaGrupal, 'evaluacion_grupal_id', ids),
+      this.contarEquipos(ids),
+      this.dataSource
+        .getRepository(EquipoGrupal)
+        .createQueryBuilder('t')
+        .select('t.evaluacion_grupal_id', 'clave')
+        .addSelect('COUNT(*)', 'total')
+        .where('t.evaluacion_grupal_id IN (:...ids)', { ids })
+        .andWhere('t.entregado_en IS NOT NULL')
+        .groupBy('t.evaluacion_grupal_id')
+        .getRawMany<{ clave: number; total: string }>()
+        .then((filas) => new Map(filas.map((f) => [Number(f.clave), Number(f.total)]))),
       this.dataSource
         .getRepository(Inscripcion)
         .createQueryBuilder('i')
@@ -466,18 +475,14 @@ export class EvaluacionGrupalService {
     return fila ? Number(fila.total) : 0;
   }
 
-  private async contarPor(
-    entidad: typeof EquipoGrupal | typeof EntregaGrupal,
-    columna: 'evaluacion_grupal_id',
-    ids: number[],
-  ): Promise<Map<number, number>> {
+  private async contarEquipos(ids: number[]): Promise<Map<number, number>> {
     const filas = await this.dataSource
-      .getRepository(entidad)
+      .getRepository(EquipoGrupal)
       .createQueryBuilder('t')
-      .select(`t.${columna}`, 'clave')
+      .select('t.evaluacion_grupal_id', 'clave')
       .addSelect('COUNT(*)', 'total')
-      .where(`t.${columna} IN (:...ids)`, { ids })
-      .groupBy(`t.${columna}`)
+      .where('t.evaluacion_grupal_id IN (:...ids)', { ids })
+      .groupBy('t.evaluacion_grupal_id')
       .getRawMany<{ clave: number; total: string }>();
 
     return new Map(filas.map((f) => [Number(f.clave), Number(f.total)]));

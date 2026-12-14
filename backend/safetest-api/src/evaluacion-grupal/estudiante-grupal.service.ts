@@ -70,18 +70,13 @@ export class EstudianteGrupalService {
     if (evaluaciones.length === 0) return [];
 
     const ids = evaluaciones.map((e) => e.evaluacion_grupal_id);
-    const [integrantes, entregas, califEquipos, califIndividuales] = await Promise.all([
+    const [integrantes, califEquipos, califIndividuales] = await Promise.all([
       this.dataSource
         .getRepository(EquipoIntegrante)
         .createQueryBuilder('ei')
         .innerJoinAndSelect('ei.equipo', 'eq')
         .where('ei.estudiante_id = :estudianteId', { estudianteId })
         .andWhere('ei.evaluacion_grupal_id IN (:...ids)', { ids })
-        .getMany(),
-      this.dataSource
-        .getRepository(EntregaGrupal)
-        .createQueryBuilder('en')
-        .where('en.evaluacion_grupal_id IN (:...ids)', { ids })
         .getMany(),
       this.dataSource
         .getRepository(CalificacionEquipo)
@@ -122,13 +117,7 @@ export class EstudianteGrupalService {
         disponible_hasta: evaluacion.disponible_hasta,
         estado_ventana: estadoVentana(evaluacion),
         equipo: mio ? { id: mio.equipo_grupal_id, nombre: mio.equipo.nombre } : null,
-        entregado:
-          equipoId !== null &&
-          entregas.some(
-            (e) =>
-              e.evaluacion_grupal_id === evaluacion.evaluacion_grupal_id &&
-              e.equipo_grupal_id === equipoId,
-          ),
+        entregado: mio?.equipo.entregado_en != null,
         calificaciones_publicadas: publicada,
         nota_final: publicada
           ? calcularNotaFinal(grupal, individual, evaluacion.ponderacion_grupal)
@@ -218,6 +207,12 @@ export class EstudianteGrupalService {
       equipo: {
         id: equipoId,
         nombre: equipo.nombre,
+        entregado: equipo.entregado_en
+          ? {
+              en: equipo.entregado_en,
+              por: equipo.entregado_por_id ? (nombres.get(equipo.entregado_por_id) ?? null) : null,
+            }
+          : null,
         integrantes: integrantes.map((i) => ({
           estudiante_id: i.estudiante_id,
           nombre_completo: i.nombre_completo,
@@ -309,7 +304,7 @@ export class EstudianteGrupalService {
   // ------------------------------------------------------------------
 
   async crearTarea(estudianteId: number, evaluacionId: number, dto: CrearTareaDto) {
-    const { equipo } = await this.exigirParticipacion(estudianteId, evaluacionId);
+    const { equipo } = await this.exigirParticipacion(estudianteId, evaluacionId, { editaTrabajo: true });
     await this.validarResponsable(equipo.equipo_grupal_id, dto.asignada_a_id);
 
     await this.dataSource.getRepository(TareaEquipo).insert({
@@ -334,7 +329,7 @@ export class EstudianteGrupalService {
     tareaId: number,
     dto: ActualizarTareaDto,
   ) {
-    const { equipo } = await this.exigirParticipacion(estudianteId, evaluacionId);
+    const { equipo } = await this.exigirParticipacion(estudianteId, evaluacionId, { editaTrabajo: true });
     const repo = this.dataSource.getRepository(TareaEquipo);
     const tarea = await repo.findOne({
       where: { tarea_equipo_id: tareaId, equipo_grupal_id: equipo.equipo_grupal_id },
@@ -370,7 +365,7 @@ export class EstudianteGrupalService {
   }
 
   async eliminarTarea(estudianteId: number, evaluacionId: number, tareaId: number) {
-    const { equipo } = await this.exigirParticipacion(estudianteId, evaluacionId);
+    const { equipo } = await this.exigirParticipacion(estudianteId, evaluacionId, { editaTrabajo: true });
     const resultado = await this.dataSource
       .getRepository(TareaEquipo)
       .delete({ tarea_equipo_id: tareaId, equipo_grupal_id: equipo.equipo_grupal_id });
@@ -390,7 +385,7 @@ export class EstudianteGrupalService {
     preguntaId: number,
     dto: GuardarRespuestaGrupalDto,
   ) {
-    const { evaluacion, equipo } = await this.exigirParticipacion(estudianteId, evaluacionId);
+    const { evaluacion, equipo } = await this.exigirParticipacion(estudianteId, evaluacionId, { editaTrabajo: true });
 
     if (evaluacion.modalidad === 'documento') {
       throw new BadRequestException('Esta evaluación no tiene preguntas');
@@ -469,7 +464,7 @@ export class EstudianteGrupalService {
   // ------------------------------------------------------------------
 
   async subirEntrega(estudianteId: number, evaluacionId: number, archivo: ArchivoSubido | undefined) {
-    const { evaluacion, equipo } = await this.exigirParticipacion(estudianteId, evaluacionId);
+    const { evaluacion, equipo } = await this.exigirParticipacion(estudianteId, evaluacionId, { editaTrabajo: true });
 
     if (evaluacion.modalidad === 'preguntas') {
       throw new BadRequestException('Esta evaluación no recibe documentos');
@@ -562,6 +557,47 @@ export class EstudianteGrupalService {
     };
   }
 
+  /**
+   * Entrega final del equipo. Cualquier integrante puede hacerla, una sola vez:
+   * desde ese momento el trabajo queda bloqueado para todos.
+   */
+  async entregarTrabajo(estudianteId: number, evaluacionId: number) {
+    const { evaluacion, equipo } = await this.exigirParticipacion(estudianteId, evaluacionId, { editaTrabajo: true });
+
+    if (evaluacion.modalidad !== 'preguntas') {
+      const subio = await this.dataSource.getRepository(EntregaGrupal).existsBy({
+        evaluacion_grupal_id: evaluacionId,
+        equipo_grupal_id: equipo.equipo_grupal_id,
+      });
+      if (!subio) {
+        throw new ConflictException('Sube el documento del equipo antes de entregar el trabajo final.');
+      }
+    }
+
+    // Atómico: si dos integrantes entregan a la vez, solo uno lo consigue.
+    const resultado = await this.dataSource
+      .getRepository(EquipoGrupal)
+      .createQueryBuilder()
+      .update()
+      .set({ entregado_en: () => 'now()', entregado_por_id: estudianteId })
+      .where('equipo_grupal_id = :equipoId', { equipoId: equipo.equipo_grupal_id })
+      .andWhere('entregado_en IS NULL')
+      .execute();
+
+    if (!resultado.affected) {
+      throw new ConflictException('Tu equipo ya entregó el trabajo final.');
+    }
+
+    await this.acceso.registrarActividad(
+      equipo.equipo_grupal_id,
+      estudianteId,
+      'entrega_final',
+      'Entregó el trabajo final del equipo',
+    );
+
+    return this.obtener(estudianteId, evaluacionId);
+  }
+
   // ------------------------------------------------------------------
   // Autoevaluación y evaluación entre compañeros
   // ------------------------------------------------------------------
@@ -648,7 +684,11 @@ export class EstudianteGrupalService {
    * Para escribir: el estudiante debe tener equipo y la actividad debe estar
    * abierta (publicada y dentro de las fechas).
    */
-  private async exigirParticipacion(estudianteId: number, evaluacionId: number): Promise<Participacion> {
+  private async exigirParticipacion(
+    estudianteId: number,
+    evaluacionId: number,
+    opciones: { editaTrabajo?: boolean } = {},
+  ): Promise<Participacion> {
     const evaluacion = await this.acceso.evaluacionVisibleParaEstudiante(estudianteId, evaluacionId);
     const equipo = await this.acceso.equipoDelEstudiante(evaluacionId, estudianteId);
 
@@ -662,6 +702,13 @@ export class EstudianteGrupalService {
     }
     if (ventana === 'cerrada') {
       throw new ConflictException('La fecha límite ya pasó: no se pueden hacer más cambios.');
+    }
+
+    // Tras la entrega final el trabajo del equipo queda bloqueado para todos.
+    if (opciones.editaTrabajo && equipo.entregado_en) {
+      throw new ConflictException(
+        'Tu equipo ya entregó el trabajo final: no se puede modificar. Si fue un error, pide a tu docente que reabra la entrega.',
+      );
     }
 
     return { evaluacion, equipo };

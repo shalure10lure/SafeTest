@@ -136,7 +136,8 @@ export class EquiposGrupalesService {
     this.exigirEquiposEditables(evaluacion);
 
     await this.dataSource.transaction(async (manager) => {
-      await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId, manager);
+      const destino = await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId, manager);
+      this.exigirEquipoSinEntrega(destino);
 
       const estudiantes = await this.acceso.estudiantesDelParalelo(evaluacion.paralelo_id, manager);
       if (!estudiantes.some((e) => e.estudiante_id === estudianteId)) {
@@ -157,6 +158,8 @@ export class EquiposGrupalesService {
       }
 
       if (actual) {
+        const origen = await this.acceso.equipoDeEvaluacion(evaluacionId, actual.equipo_grupal_id, manager);
+        this.exigirEquipoSinEntrega(origen);
         await this.desvincular(manager, evaluacionId, actual.equipo_grupal_id, estudianteId);
       }
 
@@ -180,7 +183,8 @@ export class EquiposGrupalesService {
     this.exigirEquiposEditables(evaluacion);
 
     await this.dataSource.transaction(async (manager) => {
-      await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId, manager);
+      const origen = await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId, manager);
+      this.exigirEquipoSinEntrega(origen);
       const pertenece = await manager.existsBy(EquipoIntegrante, {
         equipo_grupal_id: equipoId,
         estudiante_id: estudianteId,
@@ -310,6 +314,14 @@ export class EquiposGrupalesService {
   // ------------------------------------------------------------------
   // Reglas internas
   // ------------------------------------------------------------------
+
+  private exigirEquipoSinEntrega(equipo: EquipoGrupal): void {
+    if (equipo.entregado_en) {
+      throw new ConflictException(
+        `«${equipo.nombre}» ya entregó su trabajo final: no se puede cambiar su composición.`,
+      );
+    }
+  }
 
   private exigirEquiposEditables(evaluacion: EvaluacionGrupal): void {
     if (evaluacion.equipos_bloqueados) {

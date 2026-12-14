@@ -9,7 +9,9 @@ export type TipoActividad =
   | 'tarea_actualizada'
   | 'respuesta_guardada'
   | 'entrega_subida'
-  | 'valoracion_enviada';
+  | 'valoracion_enviada'
+  | 'entrega_final'
+  | 'entrega_reabierta';
 
 /**
  * Bitácora del equipo. Es evidencia para el docente, nunca una nota: más

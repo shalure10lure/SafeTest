@@ -26,6 +26,16 @@ export class EquipoGrupal {
   @CreateDateColumn({ name: 'creado_en', type: 'timestamptz' })
   creado_en: Date;
 
+  /**
+   * Entrega final del equipo. Con valor, el trabajo queda bloqueado: no se
+   * editan tareas, respuestas ni documento hasta que el docente la reabra.
+   */
+  @Column({ name: 'entregado_en', type: 'timestamptz', nullable: true })
+  entregado_en: Date | null;
+
+  @Column({ name: 'entregado_por_id', type: 'int', nullable: true })
+  entregado_por_id: number | null;
+
   @ManyToOne(() => EvaluacionGrupal, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'evaluacion_grupal_id' })
   evaluacion: Relation<EvaluacionGrupal>;

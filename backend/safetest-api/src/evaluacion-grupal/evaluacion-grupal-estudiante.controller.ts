@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseIntPipe,
   Post,
@@ -117,6 +119,12 @@ export class EvaluacionGrupalEstudianteController {
     });
 
     return new StreamableFile(archivo.contenido);
+  }
+
+  @Post(':id/entregar')
+  @HttpCode(HttpStatus.OK)
+  entregarTrabajo(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
+    return this.servicio.entregarTrabajo(this.estudianteId(req), id);
   }
 
   @Put(':id/valoraciones')

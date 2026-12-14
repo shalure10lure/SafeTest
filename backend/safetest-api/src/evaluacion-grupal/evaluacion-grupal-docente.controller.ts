@@ -201,6 +201,16 @@ export class EvaluacionGrupalDocenteController {
     return this.calificaciones.calificarEquipo(this.docenteId(req), id, equipoId, dto);
   }
 
+  @Post(':id/equipos/:equipoId/reabrir')
+  @HttpCode(HttpStatus.OK)
+  reabrirEntrega(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('equipoId', ParseIntPipe) equipoId: number,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.reabrirEntrega(this.docenteId(req), id, equipoId);
+  }
+
   @Post(':id/equipos/:equipoId/ia')
   @HttpCode(HttpStatus.ACCEPTED)
   solicitarIa(
