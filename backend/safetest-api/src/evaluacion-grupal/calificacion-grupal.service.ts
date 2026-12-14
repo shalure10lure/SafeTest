@@ -1,0 +1,670 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
+
+import { IA_CONFIG, type IaConfig } from '../config/ia.config';
+import { ErrorGeneracionIa } from '../ia/ia.errors';
+import { AI_CORRECCION_PROVIDER, type AiProvider } from '../ia/providers/ai.provider';
+import { AccesoGrupalService } from './acceso-grupal.service';
+import type {
+  CalificarEquipoDto,
+  CalificarIndividualDto,
+  CalificarRespuestaDto,
+} from './dto/calificacion-grupal.dto';
+import { ActividadEquipo } from './entity/actividad-equipo.entity';
+import { CalificacionEquipo } from './entity/calificacion-equipo.entity';
+import { CalificacionIndividual } from './entity/calificacion-individual.entity';
+import { EntregaGrupal } from './entity/entrega-grupal.entity';
+import { EquipoGrupal } from './entity/equipo-grupal.entity';
+import { EquipoIntegrante } from './entity/equipo-integrante.entity';
+import { EvaluacionGrupal } from './entity/evaluacion-grupal.entity';
+import { PreguntaGrupal } from './entity/pregunta-grupal.entity';
+import { RespuestaGrupal } from './entity/respuesta-grupal.entity';
+import { TareaEquipo } from './entity/tarea-equipo.entity';
+import { ValoracionPar } from './entity/valoracion-par.entity';
+import {
+  aNumero,
+  calcularNotaFinal,
+  estadoVentana,
+  promedio,
+  recortarTexto,
+} from './evaluacion-grupal.utils';
+
+/** Si una corrección lleva más de esto «procesando», se considera perdida. */
+const VENCIMIENTO_IA_MS = 5 * 60 * 1000;
+const RUBRICA_GENERAL =
+  'Valora si el documento responde a las instrucciones, la claridad y organización, la profundidad de los argumentos, el uso de ejemplos o evidencia y la calidad de las conclusiones.';
+
+@Injectable()
+export class CalificacionGrupalService {
+  private readonly logger = new Logger(CalificacionGrupalService.name);
+
+  constructor(
+    @InjectDataSource() private readonly dataSource: DataSource,
+    private readonly acceso: AccesoGrupalService,
+    @Inject(AI_CORRECCION_PROVIDER) private readonly ia: AiProvider,
+    @Inject(IA_CONFIG) private readonly iaConfig: IaConfig,
+  ) {}
+
+  // ------------------------------------------------------------------
+  // Seguimiento de un equipo (pantalla del docente)
+  // ------------------------------------------------------------------
+
+  async seguimientoEquipo(docenteId: number, evaluacionId: number, equipoId: number) {
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    const equipo = await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId);
+    const integrantes = await this.acceso.integrantesDelEquipo(equipoId);
+    const nombres = new Map(integrantes.map((i) => [i.estudiante_id, i.nombre_completo]));
+
+    const [tareas, actividad, preguntas, respuestas, entrega, calificacion, individuales, valoraciones] =
+      await Promise.all([
+        this.dataSource.getRepository(TareaEquipo).find({
+          where: { equipo_grupal_id: equipoId },
+          order: { creada_en: 'ASC' },
+        }),
+        this.dataSource.getRepository(ActividadEquipo).find({
+          where: { equipo_grupal_id: equipoId },
+          order: { creada_en: 'DESC' },
+          take: 150,
+        }),
+        this.dataSource.getRepository(PreguntaGrupal).find({
+          where: { evaluacion_grupal_id: evaluacionId },
+          order: { orden: 'ASC' },
+        }),
+        this.dataSource.getRepository(RespuestaGrupal).find({ where: { equipo_grupal_id: equipoId } }),
+        this.dataSource.getRepository(EntregaGrupal).findOne({
+          where: { evaluacion_grupal_id: evaluacionId, equipo_grupal_id: equipoId },
+        }),
+        this.dataSource.getRepository(CalificacionEquipo).findOne({
+          where: { evaluacion_grupal_id: evaluacionId, equipo_grupal_id: equipoId },
+        }),
+        this.dataSource.getRepository(CalificacionIndividual).find({
+          where: { evaluacion_grupal_id: evaluacionId },
+        }),
+        this.dataSource.getRepository(ValoracionPar).find({ where: { evaluacion_grupal_id: evaluacionId } }),
+      ]);
+
+    const miembros = new Set(integrantes.map((i) => i.estudiante_id));
+    const acciones = new Map<number, { total: number; ultima: Date | null }>();
+    for (const fila of await this.dataSource
+      .getRepository(ActividadEquipo)
+      .createQueryBuilder('a')
+      .select('a.estudiante_id', 'estudiante')
+      .addSelect('COUNT(*)', 'total')
+      .addSelect('MAX(a.creada_en)', 'ultima')
+      .where('a.equipo_grupal_id = :equipoId', { equipoId })
+      .andWhere('a.estudiante_id IS NOT NULL')
+      .groupBy('a.estudiante_id')
+      .getRawMany<{ estudiante: number; total: string; ultima: Date }>()) {
+      acciones.set(Number(fila.estudiante), { total: Number(fila.total), ultima: fila.ultima });
+    }
+
+    const totalPuntos = preguntas.reduce((suma, p) => suma + Number(p.puntaje), 0);
+
+    return {
+      evaluacion: {
+        id: evaluacion.evaluacion_grupal_id,
+        titulo: evaluacion.titulo,
+        modalidad: evaluacion.modalidad,
+        modo_respuesta: evaluacion.modo_respuesta,
+        ponderacion_grupal: evaluacion.ponderacion_grupal,
+        evaluacion_pares: evaluacion.evaluacion_pares,
+        estado_ventana: estadoVentana(evaluacion),
+        calificaciones_publicadas_en: evaluacion.calificaciones_publicadas_en,
+      },
+      equipo: { id: equipo.equipo_grupal_id, nombre: equipo.nombre },
+      integrantes: integrantes.map((integrante) => {
+        const id = integrante.estudiante_id;
+        const recibidas = valoraciones.filter((v) => v.evaluado_id === id && v.evaluador_id !== id);
+        const propia = valoraciones.find((v) => v.evaluador_id === id && v.evaluado_id === id);
+        const individual = individuales.find((i) => i.estudiante_id === id);
+        const tareasPropias = tareas.filter((t) => t.asignada_a_id === id);
+
+        return {
+          ...integrante,
+          acciones: acciones.get(id)?.total ?? 0,
+          ultima_accion: acciones.get(id)?.ultima ?? null,
+          tareas_asignadas: tareasPropias.length,
+          tareas_completadas: tareasPropias.filter((t) => t.estado === 'completada').length,
+          valoracion_companeros: promedio(recibidas.map((v) => v.puntaje)),
+          cantidad_valoraciones: recibidas.length,
+          autoevaluacion: propia?.puntaje ?? null,
+          // Solo el docente ve los comentarios y quién los escribió.
+          comentarios_recibidos: recibidas
+            .filter((v) => v.comentario)
+            .map((v) => ({
+              de: nombres.get(v.evaluador_id) ?? 'Compañero',
+              puntaje: v.puntaje,
+              comentario: v.comentario as string,
+            })),
+          comentario_autoevaluacion: propia?.comentario ?? null,
+          nota_individual: aNumero(individual?.nota_individual),
+          observaciones_individual: individual?.observaciones ?? null,
+          sugerencia_preguntas:
+            evaluacion.modo_respuesta === 'individual'
+              ? this.sugerenciaPreguntas(
+                  preguntas,
+                  respuestas.filter((r) => r.estudiante_id === id),
+                )
+              : null,
+        };
+      }),
+      tareas: tareas.map((t) => ({
+        id: t.tarea_equipo_id,
+        titulo: t.titulo,
+        estado: t.estado,
+        asignada_a_id: t.asignada_a_id,
+        asignada_a: t.asignada_a_id ? (nombres.get(t.asignada_a_id) ?? null) : null,
+      })),
+      actividad: actividad.map((a) => ({
+        id: a.actividad_equipo_id,
+        estudiante: a.estudiante_id ? (nombres.get(a.estudiante_id) ?? 'Exintegrante') : null,
+        tipo: a.tipo,
+        detalle: a.detalle,
+        fecha: a.creada_en,
+      })),
+      preguntas: preguntas.map((pregunta) => ({
+        id: pregunta.pregunta_grupal_id,
+        enunciado: pregunta.enunciado,
+        puntaje_max: Number(pregunta.puntaje),
+        respuestas: respuestas
+          .filter((r) => r.pregunta_grupal_id === pregunta.pregunta_grupal_id)
+          .filter((r) => r.estudiante_id === null || miembros.has(r.estudiante_id))
+          .map((r) => ({
+            id: r.respuesta_grupal_id,
+            estudiante_id: r.estudiante_id,
+            autor:
+              r.estudiante_id !== null
+                ? (nombres.get(r.estudiante_id) ?? null)
+                : r.actualizado_por_id
+                  ? (nombres.get(r.actualizado_por_id) ?? null)
+                  : null,
+            texto: r.texto,
+            puntaje: aNumero(r.puntaje),
+            retroalimentacion: r.retroalimentacion,
+            actualizado_en: r.actualizado_en,
+          })),
+      })),
+      sugerencia_preguntas_equipo:
+        evaluacion.modo_respuesta === 'colaborativa'
+          ? this.sugerenciaPreguntas(
+              preguntas,
+              respuestas.filter((r) => r.estudiante_id === null),
+            )
+          : null,
+      total_puntos_preguntas: totalPuntos,
+      entrega: entrega ? this.aEntregaDto(entrega, nombres) : null,
+      calificacion: this.aCalificacionDto(calificacion, entrega),
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // Notas
+  // ------------------------------------------------------------------
+
+  async calificarEquipo(
+    docenteId: number,
+    evaluacionId: number,
+    equipoId: number,
+    dto: CalificarEquipoDto,
+  ) {
+    await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId);
+
+    const fila = await this.obtenerOCrearCalificacion(evaluacionId, equipoId);
+    const nota = Math.round(dto.nota_grupal * 100) / 100;
+    const iaLista = fila.ia_estado === 'lista' && fila.ia_puntaje !== null;
+    const origen = iaLista ? (aNumero(fila.ia_puntaje) === nota ? 'ia' : 'ia_editada') : 'manual';
+
+    await this.dataSource.getRepository(CalificacionEquipo).update(
+      { calificacion_equipo_id: fila.calificacion_equipo_id },
+      {
+        nota_grupal: nota.toFixed(2),
+        observaciones: dto.observaciones?.trim() || null,
+        nota_origen: origen,
+        calificada_en: new Date(),
+      },
+    );
+
+    return this.seguimientoEquipo(docenteId, evaluacionId, equipoId);
+  }
+
+  async calificarIndividual(
+    docenteId: number,
+    evaluacionId: number,
+    estudianteId: number,
+    dto: CalificarIndividualDto,
+  ) {
+    await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    const equipo = await this.acceso.equipoDelEstudiante(evaluacionId, estudianteId);
+
+    if (!equipo) {
+      throw new NotFoundException('El estudiante no pertenece a ningún equipo de esta evaluación');
+    }
+
+    await this.dataSource.getRepository(CalificacionIndividual).upsert(
+      {
+        evaluacion_grupal_id: evaluacionId,
+        estudiante_id: estudianteId,
+        nota_individual: (Math.round(dto.nota_individual * 100) / 100).toFixed(2),
+        observaciones: dto.observaciones?.trim() || null,
+        calificada_en: new Date(),
+      },
+      ['evaluacion_grupal_id', 'estudiante_id'],
+    );
+
+    return this.seguimientoEquipo(docenteId, evaluacionId, equipo.equipo_grupal_id);
+  }
+
+  async calificarRespuesta(
+    docenteId: number,
+    evaluacionId: number,
+    respuestaId: number,
+    dto: CalificarRespuestaDto,
+  ) {
+    await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+
+    const respuesta = await this.dataSource
+      .getRepository(RespuestaGrupal)
+      .createQueryBuilder('r')
+      .innerJoinAndSelect('r.pregunta', 'p')
+      .where('r.respuesta_grupal_id = :respuestaId', { respuestaId })
+      .andWhere('p.evaluacion_grupal_id = :evaluacionId', { evaluacionId })
+      .getOne();
+
+    if (!respuesta) {
+      throw new NotFoundException('La respuesta no existe');
+    }
+
+    if (dto.puntaje > Number(respuesta.pregunta.puntaje)) {
+      throw new BadRequestException(
+        `El puntaje máximo de esta pregunta es ${Number(respuesta.pregunta.puntaje)}`,
+      );
+    }
+
+    await this.dataSource.getRepository(RespuestaGrupal).update(
+      { respuesta_grupal_id: respuestaId },
+      {
+        puntaje: (Math.round(dto.puntaje * 100) / 100).toFixed(2),
+        retroalimentacion: dto.retroalimentacion?.trim() || null,
+      },
+    );
+
+    return this.seguimientoEquipo(docenteId, evaluacionId, respuesta.equipo_grupal_id);
+  }
+
+  // ------------------------------------------------------------------
+  // Corrección con IA (propuesta, nunca nota automática)
+  // ------------------------------------------------------------------
+
+  async solicitarIa(docenteId: number, evaluacionId: number, equipoId: number) {
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId);
+
+    if (evaluacion.modalidad === 'preguntas') {
+      throw new BadRequestException('Esta evaluación no recibe documentos, no hay nada que corregir con IA.');
+    }
+
+    const entrega = await this.dataSource.getRepository(EntregaGrupal).findOne({
+      where: { evaluacion_grupal_id: evaluacionId, equipo_grupal_id: equipoId },
+    });
+
+    if (!entrega) {
+      throw new ConflictException('El equipo todavía no entregó su documento.');
+    }
+
+    if (!entrega.texto_extraido?.trim()) {
+      throw new ConflictException(
+        'No se pudo leer texto del documento (¿es un PDF escaneado?). Corrígelo manualmente.',
+      );
+    }
+
+    const fila = await this.obtenerOCrearCalificacion(evaluacionId, equipoId);
+    const enCurso =
+      fila.ia_estado === 'procesando' &&
+      fila.ia_solicitada_en !== null &&
+      Date.now() - fila.ia_solicitada_en.getTime() < VENCIMIENTO_IA_MS;
+
+    if (enCurso) {
+      throw new ConflictException('La IA ya está revisando este documento. Espera unos segundos.');
+    }
+
+    const solicitadaEn = new Date();
+    await this.dataSource.getRepository(CalificacionEquipo).update(
+      { calificacion_equipo_id: fila.calificacion_equipo_id },
+      { ia_estado: 'procesando', ia_solicitada_en: solicitadaEn, ia_mensaje_error: null },
+    );
+
+    // La IA puede tardar más que el timeout HTTP del navegador: se responde ya
+    // y el panel consulta el estado.
+    void this.ejecutarIa(evaluacion, entrega, fila.calificacion_equipo_id, solicitadaEn);
+
+    return this.seguimientoEquipo(docenteId, evaluacionId, equipoId);
+  }
+
+  /** Copia la propuesta de la IA como nota (el docente la confirma al aceptar). */
+  async aceptarIa(docenteId: number, evaluacionId: number, equipoId: number) {
+    await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId);
+    const fila = await this.obtenerOCrearCalificacion(evaluacionId, equipoId);
+
+    if (fila.ia_estado !== 'lista' || fila.ia_puntaje === null) {
+      throw new ConflictException('No hay una propuesta de la IA para aceptar.');
+    }
+
+    const observaciones =
+      fila.observaciones?.trim() ||
+      [
+        fila.ia_valoracion,
+        fila.ia_explicacion,
+        ...(fila.ia_errores ?? []).map((e) => `• ${e.descripcion}`),
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+
+    await this.dataSource.getRepository(CalificacionEquipo).update(
+      { calificacion_equipo_id: fila.calificacion_equipo_id },
+      {
+        nota_grupal: fila.ia_puntaje,
+        observaciones: observaciones || null,
+        nota_origen: 'ia',
+        calificada_en: new Date(),
+      },
+    );
+
+    return this.seguimientoEquipo(docenteId, evaluacionId, equipoId);
+  }
+
+  async descartarIa(docenteId: number, evaluacionId: number, equipoId: number) {
+    await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId);
+
+    await this.dataSource.getRepository(CalificacionEquipo).update(
+      { evaluacion_grupal_id: evaluacionId, equipo_grupal_id: equipoId },
+      {
+        ia_estado: 'sin_solicitar',
+        ia_puntaje: null,
+        ia_valoracion: null,
+        ia_explicacion: null,
+        ia_errores: [],
+        ia_confianza: null,
+        ia_proveedor: null,
+        ia_modelo: null,
+        ia_solicitada_en: null,
+        ia_entrega_version: null,
+        ia_mensaje_error: null,
+      },
+    );
+
+    return this.seguimientoEquipo(docenteId, evaluacionId, equipoId);
+  }
+
+  private async ejecutarIa(
+    evaluacion: EvaluacionGrupal,
+    entrega: EntregaGrupal,
+    calificacionId: number,
+    solicitadaEn: Date,
+  ): Promise<void> {
+    const repo = this.dataSource.getRepository(CalificacionEquipo);
+
+    try {
+      const enunciado = (evaluacion.instrucciones?.trim() || evaluacion.titulo).slice(0, 6000);
+      const rubrica = (evaluacion.rubrica?.trim() || RUBRICA_GENERAL).slice(0, 6000);
+      // El prompt escapa símbolos (&, <, >) y añade encabezados: se deja margen.
+      const presupuesto = Math.floor(
+        (this.iaConfig.maxCaracteresTotales - enunciado.length - rubrica.length - 1500) * 0.8,
+      );
+
+      if (presupuesto < 2000) {
+        throw new ErrorGeneracionIa('datos_invalidos', 'Las instrucciones y la rúbrica son demasiado largas para la IA.');
+      }
+
+      const { texto, recortado } = recortarTexto(entrega.texto_extraido ?? '', presupuesto);
+      const resultado = await this.ia.corregirRespuesta({
+        enunciado,
+        tipo_respuesta: 'desarrollo',
+        respuesta_estudiante: texto,
+        criterio: { rubrica },
+        puntaje_max: 100,
+      });
+
+      const explicacion = recortado
+        ? `${resultado.explicacion}\n\nNota: el documento era muy extenso y la IA analizó solo el inicio.`
+        : resultado.explicacion;
+
+      await repo
+        .createQueryBuilder()
+        .update()
+        .set({
+          ia_estado: 'lista',
+          ia_puntaje: (Math.round(resultado.puntaje_sugerido * 100) / 100).toFixed(2),
+          ia_valoracion: resultado.valoracion,
+          ia_explicacion: explicacion,
+          ia_errores: resultado.errores,
+          ia_confianza: resultado.confianza === null ? null : resultado.confianza.toFixed(3),
+          ia_proveedor: resultado.proveedor,
+          ia_modelo: resultado.modelo,
+          ia_entrega_version: entrega.version,
+          ia_mensaje_error: null,
+        })
+        .where('calificacion_equipo_id = :calificacionId', { calificacionId })
+        .andWhere("ia_estado = 'procesando'")
+        .andWhere('ia_solicitada_en = :solicitadaEn', { solicitadaEn })
+        .execute();
+    } catch (error) {
+      const mensaje =
+        error instanceof ErrorGeneracionIa
+          ? error.message
+          : 'No se pudo completar la corrección con IA. Inténtalo de nuevo.';
+      this.logger.warn(`Falló la corrección IA (calificación ${calificacionId}): ${mensaje}`);
+
+      await repo
+        .createQueryBuilder()
+        .update()
+        .set({ ia_estado: 'error', ia_mensaje_error: mensaje })
+        .where('calificacion_equipo_id = :calificacionId', { calificacionId })
+        .andWhere("ia_estado = 'procesando'")
+        .execute()
+        .catch(() => undefined);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Tabla general y publicación de notas
+  // ------------------------------------------------------------------
+
+  async tabla(docenteId: number, evaluacionId: number) {
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    return this.armarTabla(evaluacion);
+  }
+
+  async publicarCalificaciones(docenteId: number, evaluacionId: number, forzar: boolean) {
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+
+    if (evaluacion.estado !== 'publicada') {
+      throw new ConflictException('Publica primero la evaluación.');
+    }
+
+    const tabla = await this.armarTabla(evaluacion);
+
+    if (tabla.resumen.pendientes > 0 && !forzar) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        message: `${tabla.resumen.pendientes} estudiante(s) todavía no tienen nota final. ¿Publicar de todos modos?`,
+        pendientes: tabla.resumen.pendientes,
+      });
+    }
+
+    await this.dataSource
+      .getRepository(EvaluacionGrupal)
+      .update({ evaluacion_grupal_id: evaluacionId }, { calificaciones_publicadas_en: new Date() });
+
+    return this.armarTabla(await this.acceso.evaluacionDelDocente(docenteId, evaluacionId));
+  }
+
+  async ocultarCalificaciones(docenteId: number, evaluacionId: number) {
+    await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    await this.dataSource
+      .getRepository(EvaluacionGrupal)
+      .update({ evaluacion_grupal_id: evaluacionId }, { calificaciones_publicadas_en: null });
+
+    return this.armarTabla(await this.acceso.evaluacionDelDocente(docenteId, evaluacionId));
+  }
+
+  /** Notas finales de todo el paralelo, listas para mostrar o publicar. */
+  async armarTabla(evaluacion: EvaluacionGrupal) {
+    const evaluacionId = evaluacion.evaluacion_grupal_id;
+    const [estudiantes, equipos, integrantes, califEquipos, califIndividuales, valoraciones, entregas] =
+      await Promise.all([
+        this.acceso.estudiantesDelParalelo(evaluacion.paralelo_id),
+        this.dataSource.getRepository(EquipoGrupal).find({ where: { evaluacion_grupal_id: evaluacionId } }),
+        this.dataSource.getRepository(EquipoIntegrante).find({ where: { evaluacion_grupal_id: evaluacionId } }),
+        this.dataSource.getRepository(CalificacionEquipo).find({ where: { evaluacion_grupal_id: evaluacionId } }),
+        this.dataSource.getRepository(CalificacionIndividual).find({ where: { evaluacion_grupal_id: evaluacionId } }),
+        this.dataSource.getRepository(ValoracionPar).find({ where: { evaluacion_grupal_id: evaluacionId } }),
+        this.dataSource.getRepository(EntregaGrupal).find({ where: { evaluacion_grupal_id: evaluacionId } }),
+      ]);
+
+    const equipoDe = new Map(integrantes.map((i) => [i.estudiante_id, i.equipo_grupal_id]));
+    const nombreEquipo = new Map(equipos.map((e) => [e.equipo_grupal_id, e.nombre]));
+    const entregaron = new Set(entregas.map((e) => e.equipo_grupal_id));
+
+    const filas = estudiantes.map((estudiante) => {
+      const id = estudiante.estudiante_id;
+      const equipoId = equipoDe.get(id) ?? null;
+      const grupal = aNumero(
+        califEquipos.find((c) => c.equipo_grupal_id === equipoId)?.nota_grupal,
+      );
+      const individual = aNumero(
+        califIndividuales.find((c) => c.estudiante_id === id)?.nota_individual,
+      );
+      const recibidas = valoraciones.filter((v) => v.evaluado_id === id && v.evaluador_id !== id);
+
+      return {
+        estudiante_id: id,
+        nombre_completo: estudiante.nombre_completo,
+        equipo_id: equipoId,
+        equipo: equipoId ? (nombreEquipo.get(equipoId) ?? null) : null,
+        entrego: equipoId ? entregaron.has(equipoId) : false,
+        nota_grupal: grupal,
+        nota_individual: individual,
+        nota_final: calcularNotaFinal(grupal, individual, evaluacion.ponderacion_grupal),
+        valoracion_companeros: promedio(recibidas.map((v) => v.puntaje)),
+        autoevaluacion: valoraciones.find((v) => v.evaluador_id === id && v.evaluado_id === id)?.puntaje ?? null,
+      };
+    });
+
+    const conNota = filas.filter((f) => f.nota_final !== null);
+
+    return {
+      evaluacion: {
+        id: evaluacionId,
+        titulo: evaluacion.titulo,
+        ponderacion_grupal: evaluacion.ponderacion_grupal,
+        calificaciones_publicadas_en: evaluacion.calificaciones_publicadas_en,
+      },
+      filas,
+      resumen: {
+        total: filas.length,
+        con_nota_final: conNota.length,
+        pendientes: filas.length - conNota.length,
+        promedio: promedio(conNota.map((f) => f.nota_final as number)),
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // Auxiliares
+  // ------------------------------------------------------------------
+
+  private async obtenerOCrearCalificacion(evaluacionId: number, equipoId: number) {
+    const repo = this.dataSource.getRepository(CalificacionEquipo);
+    const existente = await repo.findOne({
+      where: { evaluacion_grupal_id: evaluacionId, equipo_grupal_id: equipoId },
+    });
+    if (existente) return existente;
+
+    await repo
+      .createQueryBuilder()
+      .insert()
+      .values({ evaluacion_grupal_id: evaluacionId, equipo_grupal_id: equipoId })
+      .orIgnore()
+      .execute();
+
+    return repo.findOneOrFail({
+      where: { evaluacion_grupal_id: evaluacionId, equipo_grupal_id: equipoId },
+    });
+  }
+
+  /**
+   * % obtenido en las preguntas calificadas. Solo se sugiere cuando todas las
+   * preguntas tienen puntaje; si no, se informa cuántas faltan.
+   */
+  private sugerenciaPreguntas(preguntas: PreguntaGrupal[], respuestas: RespuestaGrupal[]) {
+    if (preguntas.length === 0) return null;
+    const total = preguntas.reduce((suma, p) => suma + Number(p.puntaje), 0);
+    const calificadas = preguntas.filter((p) =>
+      respuestas.some((r) => r.pregunta_grupal_id === p.pregunta_grupal_id && r.puntaje !== null),
+    );
+    const obtenido = respuestas.reduce((suma, r) => suma + (aNumero(r.puntaje) ?? 0), 0);
+
+    return {
+      porcentaje:
+        calificadas.length === preguntas.length && total > 0
+          ? Math.round((obtenido / total) * 10000) / 100
+          : null,
+      calificadas: calificadas.length,
+      total: preguntas.length,
+    };
+  }
+
+  private aEntregaDto(entrega: EntregaGrupal, nombres: Map<number, string>) {
+    return {
+      nombre_archivo: entrega.nombre_archivo,
+      tamano_bytes: entrega.tamano_bytes,
+      entregado_en: entrega.entregado_en,
+      entregado_por: entrega.entregado_por_id ? (nombres.get(entrega.entregado_por_id) ?? null) : null,
+      version: entrega.version,
+      tiene_texto: Boolean(entrega.texto_extraido?.trim()),
+    };
+  }
+
+  private aCalificacionDto(fila: CalificacionEquipo | null, entrega: EntregaGrupal | null) {
+    const vencida =
+      fila?.ia_estado === 'procesando' &&
+      fila.ia_solicitada_en !== null &&
+      Date.now() - fila.ia_solicitada_en.getTime() >= VENCIMIENTO_IA_MS;
+
+    return {
+      nota_grupal: aNumero(fila?.nota_grupal),
+      observaciones: fila?.observaciones ?? null,
+      nota_origen: fila?.nota_origen ?? null,
+      ia: {
+        estado: vencida ? 'error' : (fila?.ia_estado ?? 'sin_solicitar'),
+        puntaje: aNumero(fila?.ia_puntaje),
+        valoracion: fila?.ia_valoracion ?? null,
+        explicacion: fila?.ia_explicacion ?? null,
+        errores: fila?.ia_errores ?? [],
+        confianza: aNumero(fila?.ia_confianza),
+        modelo: fila?.ia_modelo ?? null,
+        mensaje_error: vencida
+          ? 'La corrección tardó demasiado. Vuelve a solicitarla.'
+          : (fila?.ia_mensaje_error ?? null),
+        // La entrega cambió después del análisis: la propuesta quedó vieja.
+        desactualizada:
+          fila?.ia_estado === 'lista' &&
+          entrega !== null &&
+          fila.ia_entrega_version !== null &&
+          fila.ia_entrega_version !== entrega.version,
+      },
+    };
+  }
+}

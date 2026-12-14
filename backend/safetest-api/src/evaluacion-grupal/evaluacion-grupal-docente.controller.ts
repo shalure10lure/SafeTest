@@ -1,0 +1,296 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Req,
+  Res,
+  StreamableFile,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+
+import { DocenteGuard } from '../auth/guards/docente.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CalificacionGrupalService } from './calificacion-grupal.service';
+import {
+  CalificarEquipoDto,
+  CalificarIndividualDto,
+  CalificarRespuestaDto,
+} from './dto/calificacion-grupal.dto';
+import {
+  AgregarIntegranteDto,
+  CrearEquipoDto,
+  FormarEquiposDto,
+  RenombrarEquipoDto,
+} from './dto/equipos-grupales.dto';
+import {
+  ActualizarEvaluacionGrupalDto,
+  CrearEvaluacionGrupalDto,
+  GuardarPreguntasGrupalesDto,
+  PublicarCalificacionesDto,
+} from './dto/evaluacion-grupal.dto';
+import { EquiposGrupalesService } from './equipos-grupales.service';
+import { EstudianteGrupalService } from './estudiante-grupal.service';
+import { EvaluacionGrupalService } from './evaluacion-grupal.service';
+
+type Usuario = { id: number; tipo: 'docente' | 'estudiante' };
+
+/**
+ * Evaluaciones grupales — vista del docente.
+ * El docente_id sale siempre del JWT, nunca del cuerpo de la petición.
+ */
+@Controller('evaluaciones-grupales')
+@UseGuards(JwtAuthGuard, DocenteGuard)
+export class EvaluacionGrupalDocenteController {
+  constructor(
+    private readonly evaluaciones: EvaluacionGrupalService,
+    private readonly equipos: EquiposGrupalesService,
+    private readonly calificaciones: CalificacionGrupalService,
+    private readonly estudiantes: EstudianteGrupalService,
+  ) {}
+
+  private docenteId(req: Request): number {
+    return (req.user as Usuario).id;
+  }
+
+  // ---- Evaluación -------------------------------------------------
+
+  @Get()
+  listar(@Req() req: Request) {
+    return this.evaluaciones.listar(this.docenteId(req));
+  }
+
+  @Post()
+  crear(@Body() dto: CrearEvaluacionGrupalDto, @Req() req: Request) {
+    return this.evaluaciones.crear(this.docenteId(req), dto);
+  }
+
+  @Get(':id')
+  obtener(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
+    return this.evaluaciones.obtener(this.docenteId(req), id);
+  }
+
+  @Put(':id')
+  actualizar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ActualizarEvaluacionGrupalDto,
+    @Req() req: Request,
+  ) {
+    return this.evaluaciones.actualizar(this.docenteId(req), id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async eliminar(@Param('id', ParseIntPipe) id: number, @Req() req: Request): Promise<void> {
+    await this.evaluaciones.eliminar(this.docenteId(req), id);
+  }
+
+  @Put(':id/preguntas')
+  guardarPreguntas(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: GuardarPreguntasGrupalesDto,
+    @Req() req: Request,
+  ) {
+    return this.evaluaciones.guardarPreguntas(this.docenteId(req), id, dto);
+  }
+
+  @Post(':id/publicar')
+  @HttpCode(HttpStatus.OK)
+  publicar(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
+    return this.evaluaciones.publicar(this.docenteId(req), id);
+  }
+
+  @Post(':id/despublicar')
+  @HttpCode(HttpStatus.OK)
+  despublicar(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
+    return this.evaluaciones.despublicar(this.docenteId(req), id);
+  }
+
+  // ---- Equipos ----------------------------------------------------
+
+  @Get(':id/equipos')
+  listarEquipos(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
+    return this.equipos.listar(this.docenteId(req), id);
+  }
+
+  // Estas rutas literales van antes de ':equipoId' para que no se confundan.
+  @Post(':id/equipos/automaticos')
+  @HttpCode(HttpStatus.OK)
+  formarEquipos(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: FormarEquiposDto,
+    @Req() req: Request,
+  ) {
+    return this.equipos.formarAutomaticamente(this.docenteId(req), id, dto);
+  }
+
+  @Post(':id/equipos')
+  crearEquipo(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CrearEquipoDto,
+    @Req() req: Request,
+  ) {
+    return this.equipos.crear(this.docenteId(req), id, dto);
+  }
+
+  @Put(':id/equipos/:equipoId')
+  renombrarEquipo(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('equipoId', ParseIntPipe) equipoId: number,
+    @Body() dto: RenombrarEquipoDto,
+    @Req() req: Request,
+  ) {
+    return this.equipos.renombrar(this.docenteId(req), id, equipoId, dto.nombre);
+  }
+
+  @Delete(':id/equipos/:equipoId')
+  eliminarEquipo(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('equipoId', ParseIntPipe) equipoId: number,
+    @Req() req: Request,
+  ) {
+    return this.equipos.eliminar(this.docenteId(req), id, equipoId);
+  }
+
+  @Post(':id/equipos/:equipoId/integrantes')
+  @HttpCode(HttpStatus.OK)
+  agregarIntegrante(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('equipoId', ParseIntPipe) equipoId: number,
+    @Body() dto: AgregarIntegranteDto,
+    @Req() req: Request,
+  ) {
+    return this.equipos.agregarIntegrante(this.docenteId(req), id, equipoId, dto.estudiante_id);
+  }
+
+  @Delete(':id/equipos/:equipoId/integrantes/:estudianteId')
+  quitarIntegrante(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('equipoId', ParseIntPipe) equipoId: number,
+    @Param('estudianteId', ParseIntPipe) estudianteId: number,
+    @Req() req: Request,
+  ) {
+    return this.equipos.quitarIntegrante(this.docenteId(req), id, equipoId, estudianteId);
+  }
+
+  // ---- Seguimiento y calificación ---------------------------------
+
+  @Get(':id/equipos/:equipoId/seguimiento')
+  seguimiento(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('equipoId', ParseIntPipe) equipoId: number,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.seguimientoEquipo(this.docenteId(req), id, equipoId);
+  }
+
+  @Put(':id/equipos/:equipoId/calificacion')
+  calificarEquipo(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('equipoId', ParseIntPipe) equipoId: number,
+    @Body() dto: CalificarEquipoDto,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.calificarEquipo(this.docenteId(req), id, equipoId, dto);
+  }
+
+  @Post(':id/equipos/:equipoId/ia')
+  @HttpCode(HttpStatus.ACCEPTED)
+  solicitarIa(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('equipoId', ParseIntPipe) equipoId: number,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.solicitarIa(this.docenteId(req), id, equipoId);
+  }
+
+  @Post(':id/equipos/:equipoId/ia/aceptar')
+  @HttpCode(HttpStatus.OK)
+  aceptarIa(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('equipoId', ParseIntPipe) equipoId: number,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.aceptarIa(this.docenteId(req), id, equipoId);
+  }
+
+  @Post(':id/equipos/:equipoId/ia/descartar')
+  @HttpCode(HttpStatus.OK)
+  descartarIa(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('equipoId', ParseIntPipe) equipoId: number,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.descartarIa(this.docenteId(req), id, equipoId);
+  }
+
+  @Put(':id/estudiantes/:estudianteId/calificacion')
+  calificarIndividual(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('estudianteId', ParseIntPipe) estudianteId: number,
+    @Body() dto: CalificarIndividualDto,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.calificarIndividual(this.docenteId(req), id, estudianteId, dto);
+  }
+
+  @Put(':id/respuestas/:respuestaId/calificacion')
+  calificarRespuesta(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('respuestaId', ParseIntPipe) respuestaId: number,
+    @Body() dto: CalificarRespuestaDto,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.calificarRespuesta(this.docenteId(req), id, respuestaId, dto);
+  }
+
+  // ---- Notas finales ----------------------------------------------
+
+  @Get(':id/calificaciones')
+  tabla(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
+    return this.calificaciones.tabla(this.docenteId(req), id);
+  }
+
+  @Post(':id/calificaciones/publicar')
+  @HttpCode(HttpStatus.OK)
+  publicarCalificaciones(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: PublicarCalificacionesDto,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.publicarCalificaciones(this.docenteId(req), id, dto.forzar === true);
+  }
+
+  @Post(':id/calificaciones/ocultar')
+  @HttpCode(HttpStatus.OK)
+  ocultarCalificaciones(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
+    return this.calificaciones.ocultarCalificaciones(this.docenteId(req), id);
+  }
+
+  // ---- Documento entregado ----------------------------------------
+
+  @Get(':id/equipos/:equipoId/entrega/archivo')
+  async descargar(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('equipoId', ParseIntPipe) equipoId: number,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const archivo = await this.estudiantes.archivoDeEntrega(req.user as Usuario, id, equipoId);
+
+    res.set({
+      'Content-Type': archivo.mime,
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(archivo.nombre)}`,
+      'X-Content-Type-Options': 'nosniff',
+    });
+
+    return new StreamableFile(archivo.contenido);
+  }
+}

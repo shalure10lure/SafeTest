@@ -1,0 +1,64 @@
+import { Module } from '@nestjs/common';
+import { MulterModule } from '@nestjs/platform-express';
+import { TypeOrmModule } from '@nestjs/typeorm';
+
+import { IaModule } from '../ia/ia.module';
+import { ExtractorTextoService } from '../materialacademico/extraccion/extractor-texto.service';
+import { AccesoGrupalService } from './acceso-grupal.service';
+import { AlmacenEntregas, maxBytesEntrega } from './almacen-entregas';
+import { CalificacionGrupalService } from './calificacion-grupal.service';
+import { ActividadEquipo } from './entity/actividad-equipo.entity';
+import { CalificacionEquipo } from './entity/calificacion-equipo.entity';
+import { CalificacionIndividual } from './entity/calificacion-individual.entity';
+import { EntregaGrupal } from './entity/entrega-grupal.entity';
+import { EquipoGrupal } from './entity/equipo-grupal.entity';
+import { EquipoIntegrante } from './entity/equipo-integrante.entity';
+import { EvaluacionGrupal } from './entity/evaluacion-grupal.entity';
+import { PreguntaGrupal } from './entity/pregunta-grupal.entity';
+import { RespuestaGrupal } from './entity/respuesta-grupal.entity';
+import { TareaEquipo } from './entity/tarea-equipo.entity';
+import { ValoracionPar } from './entity/valoracion-par.entity';
+import { EquiposGrupalesService } from './equipos-grupales.service';
+import { EstudianteGrupalService } from './estudiante-grupal.service';
+import { EvaluacionGrupalDocenteController } from './evaluacion-grupal-docente.controller';
+import { EvaluacionGrupalEstudianteController } from './evaluacion-grupal-estudiante.controller';
+import { EvaluacionGrupalService } from './evaluacion-grupal.service';
+
+/**
+ * Evaluaciones grupales: equipos, trabajo colaborativo, entregas por equipo,
+ * corrección asistida por IA y notas grupal + individual.
+ *
+ * Reutiliza lo que ya existe: la autenticación (guards), el proveedor de IA de
+ * corrección (IaModule) y la extracción de texto de PDF/DOCX/TXT. No modifica
+ * el módulo de exámenes ni la rendición individual.
+ */
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      EvaluacionGrupal,
+      EquipoGrupal,
+      EquipoIntegrante,
+      PreguntaGrupal,
+      RespuestaGrupal,
+      TareaEquipo,
+      ActividadEquipo,
+      EntregaGrupal,
+      CalificacionEquipo,
+      CalificacionIndividual,
+      ValoracionPar,
+    ]),
+    IaModule,
+    MulterModule.register({ limits: { fileSize: maxBytesEntrega(), files: 1 } }),
+  ],
+  controllers: [EvaluacionGrupalDocenteController, EvaluacionGrupalEstudianteController],
+  providers: [
+    AccesoGrupalService,
+    AlmacenEntregas,
+    ExtractorTextoService,
+    EvaluacionGrupalService,
+    EquiposGrupalesService,
+    CalificacionGrupalService,
+    EstudianteGrupalService,
+  ],
+})
+export class EvaluacionGrupalModule {}

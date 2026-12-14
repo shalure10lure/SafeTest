@@ -66,6 +66,7 @@ import { RetroalimentacionModule } from './retroalimentacion/retroalimentacion.m
 import { IaModule } from './ia/ia.module';
 import { IaGeneracionModule } from './iageneracion/iageneracion.module';
 import { MaterialAcademicoModule } from './materialacademico/materialacademico.module';
+import { EvaluacionGrupalModule } from './evaluacion-grupal/evaluacion-grupal.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 
 @Module({
@@ -155,6 +156,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
     PanelDocenteModule,
     ConfiguracionAcademicaModule,
     RetroalimentacionModule,
+    EvaluacionGrupalModule,
   ],
 
   controllers: [AppController],
@@ -167,3 +169,5 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
   ],
 })
 export class AppModule { }
+
+

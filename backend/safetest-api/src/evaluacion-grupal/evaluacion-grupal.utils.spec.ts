@@ -1,0 +1,103 @@
+import {
+  calcularNotaFinal,
+  estadoVentana,
+  mezclar,
+  nombreEquipo,
+  promedio,
+  recortarTexto,
+  siguienteNumeroEquipo,
+  tamanosDeEquipos,
+} from './evaluacion-grupal.utils';
+
+describe('evaluacion-grupal.utils', () => {
+  describe('calcularNotaFinal', () => {
+    it('aplica la ponderación del ejemplo del alcance (90 grupal, 80 individual, 70/30 = 87)', () => {
+      expect(calcularNotaFinal(90, 80, 70)).toBe(87);
+    });
+
+    it('queda pendiente si falta alguna nota (no asume cero)', () => {
+      expect(calcularNotaFinal(90, null, 70)).toBeNull();
+      expect(calcularNotaFinal(null, 80, 70)).toBeNull();
+    });
+
+    it('con 100% grupal ignora la individual y con 0% ignora la grupal', () => {
+      expect(calcularNotaFinal(80, 40, 100)).toBe(80);
+      expect(calcularNotaFinal(80, 40, 0)).toBe(40);
+    });
+
+    it('redondea a dos decimales', () => {
+      expect(calcularNotaFinal(85.55, 70.33, 60)).toBe(79.46);
+    });
+  });
+
+  describe('estadoVentana', () => {
+    const base = { estado: 'publicada', disponible_desde: null, disponible_hasta: null };
+    const ahora = new Date('2026-12-13T12:00:00Z');
+
+    it('un borrador nunca está abierto', () => {
+      expect(estadoVentana({ ...base, estado: 'borrador' }, ahora)).toBe('borrador');
+    });
+    it('sin fechas está abierta', () => {
+      expect(estadoVentana(base, ahora)).toBe('abierta');
+    });
+    it('antes de la fecha de inicio es próxima', () => {
+      expect(
+        estadoVentana({ ...base, disponible_desde: new Date('2026-12-14T00:00:00Z') }, ahora),
+      ).toBe('proxima');
+    });
+    it('después de la fecha límite está cerrada', () => {
+      expect(
+        estadoVentana({ ...base, disponible_hasta: new Date('2026-12-12T00:00:00Z') }, ahora),
+      ).toBe('cerrada');
+    });
+  });
+
+  describe('tamanosDeEquipos', () => {
+    it('reparte parejo', () => {
+      expect(tamanosDeEquipos(10, 3)).toEqual([3, 3, 2, 2]);
+      expect(tamanosDeEquipos(9, 3)).toEqual([3, 3, 3]);
+      expect(tamanosDeEquipos(7, 3)).toEqual([3, 2, 2]);
+    });
+    it('evita equipos de un solo integrante cuando es posible', () => {
+      expect(tamanosDeEquipos(4, 3)).toEqual([2, 2]);
+    });
+    it('suma siempre el total y respeta el máximo', () => {
+      for (let total = 1; total <= 60; total += 1) {
+        for (let maximo = 2; maximo <= 6; maximo += 1) {
+          const tamanos = tamanosDeEquipos(total, maximo);
+          expect(tamanos.reduce((a, b) => a + b, 0)).toBe(total);
+          expect(Math.max(...tamanos)).toBeLessThanOrEqual(maximo);
+        }
+      }
+    });
+    it('sin estudiantes no crea equipos', () => {
+      expect(tamanosDeEquipos(0, 3)).toEqual([]);
+    });
+  });
+
+  describe('mezclar', () => {
+    it('conserva los elementos y no modifica la lista original', () => {
+      const original = [1, 2, 3, 4, 5];
+      const resultado = mezclar(original, () => 0.3);
+      expect([...resultado].sort()).toEqual(original);
+      expect(original).toEqual([1, 2, 3, 4, 5]);
+    });
+  });
+
+  describe('nombres de equipo', () => {
+    it('formatea con dos dígitos', () => {
+      expect(nombreEquipo(3)).toBe('Equipo 03');
+    });
+    it('usa el primer número libre', () => {
+      expect(siguienteNumeroEquipo(['Equipo 01', 'Equipo 02', 'Equipo 04'])).toBe(3);
+      expect(siguienteNumeroEquipo([])).toBe(1);
+    });
+  });
+
+  it('promedio y recorte', () => {
+    expect(promedio([4, 5, 3])).toBe(4);
+    expect(promedio([])).toBeNull();
+    expect(recortarTexto('abcdef', 3)).toEqual({ texto: 'abc', recortado: true });
+    expect(recortarTexto('abc', 3)).toEqual({ texto: 'abc', recortado: false });
+  });
+});
