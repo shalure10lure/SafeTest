@@ -27,6 +27,7 @@ import { EntregaGrupal } from './entity/entrega-grupal.entity';
 import { EquipoGrupal } from './entity/equipo-grupal.entity';
 import { EquipoIntegrante } from './entity/equipo-integrante.entity';
 import { EvaluacionGrupal } from './entity/evaluacion-grupal.entity';
+import { EvaluacionGrupalService } from './evaluacion-grupal.service';
 import { PreguntaGrupal } from './entity/pregunta-grupal.entity';
 import { RespuestaGrupal } from './entity/respuesta-grupal.entity';
 import { TareaEquipo } from './entity/tarea-equipo.entity';
@@ -47,6 +48,7 @@ export class EstudianteGrupalService {
     private readonly acceso: AccesoGrupalService,
     private readonly almacen: AlmacenEntregas,
     private readonly extractor: ExtractorTextoService,
+    private readonly evaluaciones: EvaluacionGrupalService,
   ) {}
 
   // ------------------------------------------------------------------
@@ -151,12 +153,14 @@ export class EstudianteGrupalService {
       estado_ventana: estadoVentana(evaluacion),
       materia: paralelo.paralelo.materia?.nombre ?? null,
       paralelo: paralelo.paralelo.nombre_paralelo,
+      guia: evaluacion.guia_clave && evaluacion.guia_nombre ? { nombre: evaluacion.guia_nombre, tamano_bytes: evaluacion.guia_tamano ?? 0 } : null,
     };
+    const avisos = await this.evaluaciones.listarAvisos(evaluacionId);
 
     const equipo = await this.acceso.equipoDelEstudiante(evaluacionId, estudianteId);
 
     if (!equipo) {
-      return { yo: estudianteId, evaluacion: base, equipo: null };
+      return { yo: estudianteId, evaluacion: base, equipo: null, avisos };
     }
 
     const equipoId = equipo.equipo_grupal_id;
@@ -196,14 +200,24 @@ export class EstudianteGrupalService {
         }),
       ]);
 
-    const individual = evaluacion.modo_respuesta === 'individual';
     const publicadas = evaluacion.calificaciones_publicadas_en !== null;
     const grupal = aNumero(califEquipo?.nota_grupal);
     const nota = aNumero(califIndividual?.nota_individual);
 
+    const miIntegrante = await this.dataSource
+      .getRepository(EquipoIntegrante)
+      .findOneByOrFail({ equipo_grupal_id: equipoId, estudiante_id: estudianteId });
+    const hayIndividuales = preguntas.some((p) => p.modo_respuesta === 'individual') && evaluacion.modalidad !== 'documento';
+
     return {
       yo: estudianteId,
       evaluacion: base,
+      avisos,
+      /** Parte individual: respuestas individuales y valoración del equipo. */
+      individual: {
+        aplica: hayIndividuales || evaluacion.evaluacion_pares,
+        entregada_en: miIntegrante.entregado_en,
+      },
       equipo: {
         id: equipoId,
         nombre: equipo.nombre,
@@ -239,6 +253,7 @@ export class EstudianteGrupalService {
         evaluacion.modalidad === 'documento'
           ? []
           : preguntas.map((pregunta) => {
+              const individual = pregunta.modo_respuesta === 'individual';
               const respuesta = respuestas.find(
                 (r) =>
                   r.pregunta_grupal_id === pregunta.pregunta_grupal_id &&
@@ -250,6 +265,7 @@ export class EstudianteGrupalService {
                 enunciado: pregunta.enunciado,
                 puntaje: Number(pregunta.puntaje),
                 orden: pregunta.orden,
+                modo_respuesta: pregunta.modo_respuesta,
                 respuesta: respuesta
                   ? {
                       texto: respuesta.texto,
@@ -385,7 +401,8 @@ export class EstudianteGrupalService {
     preguntaId: number,
     dto: GuardarRespuestaGrupalDto,
   ) {
-    const { evaluacion, equipo } = await this.exigirParticipacion(estudianteId, evaluacionId, { editaTrabajo: true });
+    const base = await this.exigirParticipacion(estudianteId, evaluacionId);
+    const { evaluacion, equipo } = base;
 
     if (evaluacion.modalidad === 'documento') {
       throw new BadRequestException('Esta evaluación no tiene preguntas');
@@ -396,7 +413,16 @@ export class EstudianteGrupalService {
     });
     if (!pregunta) throw new NotFoundException('La pregunta no existe');
 
-    const dueno = evaluacion.modo_respuesta === 'individual' ? estudianteId : null;
+    // Respuesta del equipo: se bloquea con la entrega final. Respuesta individual: con la entrega de cada estudiante.
+    if (pregunta.modo_respuesta === 'individual') {
+      await this.exigirParteIndividualAbierta(estudianteId, equipo.equipo_grupal_id);
+    } else if (equipo.entregado_en) {
+      throw new ConflictException(
+        'Tu equipo ya entregó el trabajo final: no se puede modificar. Si fue un error, pide a tu docente que reabra la entrega.',
+      );
+    }
+
+    const dueno = pregunta.modo_respuesta === 'individual' ? estudianteId : null;
     const repo = this.dataSource.getRepository(RespuestaGrupal);
     const buscar = () =>
       repo
@@ -598,6 +624,68 @@ export class EstudianteGrupalService {
     return this.obtener(estudianteId, evaluacionId);
   }
 
+  /**
+   * Entrega individual: cierra las respuestas individuales y la valoración del
+   * equipo de este estudiante. Es una sola vez; solo el docente puede reabrirla.
+   */
+  async entregarParteIndividual(estudianteId: number, evaluacionId: number) {
+    const { evaluacion, equipo } = await this.exigirParticipacion(estudianteId, evaluacionId);
+    await this.exigirParteIndividualAbierta(estudianteId, equipo.equipo_grupal_id);
+
+    if (evaluacion.evaluacion_pares) {
+      const integrantes = await this.acceso.integrantesDelEquipo(equipo.equipo_grupal_id);
+      const dadas = await this.dataSource.getRepository(ValoracionPar).countBy({
+        evaluacion_grupal_id: evaluacionId,
+        evaluador_id: estudianteId,
+      });
+      if (dadas < integrantes.length) {
+        throw new ConflictException('Antes de entregar, valora a todos los integrantes de tu equipo, incluyéndote a ti.');
+      }
+    }
+
+    const resultado = await this.dataSource
+      .getRepository(EquipoIntegrante)
+      .createQueryBuilder()
+      .update()
+      .set({ entregado_en: () => 'now()' })
+      .where('equipo_grupal_id = :equipoId AND estudiante_id = :estudianteId', {
+        equipoId: equipo.equipo_grupal_id,
+        estudianteId,
+      })
+      .andWhere('entregado_en IS NULL')
+      .execute();
+
+    if (!resultado.affected) {
+      throw new ConflictException('Ya entregaste tu parte individual.');
+    }
+
+    await this.acceso.registrarActividad(
+      equipo.equipo_grupal_id,
+      estudianteId,
+      'entrega_final',
+      'Entregó su parte individual',
+    );
+
+    return this.obtener(estudianteId, evaluacionId);
+  }
+
+  private async exigirParteIndividualAbierta(estudianteId: number, equipoId: number): Promise<void> {
+    const integrante = await this.dataSource
+      .getRepository(EquipoIntegrante)
+      .findOneBy({ equipo_grupal_id: equipoId, estudiante_id: estudianteId });
+
+    if (integrante?.entregado_en) {
+      throw new ConflictException(
+        'Ya entregaste tu parte individual: tus respuestas y valoraciones no se pueden modificar. Si fue un error, pide a tu docente que la reabra.',
+      );
+    }
+  }
+
+  async archivoGuia(estudianteId: number, evaluacionId: number) {
+    const evaluacion = await this.acceso.evaluacionVisibleParaEstudiante(estudianteId, evaluacionId);
+    return this.evaluaciones.leerGuia(evaluacion);
+  }
+
   // ------------------------------------------------------------------
   // Autoevaluación y evaluación entre compañeros
   // ------------------------------------------------------------------
@@ -608,6 +696,7 @@ export class EstudianteGrupalService {
     if (!evaluacion.evaluacion_pares) {
       throw new BadRequestException('Esta evaluación no usa valoraciones entre compañeros');
     }
+    await this.exigirParteIndividualAbierta(estudianteId, equipo.equipo_grupal_id);
 
     const miembros = new Set(
       (await this.acceso.integrantesDelEquipo(equipo.equipo_grupal_id)).map((i) => i.estudiante_id),

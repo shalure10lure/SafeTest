@@ -150,6 +150,12 @@ export class ActualizarEvaluacionGrupalDto {
   @IsOptional()
   @IsDateString()
   disponible_hasta?: string | null;
+
+  /** Nota opcional del docente que se muestra a los estudiantes si la evaluación ya está publicada. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  aviso_docente?: string;
 }
 
 export class PreguntaGrupalDto {
@@ -168,6 +174,11 @@ export class PreguntaGrupalDto {
   @Min(0.01, { message: 'El puntaje debe ser mayor que 0' })
   @Max(1000)
   puntaje: number;
+
+  /** Quién responde esta pregunta: el equipo (una respuesta) o cada integrante. */
+  @IsOptional()
+  @IsIn(MODOS_RESPUESTA, { message: 'El modo de respuesta debe ser colaborativa o individual' })
+  modo_respuesta?: ModoRespuesta;
 }
 
 export class GuardarPreguntasGrupalesDto {
@@ -176,6 +187,26 @@ export class GuardarPreguntasGrupalesDto {
   @ValidateNested({ each: true })
   @Type(() => PreguntaGrupalDto)
   preguntas: PreguntaGrupalDto[];
+
+  /** Nota opcional del docente que se muestra a los estudiantes si la evaluación ya está publicada. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  aviso_docente?: string;
+}
+
+export class DuplicarEvaluacionGrupalDto {
+  /** Paralelo de la copia. Si no viene, queda en el mismo paralelo. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  paralelo_id?: number;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  titulo?: string;
 }
 
 export class PublicarCalificacionesDto {

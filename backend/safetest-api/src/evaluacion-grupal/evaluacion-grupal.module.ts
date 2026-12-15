@@ -8,6 +8,7 @@ import { AccesoGrupalService } from './acceso-grupal.service';
 import { AlmacenEntregas, maxBytesEntrega } from './almacen-entregas';
 import { CalificacionGrupalService } from './calificacion-grupal.service';
 import { ActividadEquipo } from './entity/actividad-equipo.entity';
+import { AvisoEvaluacionGrupal } from './entity/aviso-evaluacion-grupal.entity';
 import { CalificacionEquipo } from './entity/calificacion-equipo.entity';
 import { CalificacionIndividual } from './entity/calificacion-individual.entity';
 import { EntregaGrupal } from './entity/entrega-grupal.entity';
@@ -46,6 +47,7 @@ import { EvaluacionGrupalService } from './evaluacion-grupal.service';
       CalificacionEquipo,
       CalificacionIndividual,
       ValoracionPar,
+      AvisoEvaluacionGrupal,
     ]),
     IaModule,
     MulterModule.register({ limits: { fileSize: maxBytesEntrega(), files: 1 } }),

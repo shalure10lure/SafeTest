@@ -127,6 +127,29 @@ export class EvaluacionGrupalEstudianteController {
     return this.servicio.entregarTrabajo(this.estudianteId(req), id);
   }
 
+  @Post(':id/entregar-individual')
+  @HttpCode(HttpStatus.OK)
+  entregarIndividual(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
+    return this.servicio.entregarParteIndividual(this.estudianteId(req), id);
+  }
+
+  @Get(':id/guia/archivo')
+  async descargarGuia(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const archivo = await this.servicio.archivoGuia(this.estudianteId(req), id);
+
+    res.set({
+      'Content-Type': archivo.mime,
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(archivo.nombre)}`,
+      'X-Content-Type-Options': 'nosniff',
+    });
+
+    return new StreamableFile(archivo.contenido);
+  }
+
   @Put(':id/valoraciones')
   guardarValoraciones(
     @Param('id', ParseIntPipe) id: number,

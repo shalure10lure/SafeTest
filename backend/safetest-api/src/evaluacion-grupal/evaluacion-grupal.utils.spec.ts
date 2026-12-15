@@ -1,5 +1,6 @@
 import {
   calcularNotaFinal,
+  describirCambios,
   estadoVentana,
   mezclar,
   nombreEquipo,
@@ -99,5 +100,39 @@ describe('evaluacion-grupal.utils', () => {
     expect(promedio([])).toBeNull();
     expect(recortarTexto('abcdef', 3)).toEqual({ texto: 'abc', recortado: true });
     expect(recortarTexto('abc', 3)).toEqual({ texto: 'abc', recortado: false });
+  });
+
+  describe('describirCambios', () => {
+    const base = {
+      titulo: 'Proyecto',
+      descripcion: null,
+      instrucciones: 'Haz esto',
+      rubrica: null,
+      ponderacion_grupal: 70,
+      evaluacion_pares: true,
+      disponible_desde: null,
+      disponible_hasta: new Date('2026-12-20T20:00:00Z'),
+    };
+
+    it('sin cambios no genera avisos', () => {
+      expect(describirCambios(base, { ...base })).toEqual([]);
+    });
+
+    it('describe en lenguaje claro lo que cambió', () => {
+      const frases = describirCambios(base, {
+        ...base,
+        instrucciones: 'Haz otra cosa',
+        ponderacion_grupal: 60,
+        disponible_hasta: new Date('2026-12-22T20:00:00Z'),
+      });
+      expect(frases).toContain('Se actualizaron las instrucciones.');
+      expect(frases).toContain('Cambió el peso de las notas: 60% equipo y 40% individual.');
+      expect(frases.some((f) => f.startsWith('Nueva fecha límite:'))).toBe(true);
+      expect(frases).toHaveLength(3);
+    });
+
+    it('avisa cuando se quita la fecha límite', () => {
+      expect(describirCambios(base, { ...base, disponible_hasta: null })).toEqual(['Se quitó la fecha límite.']);
+    });
   });
 });

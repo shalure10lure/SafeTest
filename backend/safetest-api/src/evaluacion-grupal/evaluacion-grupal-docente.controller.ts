@@ -9,11 +9,16 @@ import {
   ParseIntPipe,
   Post,
   Put,
+  Query,
+  UseFilters,
   Req,
   Res,
   StreamableFile,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
 
 import { DocenteGuard } from '../auth/guards/docente.guard';
@@ -30,12 +35,15 @@ import {
   FormarEquiposDto,
   RenombrarEquipoDto,
 } from './dto/equipos-grupales.dto';
+import type { ArchivoSubido } from '../materialacademico/materialacademico.types';
 import {
   ActualizarEvaluacionGrupalDto,
   CrearEvaluacionGrupalDto,
+  DuplicarEvaluacionGrupalDto,
   GuardarPreguntasGrupalesDto,
   PublicarCalificacionesDto,
 } from './dto/evaluacion-grupal.dto';
+import { EntregaTamanoFilter } from './entrega-tamano.filter';
 import { EquiposGrupalesService } from './equipos-grupales.service';
 import { EstudianteGrupalService } from './estudiante-grupal.service';
 import { EvaluacionGrupalService } from './evaluacion-grupal.service';
@@ -48,6 +56,7 @@ type Usuario = { id: number; tipo: 'docente' | 'estudiante' };
  */
 @Controller('evaluaciones-grupales')
 @UseGuards(JwtAuthGuard, DocenteGuard)
+@UseFilters(EntregaTamanoFilter)
 export class EvaluacionGrupalDocenteController {
   constructor(
     private readonly evaluaciones: EvaluacionGrupalService,
@@ -90,6 +99,54 @@ export class EvaluacionGrupalDocenteController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async eliminar(@Param('id', ParseIntPipe) id: number, @Req() req: Request): Promise<void> {
     await this.evaluaciones.eliminar(this.docenteId(req), id);
+  }
+
+  @Post(':id/duplicar')
+  @HttpCode(HttpStatus.CREATED)
+  duplicar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: DuplicarEvaluacionGrupalDto,
+    @Req() req: Request,
+  ) {
+    return this.evaluaciones.duplicar(this.docenteId(req), id, dto);
+  }
+
+  @Post(':id/guia')
+  @HttpCode(HttpStatus.OK)
+  @UseInterceptors(FileInterceptor('archivo'))
+  subirGuia(
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile() archivo: ArchivoSubido | undefined,
+    @Body('aviso_docente') avisoDocente: string | undefined,
+    @Req() req: Request,
+  ) {
+    return this.evaluaciones.subirGuia(this.docenteId(req), id, archivo, avisoDocente);
+  }
+
+  @Delete(':id/guia')
+  quitarGuia(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('aviso_docente') avisoDocente: string | undefined,
+    @Req() req: Request,
+  ) {
+    return this.evaluaciones.quitarGuia(this.docenteId(req), id, avisoDocente);
+  }
+
+  @Get(':id/guia/archivo')
+  async descargarGuia(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const archivo = await this.evaluaciones.archivoGuia(this.docenteId(req), id);
+
+    res.set({
+      'Content-Type': archivo.mime,
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(archivo.nombre)}`,
+      'X-Content-Type-Options': 'nosniff',
+    });
+
+    return new StreamableFile(archivo.contenido);
   }
 
   @Put(':id/preguntas')
@@ -199,6 +256,16 @@ export class EvaluacionGrupalDocenteController {
     @Req() req: Request,
   ) {
     return this.calificaciones.calificarEquipo(this.docenteId(req), id, equipoId, dto);
+  }
+
+  @Post(':id/estudiantes/:estudianteId/reabrir-individual')
+  @HttpCode(HttpStatus.OK)
+  reabrirIndividual(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('estudianteId', ParseIntPipe) estudianteId: number,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.reabrirEntregaIndividual(this.docenteId(req), id, estudianteId);
   }
 
   @Post(':id/equipos/:equipoId/reabrir')

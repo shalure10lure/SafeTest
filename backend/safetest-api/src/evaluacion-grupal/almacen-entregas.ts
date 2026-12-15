@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 
-const PATRON_CLAVE = /^entregas\/\d+\/\d+-[0-9a-f-]{36}\.(pdf|docx|txt)$/;
+const PATRON_CLAVE = /^(entregas\/\d+\/\d+|guias\/\d+\/guia)-[0-9a-f-]{36}\.(pdf|docx|txt)$/;
 const MAX_BYTES_POR_DEFECTO = 10 * 1024 * 1024;
 
 /** Tamaño máximo de una entrega, en bytes (ENTREGA_MAX_BYTES, 10 MiB por defecto). */
@@ -34,6 +34,11 @@ export class AlmacenEntregas implements OnModuleInit {
 
   generarClave(evaluacionId: number, equipoId: number, extension: string): string {
     return `entregas/${evaluacionId}/${equipoId}-${randomUUID()}${extension}`;
+  }
+
+  /** Clave para la guía del docente (documento de apoyo de la evaluación). */
+  generarClaveGuia(evaluacionId: number, extension: string): string {
+    return `guias/${evaluacionId}/guia-${randomUUID()}${extension}`;
   }
 
   async guardar(clave: string, contenido: Buffer): Promise<void> {

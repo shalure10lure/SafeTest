@@ -1,7 +1,7 @@
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import type { Relation } from 'typeorm';
 
-import { EvaluacionGrupal } from './evaluacion-grupal.entity';
+import { EvaluacionGrupal, type ModoRespuesta } from './evaluacion-grupal.entity';
 
 /** Pregunta abierta propia de la evaluación grupal (no sale del banco). */
 @Entity('pregunta_grupal')
@@ -20,6 +20,10 @@ export class PreguntaGrupal {
 
   @Column({ type: 'int', default: 1 })
   orden: number;
+
+  /** colaborativa: una respuesta del equipo. individual: cada integrante responde. */
+  @Column({ name: 'modo_respuesta', type: 'varchar', length: 12, default: 'colaborativa' })
+  modo_respuesta: ModoRespuesta;
 
   @ManyToOne(() => EvaluacionGrupal, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'evaluacion_grupal_id' })

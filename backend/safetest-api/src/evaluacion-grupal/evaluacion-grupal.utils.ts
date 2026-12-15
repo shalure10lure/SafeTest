@@ -92,3 +92,63 @@ export function siguienteNumeroEquipo(nombresExistentes: readonly string[]): num
   while (usados.has(nombreEquipo(numero))) numero += 1;
   return numero;
 }
+
+const FORMATO_FECHA = new Intl.DateTimeFormat('es-BO', {
+  day: 'numeric',
+  month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'America/La_Paz',
+});
+
+export interface CamposVisibles {
+  titulo: string;
+  descripcion: string | null;
+  instrucciones: string | null;
+  rubrica: string | null;
+  ponderacion_grupal: number;
+  evaluacion_pares: boolean;
+  disponible_desde: Date | null;
+  disponible_hasta: Date | null;
+}
+
+const mismaFecha = (a: Date | null, b: Date | null): boolean => (a?.getTime() ?? null) === (b?.getTime() ?? null);
+
+/**
+ * Frases claras, en lenguaje de estudiante, de lo que cambió entre dos
+ * versiones de una evaluación. Sirven para avisarles cuando el docente edita
+ * una evaluación ya publicada.
+ */
+export function describirCambios(antes: CamposVisibles, despues: CamposVisibles): string[] {
+  const frases: string[] = [];
+  if (antes.titulo !== despues.titulo) frases.push(`Cambió el título a «${despues.titulo}».`);
+  if ((antes.descripcion ?? '') !== (despues.descripcion ?? '')) frases.push('Se actualizó la descripción.');
+  if ((antes.instrucciones ?? '') !== (despues.instrucciones ?? '')) frases.push('Se actualizaron las instrucciones.');
+  if ((antes.rubrica ?? '') !== (despues.rubrica ?? '')) frases.push('Se actualizó la rúbrica de evaluación.');
+  if (!mismaFecha(antes.disponible_desde, despues.disponible_desde)) {
+    frases.push(
+      despues.disponible_desde
+        ? `Nueva fecha de inicio: ${FORMATO_FECHA.format(despues.disponible_desde)}.`
+        : 'Se quitó la fecha de inicio.',
+    );
+  }
+  if (!mismaFecha(antes.disponible_hasta, despues.disponible_hasta)) {
+    frases.push(
+      despues.disponible_hasta
+        ? `Nueva fecha límite: ${FORMATO_FECHA.format(despues.disponible_hasta)}.`
+        : 'Se quitó la fecha límite.',
+    );
+  }
+  if (antes.ponderacion_grupal !== despues.ponderacion_grupal) {
+    frases.push(
+      `Cambió el peso de las notas: ${despues.ponderacion_grupal}% equipo y ${100 - despues.ponderacion_grupal}% individual.`,
+    );
+  }
+  if (antes.evaluacion_pares !== despues.evaluacion_pares) {
+    frases.push(
+      despues.evaluacion_pares ? 'Ahora se pide autoevaluación y valoración del equipo.' : 'Ya no se pide la valoración del equipo.',
+    );
+  }
+  return frases;
+}

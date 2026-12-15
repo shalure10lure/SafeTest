@@ -2,18 +2,26 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 
 import { Inscripcion } from '../inscripcion/entity/inscripcion.entity';
 import { Paralelo } from '../paralelo/entity/paralelo.entity';
+import { ErrorMaterial } from '../materialacademico/materialacademico.errores';
+import { validarArchivo } from '../materialacademico/extraccion/formatos-archivo';
+import { ExtractorTextoService } from '../materialacademico/extraccion/extractor-texto.service';
+import type { ArchivoSubido } from '../materialacademico/materialacademico.types';
 import { AccesoGrupalService } from './acceso-grupal.service';
+import { AlmacenEntregas, maxBytesEntrega } from './almacen-entregas';
 import type {
   ActualizarEvaluacionGrupalDto,
   CrearEvaluacionGrupalDto,
+  DuplicarEvaluacionGrupalDto,
   GuardarPreguntasGrupalesDto,
 } from './dto/evaluacion-grupal.dto';
+import { AvisoEvaluacionGrupal } from './entity/aviso-evaluacion-grupal.entity';
 import { ActividadEquipo } from './entity/actividad-equipo.entity';
 import { EntregaGrupal } from './entity/entrega-grupal.entity';
 import { EquipoGrupal } from './entity/equipo-grupal.entity';
@@ -22,9 +30,20 @@ import { EvaluacionGrupal } from './entity/evaluacion-grupal.entity';
 import { PreguntaGrupal } from './entity/pregunta-grupal.entity';
 import { RespuestaGrupal } from './entity/respuesta-grupal.entity';
 import { TareaEquipo } from './entity/tarea-equipo.entity';
-import { estadoVentana } from './evaluacion-grupal.utils';
+import { describirCambios, estadoVentana, type CamposVisibles } from './evaluacion-grupal.utils';
+
+export interface PasoPreparacion {
+  clave: 'configuracion' | 'preguntas' | 'equipos' | 'publicar';
+  titulo: string;
+  detalle: string;
+  hecho: boolean;
+  /** Pestaña donde se completa el paso. */
+  pestana: 'configuracion' | 'preguntas' | 'equipos' | 'preparacion';
+}
 
 export interface PreparacionEvaluacion {
+  /** Pasos en orden, con su estado, para guiar al docente. */
+  pasos: PasoPreparacion[];
   /** Impiden publicar. */
   problemas: string[];
   /** Se puede publicar, pero conviene revisarlas. */
@@ -36,6 +55,8 @@ export class EvaluacionGrupalService {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly acceso: AccesoGrupalService,
+    private readonly almacen: AlmacenEntregas,
+    private readonly extractor: ExtractorTextoService,
   ) {}
 
   // ------------------------------------------------------------------
@@ -101,14 +122,17 @@ export class EvaluacionGrupalService {
       descripcion: evaluacion.descripcion,
       instrucciones: evaluacion.instrucciones,
       rubrica: evaluacion.rubrica,
+      guia: this.aGuia(evaluacion),
       preguntas: preguntas.map((p) => ({
         id: p.pregunta_grupal_id,
         enunciado: p.enunciado,
         puntaje: Number(p.puntaje),
         orden: p.orden,
+        modo_respuesta: p.modo_respuesta,
       })),
       preparacion: await this.calcularPreparacion(evaluacion, preguntas.length),
       tiene_trabajo: await this.tieneTrabajo(evaluacionId),
+      avisos: await this.listarAvisos(evaluacionId),
     };
   }
 
@@ -207,6 +231,16 @@ export class EvaluacionGrupalService {
         .update({ evaluacion_grupal_id: evaluacionId }, cambios);
     }
 
+    // Si ya estaba publicada, los estudiantes ven qué cambió para no confundirse.
+    if (evaluacion.estado === 'publicada') {
+      const despues = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+      await this.registrarAviso(
+        evaluacionId,
+        describirCambios(this.camposVisibles(evaluacion), this.camposVisibles(despues)),
+        dto.aviso_docente,
+      );
+    }
+
     return this.obtener(docenteId, evaluacionId);
   }
 
@@ -284,12 +318,48 @@ export class EvaluacionGrupalService {
           enunciado: pregunta.enunciado.trim(),
           puntaje: pregunta.puntaje.toFixed(2),
           orden: indice + 1,
+          modo_respuesta: pregunta.modo_respuesta ?? evaluacion.modo_respuesta,
         };
 
         if (pregunta.id !== undefined) {
+          const actual = actuales.find((p) => p.pregunta_grupal_id === pregunta.id);
+          // Cambiar quién responde una pregunta ya respondida dejaría respuestas huérfanas.
+          if (actual && actual.modo_respuesta !== datos.modo_respuesta) {
+            const respondida = await manager
+              .getRepository(RespuestaGrupal)
+              .createQueryBuilder('r')
+              .where('r.pregunta_grupal_id = :id', { id: pregunta.id })
+              .andWhere("r.texto <> ''")
+              .getExists();
+            if (respondida) {
+              throw new ConflictException(
+                `La pregunta ${indice + 1} ya tiene respuestas: no se puede cambiar quién la responde.`,
+              );
+            }
+          }
           await repo.update({ pregunta_grupal_id: pregunta.id }, datos);
         } else {
           await repo.insert({ ...datos, evaluacion_grupal_id: evaluacionId });
+        }
+      }
+
+      if (evaluacion.estado === 'publicada') {
+        const cambio =
+          actuales.length !== dto.preguntas.length ||
+          dto.preguntas.some((p, i) => {
+            const previa = actuales.find((a) => a.pregunta_grupal_id === p.id);
+            return (
+              !previa ||
+              previa.enunciado !== p.enunciado.trim() ||
+              Number(previa.puntaje) !== p.puntaje ||
+              previa.orden !== i + 1
+            );
+          });
+        if (cambio) {
+          await manager.insert(AvisoEvaluacionGrupal, {
+            evaluacion_grupal_id: evaluacionId,
+            mensaje: this.armarAviso(['Se modificaron las preguntas. Revisa tus respuestas.'], dto.aviso_docente),
+          });
         }
       }
     });
@@ -408,15 +478,18 @@ export class EvaluacionGrupalService {
     const advertencias: string[] = [];
     const usaDocumento = evaluacion.modalidad !== 'preguntas';
     const usaPreguntas = evaluacion.modalidad !== 'documento';
+    const tieneGuia = Boolean(evaluacion.guia_clave);
 
-    if (usaDocumento && !evaluacion.instrucciones?.trim()) {
-      problemas.push('Escribe las instrucciones del documento o proyecto.');
+    const configuracionOk =
+      (!usaDocumento || Boolean(evaluacion.instrucciones?.trim()) || tieneGuia) &&
+      !(evaluacion.disponible_hasta && evaluacion.disponible_hasta < new Date());
+
+    if (usaDocumento && !evaluacion.instrucciones?.trim() && !tieneGuia) {
+      problemas.push('Explica qué debe entregar el equipo: escribe las instrucciones o sube un documento guía.');
     }
-
     if (usaPreguntas && totalPreguntas === 0) {
       problemas.push('Agrega al menos una pregunta.');
     }
-
     if (evaluacion.disponible_hasta && evaluacion.disponible_hasta < new Date()) {
       problemas.push('La fecha límite ya pasó. Ajusta las fechas.');
     }
@@ -432,20 +505,273 @@ export class EvaluacionGrupalService {
     ]);
 
     if (equipos === 0) {
-      problemas.push('Crea los equipos (manual o automáticamente).');
+      problemas.push('Forma los equipos (manual o automáticamente).');
     } else if (integrantes < estudiantes) {
       advertencias.push(
         `${estudiantes - integrantes} estudiante(s) del paralelo siguen sin equipo y no podrán participar.`,
       );
     }
-
     if (usaDocumento && !evaluacion.rubrica?.trim()) {
       advertencias.push(
         'No definiste una rúbrica: la IA usará criterios generales y los estudiantes no verán cómo se evalúa.',
       );
     }
 
-    return { problemas, advertencias };
+    const publicada = evaluacion.estado === 'publicada';
+    const pasos: PasoPreparacion[] = [
+      {
+        clave: 'configuracion',
+        titulo: 'Explica qué deben hacer',
+        detalle: usaDocumento
+          ? 'Instrucciones o documento guía, rúbrica, fechas y peso de las notas.'
+          : 'Descripción, fechas y peso de las notas.',
+        hecho: configuracionOk,
+        pestana: 'configuracion',
+      },
+      ...(usaPreguntas
+        ? [
+            {
+              clave: 'preguntas' as const,
+              titulo: 'Escribe las preguntas',
+              detalle:
+                totalPreguntas > 0
+                  ? `${totalPreguntas} pregunta(s). Para cada una eliges si responde el equipo o cada integrante.`
+                  : 'Para cada pregunta eliges si responde el equipo o cada integrante.',
+              hecho: totalPreguntas > 0,
+              pestana: 'preguntas' as const,
+            },
+          ]
+        : []),
+      {
+        clave: 'equipos',
+        titulo: 'Forma los equipos',
+        detalle: equipos > 0 ? `${equipos} equipo(s) con ${integrantes} estudiante(s).` : 'Manual o automáticamente, con los estudiantes del paralelo.',
+        hecho: equipos > 0,
+        pestana: 'equipos',
+      },
+      {
+        clave: 'publicar',
+        titulo: 'Publica la evaluación',
+        detalle: 'Los estudiantes la verán al instante.',
+        hecho: publicada,
+        pestana: 'preparacion',
+      },
+    ];
+
+    return { pasos, problemas, advertencias };
+  }
+
+  // ------------------------------------------------------------------
+  // Duplicar (reutilizar una evaluación)
+  // ------------------------------------------------------------------
+
+  /**
+   * Copia la configuración, las preguntas y la guía a una evaluación nueva en
+   * borrador. No copia equipos, trabajo, notas ni fechas: son de cada grupo.
+   */
+  async duplicar(docenteId: number, evaluacionId: number, dto: DuplicarEvaluacionGrupalDto) {
+    const origen = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    const paraleloId = dto.paralelo_id ?? origen.paralelo_id;
+
+    const paralelo = await this.dataSource
+      .getRepository(Paralelo)
+      .findOne({ where: { paralelo_id: paraleloId, docente_id: docenteId } });
+    if (!paralelo) {
+      throw new BadRequestException('El paralelo seleccionado no es válido');
+    }
+
+    let claveGuia: string | null = null;
+    if (origen.guia_clave) {
+      const extension = origen.guia_clave.slice(origen.guia_clave.lastIndexOf('.'));
+      claveGuia = this.almacen.generarClaveGuia(origen.evaluacion_grupal_id, extension);
+      await this.almacen.guardar(claveGuia, await this.almacen.leer(origen.guia_clave));
+    }
+
+    try {
+      const nuevoId = await this.dataSource.transaction(async (manager) => {
+        const copia = await manager.save(
+          manager.create(EvaluacionGrupal, {
+            docente_id: docenteId,
+            paralelo_id: paraleloId,
+            titulo: (dto.titulo?.trim() || `Copia de ${origen.titulo}`).slice(0, 200),
+            descripcion: origen.descripcion,
+            instrucciones: origen.instrucciones,
+            rubrica: origen.rubrica,
+            modalidad: origen.modalidad,
+            modo_respuesta: origen.modo_respuesta,
+            integrantes_por_equipo: origen.integrantes_por_equipo,
+            ver_otros_equipos: origen.ver_otros_equipos,
+            evaluacion_pares: origen.evaluacion_pares,
+            ponderacion_grupal: origen.ponderacion_grupal,
+            guia_nombre: origen.guia_nombre,
+            guia_clave: claveGuia,
+            guia_mime: origen.guia_mime,
+            guia_tamano: origen.guia_tamano,
+            guia_texto: origen.guia_texto,
+          }),
+        );
+
+        const preguntas = await manager.find(PreguntaGrupal, {
+          where: { evaluacion_grupal_id: evaluacionId },
+          order: { orden: 'ASC' },
+        });
+        if (preguntas.length > 0) {
+          await manager.insert(
+            PreguntaGrupal,
+            preguntas.map((p) => ({
+              evaluacion_grupal_id: copia.evaluacion_grupal_id,
+              enunciado: p.enunciado,
+              puntaje: p.puntaje,
+              orden: p.orden,
+              modo_respuesta: p.modo_respuesta,
+            })),
+          );
+        }
+        return copia.evaluacion_grupal_id;
+      });
+
+      return { evaluacion_grupal_id: nuevoId };
+    } catch (error) {
+      if (claveGuia) await this.almacen.eliminar(claveGuia);
+      throw error;
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Documento guía del docente
+  // ------------------------------------------------------------------
+
+  async subirGuia(docenteId: number, evaluacionId: number, archivo: ArchivoSubido | undefined, avisoDocente?: string) {
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    if (!archivo) {
+      throw new BadRequestException('Adjunta el documento en el campo «archivo»');
+    }
+
+    let validado: ReturnType<typeof validarArchivo>;
+    let texto: string | null = null;
+    try {
+      validado = validarArchivo({
+        nombreOriginal: archivo.originalname,
+        mimeDeclarado: archivo.mimetype,
+        contenido: archivo.buffer,
+        maxBytes: maxBytesEntrega(),
+      });
+      try {
+        texto = await this.extractor.extraer(validado.tipo, archivo.buffer);
+      } catch (error) {
+        // Un PDF escaneado se acepta: los estudiantes lo leen igual, la IA no.
+        if (!(error instanceof ErrorMaterial && error.motivo === 'sin_texto')) throw error;
+      }
+    } catch (error) {
+      if (error instanceof ErrorMaterial) throw new BadRequestException(error.message);
+      throw error;
+    }
+
+    const clave = this.almacen.generarClaveGuia(evaluacionId, validado.extension);
+    await this.almacen.guardar(clave, archivo.buffer);
+
+    try {
+      await this.dataSource.getRepository(EvaluacionGrupal).update(
+        { evaluacion_grupal_id: evaluacionId },
+        {
+          guia_nombre: validado.nombreArchivo,
+          guia_clave: clave,
+          guia_mime: validado.mime,
+          guia_tamano: archivo.buffer.length,
+          guia_texto: texto,
+        },
+      );
+    } catch (error) {
+      await this.almacen.eliminar(clave);
+      throw error;
+    }
+
+    if (evaluacion.guia_clave) await this.almacen.eliminar(evaluacion.guia_clave);
+
+    if (evaluacion.estado === 'publicada') {
+      await this.registrarAviso(evaluacionId, [`Se ${evaluacion.guia_clave ? 'reemplazó' : 'agregó'} el documento guía «${validado.nombreArchivo}».`], avisoDocente);
+    }
+
+    return this.obtener(docenteId, evaluacionId);
+  }
+
+  async quitarGuia(docenteId: number, evaluacionId: number, avisoDocente?: string) {
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    if (!evaluacion.guia_clave) {
+      throw new ConflictException('Esta evaluación no tiene documento guía.');
+    }
+
+    await this.dataSource.getRepository(EvaluacionGrupal).update(
+      { evaluacion_grupal_id: evaluacionId },
+      { guia_nombre: null, guia_clave: null, guia_mime: null, guia_tamano: null, guia_texto: null },
+    );
+    await this.almacen.eliminar(evaluacion.guia_clave);
+
+    if (evaluacion.estado === 'publicada') {
+      await this.registrarAviso(evaluacionId, ['Se quitó el documento guía.'], avisoDocente);
+    }
+
+    return this.obtener(docenteId, evaluacionId);
+  }
+
+  async archivoGuia(docenteId: number, evaluacionId: number) {
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    return this.leerGuia(evaluacion);
+  }
+
+  /** Lectura compartida con la vista del estudiante (que valida su pertenencia antes). */
+  async leerGuia(evaluacion: EvaluacionGrupal) {
+    if (!evaluacion.guia_clave || !evaluacion.guia_nombre || !evaluacion.guia_mime) {
+      throw new NotFoundException('Esta evaluación no tiene documento guía');
+    }
+    return {
+      contenido: await this.almacen.leer(evaluacion.guia_clave),
+      nombre: evaluacion.guia_nombre,
+      mime: evaluacion.guia_mime,
+    };
+  }
+
+  // ------------------------------------------------------------------
+  // Avisos a los estudiantes
+  // ------------------------------------------------------------------
+
+  async listarAvisos(evaluacionId: number) {
+    const avisos = await this.dataSource.getRepository(AvisoEvaluacionGrupal).find({
+      where: { evaluacion_grupal_id: evaluacionId },
+      order: { creado_en: 'DESC' },
+      take: 10,
+    });
+    return avisos.map((a) => ({ id: a.aviso_id, mensaje: a.mensaje, fecha: a.creado_en }));
+  }
+
+  private armarAviso(frases: string[], notaDocente?: string): string {
+    const nota = notaDocente?.trim();
+    return [...frases, nota ? `Nota del docente: ${nota}` : null].filter(Boolean).join(' ').slice(0, 600);
+  }
+
+  private async registrarAviso(evaluacionId: number, frases: string[], notaDocente?: string): Promise<void> {
+    if (frases.length === 0) return;
+    await this.dataSource.getRepository(AvisoEvaluacionGrupal).insert({
+      evaluacion_grupal_id: evaluacionId,
+      mensaje: this.armarAviso(frases, notaDocente),
+    });
+  }
+
+  private camposVisibles(e: EvaluacionGrupal): CamposVisibles {
+    return {
+      titulo: e.titulo,
+      descripcion: e.descripcion,
+      instrucciones: e.instrucciones,
+      rubrica: e.rubrica,
+      ponderacion_grupal: e.ponderacion_grupal,
+      evaluacion_pares: e.evaluacion_pares,
+      disponible_desde: e.disponible_desde,
+      disponible_hasta: e.disponible_hasta,
+    };
+  }
+
+  private aGuia(e: EvaluacionGrupal) {
+    return e.guia_clave && e.guia_nombre ? { nombre: e.guia_nombre, tamano_bytes: e.guia_tamano ?? 0 } : null;
   }
 
   private async cargarConParalelo(docenteId: number, evaluacionId: number) {

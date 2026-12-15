@@ -19,6 +19,10 @@ export class EquipoIntegrante {
   @Column({ name: 'evaluacion_grupal_id', type: 'int' })
   evaluacion_grupal_id: number;
 
+  /** Entrega individual: bloquea sus respuestas individuales y sus valoraciones. */
+  @Column({ name: 'entregado_en', type: 'timestamptz', nullable: true })
+  entregado_en: Date | null;
+
   @ManyToOne(() => EquipoGrupal, (equipo) => equipo.integrantes, {
     nullable: false,
     onDelete: 'CASCADE',

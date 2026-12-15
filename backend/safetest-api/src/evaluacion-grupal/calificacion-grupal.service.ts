@@ -92,6 +92,13 @@ export class CalificacionGrupalService {
       ]);
 
     const miembros = new Set(integrantes.map((i) => i.estudiante_id));
+    const entregasIndividuales = new Map(
+      (
+        await this.dataSource
+          .getRepository(EquipoIntegrante)
+          .findBy({ equipo_grupal_id: equipoId })
+      ).map((fila) => [fila.estudiante_id, fila.entregado_en]),
+    );
     const acciones = new Map<number, { total: number; ultima: Date | null }>();
     for (const fila of await this.dataSource
       .getRepository(ActividadEquipo)
@@ -152,13 +159,13 @@ export class CalificacionGrupalService {
           comentario_autoevaluacion: propia?.comentario ?? null,
           nota_individual: aNumero(individual?.nota_individual),
           observaciones_individual: individual?.observaciones ?? null,
-          sugerencia_preguntas:
-            evaluacion.modo_respuesta === 'individual'
-              ? this.sugerenciaPreguntas(
-                  preguntas,
-                  respuestas.filter((r) => r.estudiante_id === id),
-                )
-              : null,
+          sugerencia_preguntas: preguntas.some((p) => p.modo_respuesta === 'individual')
+            ? this.sugerenciaPreguntas(
+                preguntas.filter((p) => p.modo_respuesta === 'individual'),
+                respuestas.filter((r) => r.estudiante_id === id),
+              )
+            : null,
+          entrega_individual: entregasIndividuales.get(id) ?? null,
         };
       }),
       tareas: tareas.map((t) => ({
@@ -179,6 +186,7 @@ export class CalificacionGrupalService {
         id: pregunta.pregunta_grupal_id,
         enunciado: pregunta.enunciado,
         puntaje_max: Number(pregunta.puntaje),
+        modo_respuesta: pregunta.modo_respuesta,
         respuestas: respuestas
           .filter((r) => r.pregunta_grupal_id === pregunta.pregunta_grupal_id)
           .filter((r) => r.estudiante_id === null || miembros.has(r.estudiante_id))
@@ -197,13 +205,12 @@ export class CalificacionGrupalService {
             actualizado_en: r.actualizado_en,
           })),
       })),
-      sugerencia_preguntas_equipo:
-        evaluacion.modo_respuesta === 'colaborativa'
-          ? this.sugerenciaPreguntas(
-              preguntas,
-              respuestas.filter((r) => r.estudiante_id === null),
-            )
-          : null,
+      sugerencia_preguntas_equipo: preguntas.some((p) => p.modo_respuesta === 'colaborativa')
+        ? this.sugerenciaPreguntas(
+            preguntas.filter((p) => p.modo_respuesta === 'colaborativa'),
+            respuestas.filter((r) => r.estudiante_id === null),
+          )
+        : null,
       total_puntos_preguntas: totalPuntos,
       entrega: entrega ? this.aEntregaDto(entrega, nombres) : null,
       calificacion: this.aCalificacionDto(calificacion, entrega),
@@ -332,6 +339,32 @@ export class CalificacionGrupalService {
     await this.acceso.registrarActividad(equipoId, null, 'entrega_reabierta', 'El docente reabrió la entrega del equipo');
 
     return this.seguimientoEquipo(docenteId, evaluacionId, equipoId);
+  }
+
+  /** Devuelve a un estudiante su parte individual (respuestas y valoraciones) para que la corrija. */
+  async reabrirEntregaIndividual(docenteId: number, evaluacionId: number, estudianteId: number) {
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    const equipo = await this.acceso.equipoDelEstudiante(evaluacionId, estudianteId);
+
+    if (!equipo) {
+      throw new NotFoundException('El estudiante no pertenece a ningún equipo de esta evaluación');
+    }
+    if (evaluacion.calificaciones_publicadas_en) {
+      throw new ConflictException('Las notas ya están publicadas: oculta las notas antes de reabrir.');
+    }
+    if (estadoVentana(evaluacion) === 'cerrada') {
+      throw new ConflictException('La fecha límite ya pasó. Amplía la fecha límite antes de reabrir.');
+    }
+
+    const resultado = await this.dataSource
+      .getRepository(EquipoIntegrante)
+      .update({ equipo_grupal_id: equipo.equipo_grupal_id, estudiante_id: estudianteId }, { entregado_en: null });
+    if (!resultado.affected) {
+      throw new ConflictException('Este estudiante no tiene entrega individual que reabrir.');
+    }
+    await this.acceso.registrarActividad(equipo.equipo_grupal_id, null, 'entrega_reabierta', 'El docente reabrió la parte individual de un integrante');
+
+    return this.seguimientoEquipo(docenteId, evaluacionId, equipo.equipo_grupal_id);
   }
 
   // ------------------------------------------------------------------
@@ -488,7 +521,14 @@ export class CalificacionGrupalService {
     const repo = this.dataSource.getRepository(CalificacionEquipo);
 
     try {
-      const enunciado = (evaluacion.instrucciones?.trim() || evaluacion.titulo).slice(0, 6000);
+      const guia = evaluacion.guia_texto?.trim();
+      const enunciado = [
+        evaluacion.instrucciones?.trim() || evaluacion.titulo,
+        guia ? `Documento guía del docente:\n${guia.slice(0, 4000)}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n\n')
+        .slice(0, 8000);
       const rubrica = (evaluacion.rubrica?.trim() || RUBRICA_GENERAL).slice(0, 6000);
       // El prompt escapa símbolos (&, <, >) y añade encabezados: se deja margen.
       const presupuesto = Math.floor(

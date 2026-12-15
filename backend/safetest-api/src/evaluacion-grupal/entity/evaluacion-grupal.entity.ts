@@ -50,10 +50,28 @@ export class EvaluacionGrupal {
   @Column({ type: 'text', nullable: true })
   rubrica: string | null;
 
+  /** Documento guía opcional que sube el docente (enunciado, formato, lecturas). */
+  @Column({ name: 'guia_nombre', type: 'varchar', length: 180, nullable: true })
+  guia_nombre: string | null;
+
+  /** Clave interna del almacén; nunca se expone al cliente. */
+  @Column({ name: 'guia_clave', type: 'varchar', length: 255, nullable: true })
+  guia_clave: string | null;
+
+  @Column({ name: 'guia_mime', type: 'varchar', length: 100, nullable: true })
+  guia_mime: string | null;
+
+  @Column({ name: 'guia_tamano', type: 'int', nullable: true })
+  guia_tamano: number | null;
+
+  /** Texto de la guía; la IA lo usa como contexto al corregir. */
+  @Column({ name: 'guia_texto', type: 'text', nullable: true })
+  guia_texto: string | null;
+
   @Column({ type: 'varchar', length: 12, default: 'documento' })
   modalidad: ModalidadGrupal;
 
-  /** Solo aplica cuando hay preguntas. */
+  /** Modo por defecto de las preguntas nuevas (cada pregunta guarda el suyo). */
   @Column({ name: 'modo_respuesta', type: 'varchar', length: 12, default: 'colaborativa' })
   modo_respuesta: ModoRespuesta;
 
