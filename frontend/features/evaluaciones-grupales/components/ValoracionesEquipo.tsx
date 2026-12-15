@@ -96,6 +96,11 @@ export default function ValoracionesEquipo({ espacio, soloLectura, onActualizar 
                 ))}
             </ul>
 
+            {soloLectura && (
+                <p className="text-xs text-muted-foreground">
+                    Tu valoración ya no se puede modificar (entregada o fuera de fecha).
+                </p>
+            )}
             {!soloLectura && (
                 <div className="flex justify-end">
                     <button type="button" className={FORM_PRIMARY} disabled={ocupado} onClick={() => void guardar()}>

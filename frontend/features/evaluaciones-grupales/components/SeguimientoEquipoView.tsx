@@ -33,6 +33,7 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
     // Cada acción devuelve el seguimiento actualizado; reemplaza al cargado.
     const [local, setDatos] = useState<SeguimientoEquipo | null>(null);
     const [confirmarReapertura, setConfirmarReapertura] = useState(false);
+    const [reabrirIndividual, setReabrirIndividual] = useState<{ id: number; nombre: string } | null>(null);
     const datos = local ?? cargado;
 
     // Mientras la IA trabaja se consulta el estado cada pocos segundos.
@@ -132,6 +133,10 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                     {usaPreguntas && (
                         <Dato etiqueta="Respuestas calificadas" valor={`${respuestasCalificadas}/${respuestas.length}`} />
                     )}
+                    <Dato
+                        etiqueta="Partes individuales entregadas"
+                        valor={`${datos.integrantes.filter((i) => i.entrega_individual !== null).length}/${datos.integrantes.length}`}
+                    />
                     <Dato etiqueta="Notas individuales" valor={`${conNotaIndividual}/${datos.integrantes.length}`} />
                 </dl>
             </Card>
@@ -310,9 +315,7 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                 <Card className="space-y-3 p-5">
                     <CardHeader
                         titulo="Respuestas a las preguntas"
-                        descripcion={
-                            evaluacion.modo_respuesta === 'colaborativa' ? 'Respuesta conjunta del equipo.' : 'Respuesta de cada integrante.'
-                        }
+                        descripcion="Cada pregunta indica si respondió el equipo o cada integrante."
                     />
                     {datos.sugerencia_preguntas_equipo && (
                         <SugerenciaTexto s={datos.sugerencia_preguntas_equipo} texto="Sugerencia para la nota del equipo" />
@@ -325,6 +328,9 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                                     <span className="min-w-0 flex-1">
                                         {indice + 1}. {pregunta.enunciado}
                                     </span>
+                                    <Badge tono={pregunta.modo_respuesta === 'colaborativa' ? 'blue' : 'violet'}>
+                                        {pregunta.modo_respuesta === 'colaborativa' ? 'Del equipo' : 'Individual'}
+                                    </Badge>
                                     <Badge tono={pregunta.respuestas.length > 0 && calificadas === pregunta.respuestas.length ? 'emerald' : 'slate'}>
                                         {pregunta.respuestas.length === 0 ? 'Sin respuesta' : `${calificadas}/${pregunta.respuestas.length} calificadas`}
                                     </Badge>
@@ -366,6 +372,7 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                         integrante={integrante}
                         pares={evaluacion.evaluacion_pares}
                         ocupado={ocupado}
+                        onReabrir={() => setReabrirIndividual({ id: integrante.estudiante_id, nombre: integrante.nombre_completo })}
                         onGuardar={async (valor, observaciones) => {
                             const nuevo = await ejecutar(
                                 () => servicio.calificarIndividual(evaluacionId, integrante.estudiante_id, valor, observaciones),
@@ -410,6 +417,28 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                     </ul>
                 </details>
             </Card>
+
+            <ConfirmDialog
+                abierto={reabrirIndividual !== null}
+                titulo="¿Reabrir la parte individual?"
+                textoConfirmar="Reabrir"
+                procesando={ocupado}
+                onConfirmar={async () => {
+                    const objetivo = reabrirIndividual;
+                    setReabrirIndividual(null);
+                    if (!objetivo) return;
+                    const nuevo = await ejecutar(
+                        () => servicio.reabrirIndividual(evaluacionId, objetivo.id),
+                        'No se pudo reabrir la parte individual',
+                        `${objetivo.nombre} puede editar de nuevo sus respuestas y valoraciones.`,
+                    );
+                    if (nuevo) setDatos(nuevo);
+                }}
+                onCancelar={() => setReabrirIndividual(null)}
+            >
+                {reabrirIndividual?.nombre} podrá modificar sus respuestas individuales y su valoración del equipo, y tendrá que volver a entregar. Solo es
+                posible mientras la fecha límite no haya pasado y las notas no estén publicadas.
+            </ConfirmDialog>
 
             <ConfirmDialog
                 abierto={confirmarReapertura}
@@ -602,11 +631,13 @@ function FilaIntegrante({
     pares,
     ocupado,
     onGuardar,
+    onReabrir,
 }: {
     integrante: IntegranteSeguimiento;
     pares: boolean;
     ocupado: boolean;
     onGuardar: (nota: number, observaciones: string) => void;
+    onReabrir: () => void;
 }) {
     const [valor, setValor] = useState(integrante.nota_individual === null ? '' : String(integrante.nota_individual));
     const [observaciones, setObservaciones] = useState(integrante.observaciones_individual ?? '');
@@ -632,6 +663,20 @@ function FilaIntegrante({
                     {pares && integrante.autoevaluacion !== null && ` · autoeval. ${integrante.autoevaluacion}/5`}
                 </p>
             </div>
+
+            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                Parte individual:{' '}
+                {integrante.entrega_individual ? (
+                    <>
+                        <Badge tono="emerald">Entregada {fechaHora(integrante.entrega_individual)}</Badge>
+                        <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={onReabrir}>
+                            Reabrir
+                        </button>
+                    </>
+                ) : (
+                    <Badge tono="slate">Sin entregar</Badge>
+                )}
+            </p>
 
             {pares && (integrante.comentarios_recibidos.length > 0 || integrante.comentario_autoevaluacion) && (
                 <details className="text-sm">

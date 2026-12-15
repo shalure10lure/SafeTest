@@ -29,7 +29,7 @@ class EvaluacionesGrupalesService extends BaseService {
         return this.get<DetalleEvaluacionGrupal>(`/${id}`);
     }
 
-    actualizar(id: number, datos: Partial<DatosEvaluacionGrupal> & { equipos_bloqueados?: boolean }) {
+    actualizar(id: number, datos: Partial<DatosEvaluacionGrupal> & { equipos_bloqueados?: boolean; aviso_docente?: string }) {
         return this.put<DetalleEvaluacionGrupal, typeof datos>(`/${id}`, datos);
     }
 
@@ -37,11 +37,37 @@ class EvaluacionesGrupalesService extends BaseService {
         return this.delete<void>(`/${id}`);
     }
 
-    guardarPreguntas(id: number, preguntas: PreguntaEditable[]) {
-        return this.put<DetalleEvaluacionGrupal, { preguntas: PreguntaEditable[] }>(
+    guardarPreguntas(id: number, preguntas: PreguntaEditable[], aviso_docente?: string) {
+        return this.put<DetalleEvaluacionGrupal, { preguntas: PreguntaEditable[]; aviso_docente?: string }>(
             `/${id}/preguntas`,
-            { preguntas },
+            { preguntas, aviso_docente },
         );
+    }
+
+    duplicar(id: number, datos: { paralelo_id?: number; titulo?: string }) {
+        return this.post<{ evaluacion_grupal_id: number }, typeof datos>(`/${id}/duplicar`, datos);
+    }
+
+    subirGuia(id: number, archivo: File) {
+        const formulario = new FormData();
+        formulario.append('archivo', archivo);
+
+        return this.post<DetalleEvaluacionGrupal, FormData>(`/${id}/guia`, formulario, {
+            headers: { 'Content-Type': undefined },
+            timeout: 60000,
+        });
+    }
+
+    quitarGuia(id: number) {
+        return this.delete<DetalleEvaluacionGrupal>(`/${id}/guia`);
+    }
+
+    descargarGuia(id: number, nombre: string) {
+        return descargarArchivo(`/evaluaciones-grupales/${id}/guia/archivo`, nombre);
+    }
+
+    reabrirIndividual(id: number, estudianteId: number) {
+        return this.post<SeguimientoEquipo, Record<string, never>>(`/${id}/estudiantes/${estudianteId}/reabrir-individual`, {});
     }
 
     publicar(id: number) {

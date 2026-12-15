@@ -1,19 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { Trophy } from 'lucide-react';
+import { Download, Trophy } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
 import BotonVolver from '@/components/ui/BotonVolver';
 import { Badge, Card, CardHeader } from '@/components/ui/Card';
+import { FORM_SECONDARY } from '@/components/ui/form-styles';
+import { useToast } from '@/components/ui/ToastProvider';
 import { ROUTES } from '@/constants/routes';
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
+import { describirError } from '@/lib/mensajes';
 
 import { ETIQUETA_MODALIDAD, ETIQUETA_MODO, ETIQUETA_VENTANA, fechaHora, nota } from '../formato';
 import { estudianteGrupalService } from '../services/estudiante-grupal.service';
 import type { EspacioTrabajo } from '../types';
+import AvisosDocente from './AvisosDocente';
 import EntregaEquipo from './EntregaEquipo';
 import EntregaFinal from './EntregaFinal';
+import EntregaIndividual from './EntregaIndividual';
 import RespuestasPreguntas from './RespuestasPreguntas';
 import TareasEquipo from './TareasEquipo';
 import ValoracionesEquipo from './ValoracionesEquipo';
@@ -26,6 +31,8 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
     );
     // Los cambios que devuelve el servidor se aplican sobre lo cargado, sin recargar toda la página.
     const [local, setLocal] = useState<EspacioTrabajo | null>(null);
+    const [ahora] = useState(() => Date.now());
+    const toast = useToast();
     const espacio = local && datos && local.evaluacion.id === datos.evaluacion.id ? local : datos;
 
     if (cargando && !espacio) return <p className="text-sm text-muted-foreground" aria-live="polite">Cargando…</p>;
@@ -45,6 +52,8 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
     // Fuera de fecha o tras la entrega final el trabajo del equipo queda en solo lectura.
     const trabajoBloqueado = !abierta || Boolean(equipo?.entregado);
     const soloLectura = trabajoBloqueado;
+    // La parte individual se cierra con la entrega de cada estudiante, no con la del equipo.
+    const individualBloqueado = !abierta || Boolean(espacio.individual?.entregada_en);
     const usaPreguntas = evaluacion.modalidad !== 'documento';
     const usaDocumento = evaluacion.modalidad !== 'preguntas';
     const actualizar = (nuevo: EspacioTrabajo) => setLocal(nuevo);
@@ -75,6 +84,8 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                 </Alerta>
             )}
 
+            <AvisosDocente avisos={espacio.avisos ?? []} ahora={ahora} />
+
             {!equipo ? (
                 <Alerta tono="aviso" titulo="Todavía no tienes equipo en esta evaluación">
                     Tu docente debe asignarte a un equipo. Cuando lo haga, podrás trabajar desde esta misma pantalla.
@@ -97,6 +108,25 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                             <div>
                                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cómo se evalúa</h3>
                                 <p className="mt-1 whitespace-pre-line text-sm">{evaluacion.rubrica}</p>
+                            </div>
+                        )}
+                        {evaluacion.guia && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm">
+                                <span className="min-w-0 truncate font-medium">{evaluacion.guia.nombre}</span>
+                                <button
+                                    type="button"
+                                    className={FORM_SECONDARY}
+                                    onClick={() =>
+                                        void estudianteGrupalService
+                                            .descargarGuia(evaluacion.id, evaluacion.guia?.nombre ?? 'guia')
+                                            .catch((e) => {
+                                                const { titulo, detalle } = describirError(e, 'No se pudo descargar el documento');
+                                                toast.error(titulo, detalle);
+                                            })
+                                    }
+                                >
+                                    <Download className="size-4" aria-hidden="true" /> Descargar documento guía
+                                </button>
                             </div>
                         )}
                         <p className="text-xs text-muted-foreground">
@@ -129,11 +159,11 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                     </Card>
 
                     <TareasEquipo espacio={espacio} soloLectura={soloLectura} onActualizar={actualizar} />
-                    {usaPreguntas && <RespuestasPreguntas espacio={espacio} soloLectura={soloLectura} />}
+                    {usaPreguntas && <RespuestasPreguntas espacio={espacio} bloqueadoEquipo={trabajoBloqueado} bloqueadoIndividual={individualBloqueado} />}
                     {usaDocumento && <EntregaEquipo espacio={espacio} soloLectura={soloLectura} onActualizar={actualizar} />}
                     {!espacio.calificacion && <EntregaFinal espacio={espacio} fueraDeFecha={!abierta} onActualizar={actualizar} />}
-                    {/* La valoración entre compañeros es individual: sigue abierta hasta la fecha límite. */}
-                    <ValoracionesEquipo espacio={espacio} soloLectura={!abierta} onActualizar={actualizar} />
+                    <ValoracionesEquipo espacio={espacio} soloLectura={individualBloqueado} onActualizar={actualizar} />
+                    <EntregaIndividual espacio={espacio} fueraDeFecha={!abierta} onActualizar={actualizar} />
 
                     <Card className="space-y-3 p-5">
                         <CardHeader titulo="Actividad reciente del equipo" descripcion="Sirve como registro de quién hizo qué." />

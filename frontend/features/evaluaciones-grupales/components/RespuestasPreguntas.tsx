@@ -9,13 +9,18 @@ import { useToast } from '@/components/ui/ToastProvider';
 import { FORM_INPUT, FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 import { describirError } from '@/lib/mensajes';
 
+import { Badge } from '@/components/ui/Card';
+
 import { nota } from '../formato';
 import { estudianteGrupalService as servicio } from '../services/estudiante-grupal.service';
 import type { EspacioTrabajo } from '../types';
 
 interface Props {
     espacio: EspacioTrabajo;
-    soloLectura: boolean;
+    /** Respuestas del equipo: bloqueadas tras la entrega final o fuera de fecha. */
+    bloqueadoEquipo: boolean;
+    /** Respuestas individuales: bloqueadas tras la entrega individual o fuera de fecha. */
+    bloqueadoIndividual: boolean;
 }
 
 interface Conflicto {
@@ -81,10 +86,18 @@ function PreguntaItem({
 
     return (
         <div className="space-y-3 rounded-lg border border-border p-4">
-            <p className="text-sm font-semibold">
-                {indice + 1}. {pregunta.enunciado}{' '}
-                <span className="font-normal text-muted-foreground">({nota(pregunta.puntaje)} pts)</span>
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold">
+                    {indice + 1}. {pregunta.enunciado}{' '}
+                    <span className="font-normal text-muted-foreground">({nota(pregunta.puntaje)} pts)</span>
+                </p>
+                <Badge tono={colaborativa ? 'blue' : 'violet'}>{colaborativa ? 'Respuesta del equipo' : 'Tu respuesta individual'}</Badge>
+            </div>
+            {soloLectura && (
+                <p className="text-xs text-muted-foreground">
+                    {colaborativa ? 'Trabajo del equipo entregado o fuera de fecha: solo lectura.' : 'Tu parte individual está entregada o fuera de fecha: solo lectura.'}
+                </p>
+            )}
 
             {conflicto && (
                 <Alerta tono="aviso" titulo="Tu equipo modificó esta respuesta">
@@ -134,27 +147,23 @@ function PreguntaItem({
     );
 }
 
-export default function RespuestasPreguntas({ espacio, soloLectura }: Props) {
+export default function RespuestasPreguntas({ espacio, bloqueadoEquipo, bloqueadoIndividual }: Props) {
     const preguntas = espacio.preguntas ?? [];
-    const colaborativa = espacio.evaluacion.modo_respuesta === 'colaborativa';
 
     return (
         <Card className="space-y-4 p-5">
             <CardHeader
                 titulo="Preguntas"
-                descripcion={
-                    colaborativa
-                        ? 'Toda la información se comparte: lo que guarde un integrante lo ve todo el equipo.'
-                        : 'Cada integrante responde por su cuenta. Tus respuestas solo las ve tu docente.'
-                }
+                descripcion="En las preguntas del equipo, lo que guarde un integrante lo ve todo el equipo. En las individuales, solo tú y tu docente ven tu respuesta."
+
             />
             {preguntas.map((pregunta, indice) => (
                 <PreguntaItem
                     key={pregunta.id}
                     espacioId={espacio.evaluacion.id}
                     pregunta={pregunta}
-                    colaborativa={colaborativa}
-                    soloLectura={soloLectura}
+                    colaborativa={pregunta.modo_respuesta === 'colaborativa'}
+                    soloLectura={pregunta.modo_respuesta === 'colaborativa' ? bloqueadoEquipo : bloqueadoIndividual}
                     indice={indice}
                 />
             ))}

@@ -35,8 +35,8 @@ export default function EntregaFinal({ espacio, fueraDeFecha, onActualizar }: Pr
                     <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                     <span>
                         Tu equipo entregó el {fechaHora(entregado.en)}
-                        {entregado.por ? ` (lo hizo ${entregado.por})` : ''}. El trabajo quedó bloqueado: ya no se pueden editar tareas,
-                        respuestas ni documento. Si fue un error, pide a tu docente que reabra la entrega.
+                        {entregado.por ? ` (lo hizo ${entregado.por})` : ''}. El trabajo del equipo quedó bloqueado: ya no se pueden editar tareas,
+                        respuestas del equipo ni documento. Si fue un error, pide a tu docente que reabra la entrega.
                     </span>
                 </span>
             </Alerta>
@@ -52,7 +52,7 @@ export default function EntregaFinal({ espacio, fueraDeFecha, onActualizar }: Pr
     const pasos = [
         ...(usaDocumento ? [{ ok: documentoSubido, texto: documentoSubido ? 'Documento subido' : 'Falta subir el documento del equipo' }] : []),
         ...(usaPreguntas
-            ? [{ ok: sinResponder === 0, texto: sinResponder === 0 ? 'Todas las preguntas tienen respuesta' : `${sinResponder} pregunta(s) sin responder` }]
+            ? [{ ok: sinResponder === 0, texto: sinResponder === 0 ? 'Todas tus preguntas tienen respuesta' : `${sinResponder} pregunta(s) sin responder` }]
             : []),
     ];
 
@@ -69,8 +69,8 @@ export default function EntregaFinal({ espacio, fueraDeFecha, onActualizar }: Pr
     return (
         <Card className="space-y-4 border-primary/40 p-5">
             <CardHeader
-                titulo="Entrega final"
-                descripcion="Cuando todo esté listo, cualquier integrante entrega el trabajo por el equipo. Es una sola vez y no se puede deshacer."
+                titulo="Entrega final del equipo"
+                descripcion="Cuando el trabajo del equipo esté listo, cualquier integrante lo entrega por todos. Es una sola vez. Tus respuestas individuales y tu valoración se entregan aparte."
             />
             <ul className="space-y-1.5">
                 {pasos.map((paso) => (

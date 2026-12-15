@@ -194,7 +194,9 @@ export default function FormularioEvaluacionGrupal({ inicial, textoBoton, ocupad
 
                 {usaPreguntas && (
                     <div className="space-y-2">
-                        <p className="text-sm font-medium">¿Cómo responden las preguntas?</p>
+                        <p className="text-sm font-medium">
+                            ¿Quién responde las preguntas? <span className="font-normal text-muted-foreground">(valor inicial: en el paso de preguntas podrás cambiarlo en cada una)</span>
+                        </p>
                         <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Modo de respuesta">
                             {MODOS.map(({ valor, titulo, texto }) => (
                                 <button
@@ -230,7 +232,7 @@ export default function FormularioEvaluacionGrupal({ inicial, textoBoton, ocupad
                                 placeholder="Qué deben entregar, extensión, formato, temas a cubrir…"
                             />
                             <span className="block text-xs font-normal text-muted-foreground">
-                                Los estudiantes lo leen, y la IA lo usa para saber qué se pedía.
+                                Los estudiantes lo leen y la IA lo usa para saber qué se pedía. También puedes subir un documento guía (PDF, DOCX o TXT) después de crear la evaluación.
                             </span>
                         </label>
 

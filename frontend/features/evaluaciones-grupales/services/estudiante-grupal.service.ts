@@ -58,6 +58,14 @@ class EstudianteGrupalService extends BaseService {
         });
     }
 
+    entregarParteIndividual(id: number) {
+        return this.post<EspacioTrabajo, Record<string, never>>(`/${id}/entregar-individual`, {});
+    }
+
+    descargarGuia(id: number, nombre: string) {
+        return descargarArchivo(`/estudiante/evaluaciones-grupales/${id}/guia/archivo`, nombre);
+    }
+
     entregarTrabajo(id: number) {
         return this.post<EspacioTrabajo, Record<string, never>>(`/${id}/entregar`, {});
     }

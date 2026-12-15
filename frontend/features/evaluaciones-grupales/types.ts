@@ -39,9 +39,30 @@ export interface PreguntaGrupal {
     enunciado: string;
     puntaje: number;
     orden: number;
+    modo_respuesta: ModoRespuesta;
+}
+
+export interface AvisoDocente {
+    id: number;
+    mensaje: string;
+    fecha: string;
+}
+
+export interface GuiaDocumento {
+    nombre: string;
+    tamano_bytes: number;
+}
+
+export interface PasoPreparacion {
+    clave: 'configuracion' | 'preguntas' | 'equipos' | 'publicar';
+    titulo: string;
+    detalle: string;
+    hecho: boolean;
+    pestana: 'configuracion' | 'preguntas' | 'equipos' | 'preparacion';
 }
 
 export interface PreparacionEvaluacion {
+    pasos: PasoPreparacion[];
     problemas: string[];
     advertencias: string[];
 }
@@ -51,6 +72,8 @@ export interface DetalleEvaluacionGrupal extends ResumenEvaluacionGrupal {
     instrucciones: string | null;
     rubrica: string | null;
     preguntas: PreguntaGrupal[];
+    guia: GuiaDocumento | null;
+    avisos: AvisoDocente[];
     preparacion: PreparacionEvaluacion;
     tiene_trabajo: boolean;
 }
@@ -78,6 +101,7 @@ export interface PreguntaEditable {
     id?: number;
     enunciado: string;
     puntaje: number;
+    modo_respuesta: ModoRespuesta;
 }
 
 export interface PersonaEquipo {
@@ -139,6 +163,8 @@ export interface IntegranteSeguimiento extends PersonaEquipo {
     nota_individual: number | null;
     observaciones_individual: string | null;
     sugerencia_preguntas: SugerenciaPreguntas | null;
+    /** Fecha en que entregó su parte individual; null si todavía no. */
+    entrega_individual: string | null;
 }
 
 export interface RespuestaSeguimiento {
@@ -170,6 +196,7 @@ export interface SeguimientoEquipo {
         id: number;
         enunciado: string;
         puntaje_max: number;
+        modo_respuesta: ModoRespuesta;
         respuestas: RespuestaSeguimiento[];
     }[];
     sugerencia_preguntas_equipo: SugerenciaPreguntas | null;
@@ -256,7 +283,11 @@ export interface EspacioTrabajo {
         estado_ventana: EstadoVentana;
         materia: string | null;
         paralelo: string;
+        guia: GuiaDocumento | null;
     };
+    avisos?: AvisoDocente[];
+    /** Parte individual: respuestas individuales y valoración del equipo. */
+    individual?: { aplica: boolean; entregada_en: string | null };
     /** null = todavía no te asignaron a un equipo. */
     equipo: {
         id: number;
@@ -273,6 +304,7 @@ export interface EspacioTrabajo {
         enunciado: string;
         puntaje: number;
         orden: number;
+        modo_respuesta: ModoRespuesta;
         respuesta: {
             texto: string;
             version: number;
