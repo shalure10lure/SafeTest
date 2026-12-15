@@ -1181,6 +1181,33 @@ export class ExamenService {
                 }
             }
 
+            // Protección temporal: el editor y la corrección de código aún no están habilitados.
+            // Se revisa la selección manual dentro de la transacción de publicación.
+            if (examen.modo_seleccion === 'manual') {
+                const filas = await manager.getRepository(ExamenPregunta).find({
+                    where: { examen_id: examenId },
+                });
+                const ids = filas.map((fila) => fila.pregunta_id);
+                if (ids.length > 0) {
+                    // Mismo orden de bloqueo de preguntas que usa la instantánea.
+                    await manager.getRepository(Pregunta)
+                        .createQueryBuilder('pregunta')
+                        .where('pregunta.pregunta_id IN (:...ids)', { ids })
+                        .orderBy('pregunta.pregunta_id', 'ASC')
+                        .setLock('pessimistic_write')
+                        .getMany();
+                    const cantidadCodigo = await manager.getRepository(Inciso).countBy({
+                        pregunta_id: In(ids), tipo_respuesta: 'codigo',
+                    });
+                    if (cantidadCodigo > 0) {
+                        throw new BadRequestException({
+                            message: 'La evaluación aún no se puede publicar.',
+                            problemas: [{ paso: 2, mensaje: 'La rendición de ejercicios de programación aún no está habilitada. Retira estos ejercicios para publicar.' }],
+                        });
+                    }
+                }
+            }
+
             // Las preguntas por estudiante (asignacion_pregunta) aún no se generan
             // aquí: todavía no existe el módulo de rendición que las consume.
             const resultado = await manager.update(
@@ -1482,6 +1509,13 @@ export class ExamenService {
             .addOrderBy('inciso.letra', 'ASC')
             .setLock('pessimistic_write')
             .getMany();
+        // La instantánea incluye TODAS las candidatas, no solo las sorteadas.
+        // No debe quedar ningún ejercicio de código en un pool publicable aún.
+        if (incisos.some((inciso) => inciso.tipo_respuesta === 'codigo')) {
+            throw new BadRequestException(
+                'El pool aleatorio incluye ejercicios de programación. Selecciona un tema o dificultad sin estos ejercicios hasta que la rendición de código esté habilitada.',
+            );
+        }
         const incisosPorPregunta = new Map<number, Inciso[]>(
             preguntaIds.map((preguntaId) => [preguntaId, []]),
         );

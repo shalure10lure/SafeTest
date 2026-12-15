@@ -74,6 +74,27 @@ export class ExamenEstudianteController {
     return this.rendicionService.consultarPreguntasActivas(id, request.user.id);
   }
 
+  @Get(':id/estudiante/rendicion/codigo/:preguntaId/:letra')
+  obtenerBorradorCodigo(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('preguntaId', ParseIntPipe) preguntaId: number,
+    @Param('letra') letra: string,
+    @Req() request: { user: { id: number } },
+  ) {
+    return this.rendicionService.obtenerBorradorCodigo(id, request.user.id, preguntaId, letra);
+  }
+
+  @Patch(':id/estudiante/rendicion/codigo/:preguntaId/:letra')
+  guardarBorradorCodigo(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('preguntaId', ParseIntPipe) preguntaId: number,
+    @Param('letra') letra: string,
+    @Body() valor: unknown,
+    @Req() request: { user: { id: number } },
+  ) {
+    return this.rendicionService.guardarBorradorCodigo(id, request.user.id, preguntaId, letra, valor);
+  }
+
   @Patch(':id/estudiante/rendicion/respuestas/:preguntaId/:letra')
   guardarRespuestaRendicion(
     @Param('id', ParseIntPipe) id: number,

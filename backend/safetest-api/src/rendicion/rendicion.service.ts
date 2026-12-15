@@ -41,6 +41,9 @@ import type { RendicionEstudianteDto } from './dto/rendicion-estudiante.dto';
 import type { RendicionFinalizadaEstudianteDto } from './dto/rendicion-finalizada-estudiante.dto';
 import type { RespuestaGuardadaEstudianteDto } from './dto/respuesta-guardada-estudiante.dto';
 import { incisoRespondido } from './validacion-respuesta';
+import { EjercicioCodigo } from '../programacion/entity/ejercicio-codigo.entity';
+import { CasoPruebaCodigo } from '../programacion/entity/caso-prueba-codigo.entity';
+import { ErrorBorradorCodigo, validarBorradorCodigo } from '../programacion/borrador-codigo';
 
 import { Examen } from '../examen/entity/examen.entity';
 import { MonitoreoGateway } from '../monitoreo/monitoreo.gateway';
@@ -710,6 +713,89 @@ export class RendicionService {
     } catch (error) {
       await this.finalizarTrasErrorDeTiempo(error, examenId, estudianteId);
     }
+  }
+
+  /** Ejecuta una operación de borrador bajo el mismo bloqueo de la rendición
+   * que utilizan las respuestas normales y HU-43. No llama al motor externo. */
+  private async conIncisoCodigoActivo<T>(
+    examenId: number,
+    estudianteId: number,
+    preguntaId: number,
+    letra: string,
+    operacion: (manager: EntityManager, ejercicio: EjercicioCodigo, rendicion: Rendicion) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const rendicion = await manager.getRepository(Rendicion).findOne({
+          where: { examen_id: examenId, estudiante_id: estudianteId },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (!rendicion) throw new NotFoundException('La rendición activa no está disponible.');
+        await this.verificarTiempoActivo(manager, rendicion, examenId);
+        const asignacion = await manager.getRepository(AsignacionPregunta).findOne({
+          where: { examen_id: examenId, estudiante_id: estudianteId, pregunta_id: preguntaId },
+          select: { pregunta_id: true },
+        });
+        if (!asignacion) throw new NotFoundException('La pregunta no pertenece a esta rendición.');
+        const inciso = await manager.getRepository(Inciso).findOne({
+          where: { pregunta_id: preguntaId, letra },
+          select: { pregunta_id: true, letra: true, tipo_respuesta: true },
+        });
+        if (inciso?.tipo_respuesta !== 'codigo') {
+          throw new NotFoundException('El inciso no es un ejercicio de programación de esta rendición.');
+        }
+        const ejercicio = await manager.findOneBy(EjercicioCodigo, { pregunta_id: preguntaId, letra });
+        if (!ejercicio) throw new ConflictException('El ejercicio no tiene configuración de programación.');
+        const resultado = await operacion(manager, ejercicio, rendicion);
+        // Si venció mientras se recuperaba o guardaba, revierte la transacción.
+        await this.verificarTiempoActivo(manager, rendicion, examenId);
+        return resultado;
+      });
+    } catch (error) {
+      return this.finalizarTrasErrorDeTiempo(error, examenId, estudianteId);
+    }
+  }
+
+  async obtenerBorradorCodigo(examenId: number, estudianteId: number, preguntaId: number, letra: string) {
+    return this.conIncisoCodigoActivo(examenId, estudianteId, preguntaId, letra, async (manager, ejercicio) => {
+      // La consulta SQL excluye los casos privados; no se recuperan ni serializan.
+      const casos = await manager.getRepository(CasoPruebaCodigo).find({
+        where: { ejercicio_id: ejercicio.ejercicio_id, es_publico: true },
+        select: { orden: true, entrada: true, salida_esperada: true },
+        order: { orden: 'ASC' },
+      });
+      const respuesta = await manager.getRepository(RespuestaInciso).findOne({
+        where: { examen_id: examenId, estudiante_id: estudianteId, pregunta_id: preguntaId, letra },
+        select: { borrador_codigo: true, guardado_en: true },
+      });
+      const borrador = respuesta?.borrador_codigo;
+      return {
+        lenguajes_permitidos: [...ejercicio.lenguajes_permitidos],
+        codigo_inicial: Object.fromEntries(ejercicio.lenguajes_permitidos.map(l => [l, ejercicio.codigo_inicial[l] ?? ''])),
+        casos_publicos: casos.map(c => ({ orden: c.orden, entrada: c.entrada, salida_esperada: c.salida_esperada })),
+        borrador: borrador ? { lenguaje: borrador.lenguaje, codigo: borrador.codigo, guardado_en: respuesta!.guardado_en } : null,
+      };
+    });
+  }
+
+  async guardarBorradorCodigo(examenId: number, estudianteId: number, preguntaId: number, letra: string, valor: unknown) {
+    return this.conIncisoCodigoActivo(examenId, estudianteId, preguntaId, letra, async (manager, ejercicio, rendicion) => {
+      let borrador;
+      try {
+        borrador = validarBorradorCodigo(valor, ejercicio.lenguajes_permitidos);
+      } catch (error) {
+        if (error instanceof ErrorBorradorCodigo) throw new BadRequestException(error.message);
+        throw error;
+      }
+      await this.verificarTiempoActivo(manager, rendicion, examenId);
+      const guardado_en = new Date();
+      // El borrador nunca modifica respuesta_texto, puntaje ni estado de corrección.
+      await manager.getRepository(RespuestaInciso).upsert({
+        examen_id: examenId, estudiante_id: estudianteId, pregunta_id: preguntaId, letra,
+        borrador_codigo: borrador, guardado_en,
+      }, ['estudiante_id', 'examen_id', 'pregunta_id', 'letra']);
+      return { examen_id: examenId, pregunta_id: preguntaId, letra, guardado_en };
+    });
   }
 
   async guardarRespuesta(

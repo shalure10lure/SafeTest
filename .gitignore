@@ -34,3 +34,6 @@
 # Archivos locales de Postman
 .postman/
 postman/
+
+
+/frontend/public/monaco/

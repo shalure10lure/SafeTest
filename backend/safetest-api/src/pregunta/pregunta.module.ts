@@ -11,6 +11,7 @@ import { Pregunta } from './entity/pregunta.entity';
 import { Tema } from '../tema/entity/tema.entity';
 import { PreguntaCongeladaService } from './pregunta-congelada.service';
 import { PreguntaController } from './pregunta.controller';
+import { ProgramacionModule } from '../programacion/programacion.module';
 import { PreguntaService } from './pregunta.service';
 import { AlmacenImagenesPregunta } from './recursos/almacen-imagenes-pregunta';
 import { RecursosConfigModule } from './recursos/recursos-config.module';
@@ -23,6 +24,7 @@ import { PreguntaRecursosService } from './recursos/recursos.service';
 
 @Module({
   imports: [
+    ProgramacionModule,
     TypeOrmModule.forFeature([
       Pregunta,
       Tema,

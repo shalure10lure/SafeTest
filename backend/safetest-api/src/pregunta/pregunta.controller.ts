@@ -24,9 +24,11 @@ import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { DocenteGuard } from '../auth/guards/docente.guard';
 import { PreguntaService } from './pregunta.service';
+import { OnlineCompilerService } from '../programacion/onlinecompiler.service';
 import { CreatePreguntaDto } from './entity/dtos/create-pregunta.dto';
 import { FiltrarPreguntasDto } from './entity/dtos/filtrar-preguntas.dto';
 import { UpdatePreguntaDto } from './entity/dtos/update-pregunta.dto';
+import { CrearPreguntaCodigoDto, ActualizarPreguntaCodigoDto } from './entity/dtos/pregunta-codigo.dto';
 import { CrearRecursoDto } from './recursos/dto/crear-recurso.dto';
 import { RecursosTamanoFilter } from './recursos/recursos-tamano.filter';
 import { PreguntaRecursosService } from './recursos/recursos.service';
@@ -38,6 +40,7 @@ export class PreguntaController {
   constructor(
     private readonly preguntaService: PreguntaService,
     private readonly recursosService: PreguntaRecursosService,
+    private readonly onlineCompiler: OnlineCompilerService,
   ) {}
 
   private docenteId(req: Request): number {
@@ -56,14 +59,43 @@ export class PreguntaController {
   }
 
   @Get(':id')
-  findOne(
+  async findOne(
     @Param('id', ParseIntPipe) id: number,
     @Req() req: Request,
   ) {
-    return this.preguntaService.findOneDetalle(
-      id,
-      this.docenteId(req),
+    const docenteId = this.docenteId(req);
+    const detalle = await this.preguntaService.findOneDetalle(id, docenteId);
+    return detalle.tipo_respuesta === 'codigo'
+      ? this.preguntaService.obtenerCodigoDocente(id, docenteId)
+      : detalle;
+  }
+
+  @Post('codigo')
+  crearCodigo(@Body() dto: CrearPreguntaCodigoDto, @Req() req: Request) {
+    return this.preguntaService.crearCodigo(dto, this.docenteId(req));
+  }
+
+  @Post(':id/codigo/ejecutar')
+  @HttpCode(HttpStatus.OK)
+  async ejecutarCodigoDocente(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() datos: unknown,
+    @Req() req: Request,
+  ) {
+    const docenteId = this.docenteId(req);
+    const pregunta = await this.preguntaService.obtenerCodigoDocente(id, docenteId);
+    return this.onlineCompiler.probarDocente(
+      docenteId, pregunta.configuracion_codigo.lenguajes_permitidos, datos,
     );
+  }
+
+  @Put(':id/codigo')
+  actualizarCodigo(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ActualizarPreguntaCodigoDto,
+    @Req() req: Request,
+  ) {
+    return this.preguntaService.actualizarCodigo(id, dto, this.docenteId(req));
   }
 
   @Post()

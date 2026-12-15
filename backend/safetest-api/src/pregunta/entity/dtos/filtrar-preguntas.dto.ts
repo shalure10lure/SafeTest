@@ -13,6 +13,7 @@ import { TIPOS_RESPUESTA } from './create-pregunta.dto';
 /** Tipos que puede devolver el banco: los del formulario y los heredados. */
 export const TIPOS_FILTRO_PREGUNTA = [
   ...TIPOS_RESPUESTA,
+  'codigo',
   'texto_corto',
   'mixto',
 ] as const;

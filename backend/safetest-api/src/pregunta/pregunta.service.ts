@@ -24,6 +24,15 @@ import { FiltrarPreguntasDto } from './entity/dtos/filtrar-preguntas.dto';
 import { UpdatePreguntaDto } from './entity/dtos/update-pregunta.dto';
 import { Pregunta } from './entity/pregunta.entity';
 import { PreguntaCongeladaService } from './pregunta-congelada.service';
+import type {
+  CrearPreguntaCodigoDto,
+  ActualizarPreguntaCodigoDto,
+} from './entity/dtos/pregunta-codigo.dto';
+import {
+  guardarConfiguracionCodigo,
+  leerConfiguracionCodigoDocente,
+  validarCodigoParaBanco,
+} from '../programacion/persistencia-codigo';
 import {
   validarConfiguracionRespuesta,
   type ConfiguracionRespuesta,
@@ -695,6 +704,12 @@ export class PreguntaService {
       const enunciadoInciso = enunciado ?? pregunta.enunciado;
       const inciso = await manager.findOneBy(Inciso, clave);
 
+      if (inciso?.tipo_respuesta === 'codigo') {
+        throw new BadRequestException(
+          'Usa la edición específica de programación para este ejercicio',
+        );
+      }
+
       if (inciso) {
         await manager.update(Inciso, clave, {
           enunciado_inciso: enunciadoInciso,
@@ -727,6 +742,97 @@ export class PreguntaService {
 
     // Devolver la pregunta actualizada con su configuración.
     return this.findOneDetalle(id, docenteId);
+  }
+
+  /**
+   * Creación manual de programación. Sin controlador hasta integrar rendición
+   * y la protección de publicación. No cambia el contrato de la IA.
+   */
+  async crearCodigo(dto: CrearPreguntaCodigoDto, docenteId: number) {
+    if (dto.tipo_respuesta !== 'codigo') {
+      throw new BadRequestException('El tipo debe ser codigo');
+    }
+    const configuracion = validarCodigoParaBanco(dto.configuracion_codigo);
+    const enunciado = dto.enunciado.trim();
+    if (!enunciado) throw new BadRequestException('El enunciado es obligatorio');
+
+    const id = await this.dataSource.transaction(async (manager) => {
+      const { tema } = await this.validarMateriaYTema(
+        dto.materia_id, dto.tema_id, docenteId, manager,
+      );
+      const pregunta = await manager.save(manager.create(Pregunta, {
+        enunciado,
+        explicacion: dto.explicacion?.trim() || null,
+        tema_id: tema.tema_id,
+        dificultad: dto.dificultad ?? null,
+        origen: 'manual',
+        activo: true,
+      }));
+      await manager.save(manager.create(Inciso, {
+        pregunta_id: pregunta.pregunta_id,
+        letra: LETRA_INCISO,
+        enunciado_inciso: enunciado,
+        tipo_respuesta: 'codigo',
+        puntaje_max: (dto.puntaje_max ?? PUNTAJE_BANCO_POR_DEFECTO).toString(),
+      }));
+      await guardarConfiguracionCodigo(
+        manager, pregunta.pregunta_id, LETRA_INCISO, configuracion,
+      );
+      return pregunta.pregunta_id;
+    });
+    return this.obtenerCodigoDocente(id, docenteId);
+  }
+
+  /** Edición completa de un ejercicio de código, usando el bloqueo existente. */
+  async actualizarCodigo(id: number, dto: ActualizarPreguntaCodigoDto, docenteId: number) {
+    if (dto.tipo_respuesta !== 'codigo') {
+      throw new BadRequestException('El tipo debe ser codigo');
+    }
+    const configuracion = validarCodigoParaBanco(dto.configuracion_codigo);
+    await this.ejecutarEdicion(id, docenteId, async (manager, pregunta) => {
+      const clave = { pregunta_id: id, letra: LETRA_INCISO };
+      const inciso = await manager.findOneBy(Inciso, clave);
+      if (inciso?.tipo_respuesta !== 'codigo' || await manager.countBy(Inciso, {
+        pregunta_id: id, letra: Not(LETRA_INCISO),
+      }) > 0) {
+        throw new BadRequestException('Solo se pueden editar ejercicios de código de un inciso.');
+      }
+      let temaId = pregunta.tema_id;
+      if (dto.tema_id !== undefined || dto.materia_id !== undefined) {
+        const tema = dto.materia_id !== undefined
+          ? (await this.validarMateriaYTema(dto.materia_id, dto.tema_id ?? temaId, docenteId, manager)).tema
+          : await this.validarTemaDelDocente(dto.tema_id!, docenteId, manager);
+        temaId = tema.tema_id;
+      }
+      const enunciado = dto.enunciado !== undefined ? dto.enunciado.trim() : pregunta.enunciado;
+      if (!enunciado) throw new BadRequestException('El enunciado es obligatorio');
+      await manager.update(Pregunta, { pregunta_id: id }, {
+        tema_id: temaId,
+        enunciado,
+        ...(dto.dificultad !== undefined ? { dificultad: dto.dificultad } : {}),
+        ...(dto.explicacion !== undefined ? { explicacion: dto.explicacion?.trim() || null } : {}),
+      });
+      await manager.update(Inciso, clave, {
+        enunciado_inciso: enunciado,
+        ...(dto.puntaje_max !== undefined ? { puntaje_max: dto.puntaje_max.toString() } : {}),
+      });
+      await guardarConfiguracionCodigo(manager, id, LETRA_INCISO, configuracion);
+    });
+    return this.obtenerCodigoDocente(id, docenteId);
+  }
+
+  /** Incluye casos ocultos: reservado al docente propietario. */
+  async obtenerCodigoDocente(id: number, docenteId: number) {
+    const detalle = await this.findOneDetalle(id, docenteId);
+    if (detalle.tipo_respuesta !== 'codigo') {
+      throw new NotFoundException('Ejercicio de programación no encontrado');
+    }
+    return {
+      ...detalle,
+      configuracion_codigo: await leerConfiguracionCodigoDocente(
+        this.dataSource.manager, id, LETRA_INCISO,
+      ),
+    };
   }
 
   // Baja lógica: no borrar físicamente la pregunta.

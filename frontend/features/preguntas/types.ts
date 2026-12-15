@@ -11,9 +11,32 @@ export type TipoRespuestaPregunta =
     | 'desarrollo'
     | 'numerica';
 
-/** Tipos heredados que también puede devolver el banco. */
+/** Programación se habilita únicamente en el banco manual. */
+export type TipoFormularioBanco = TipoRespuestaPregunta | 'codigo';
+export type LenguajeCodigo = 'python3' | 'cpp';
+export interface CasoPruebaCodigo {
+    entrada: string;
+    salida_esperada: string;
+    peso: number;
+    es_publico: boolean;
+}
+export interface ConfiguracionCodigo {
+    lenguajes_permitidos: LenguajeCodigo[];
+    codigo_inicial: Partial<Record<LenguajeCodigo, string>>;
+    casos: CasoPruebaCodigo[];
+}
+export interface CrearPreguntaCodigoDto {
+    tipo_respuesta: 'codigo';
+    enunciado: string;
+    materia_id: number;
+    tema_id: number;
+    dificultad?: DificultadPregunta;
+    configuracion_codigo: ConfiguracionCodigo;
+}
+
+/** Tipos que también puede devolver el banco. */
 export type TipoFiltroPregunta =
-    | TipoRespuestaPregunta
+    | TipoFormularioBanco
     | 'texto_corto'
     | 'mixto';
 
@@ -71,6 +94,7 @@ export interface ErroresConfiguracion {
     booleana?: string;
     valorCorrecto?: string;
     tolerancia?: string;
+    codigo?: string;
 }
 
 export interface CrearPreguntaDto {
@@ -152,6 +176,7 @@ export interface PreguntaDetalle {
     solucion_referencia: string | null;
     tema?: TemaPregunta;
     materia?: MateriaPregunta;
+    configuracion_codigo?: ConfiguracionCodigo;
 }
 
 
