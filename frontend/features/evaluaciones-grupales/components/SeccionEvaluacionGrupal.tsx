@@ -4,6 +4,7 @@ import { ROUTES } from '@/constants/routes';
 
 import type { SeccionGrupal } from '../types';
 import GuiaDocumento from './GuiaDocumento';
+import GuiaPaso from './GuiaPaso';
 import MarcoEvaluacionGrupal from './MarcoEvaluacionGrupal';
 import PestanaEquipos from './PestanaEquipos';
 import PestanaPreguntas from './PestanaPreguntas';
@@ -23,23 +24,29 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
                 switch (seccion) {
                     case 'informacion':
                         return (
-                            <SeccionFormulario
-                                evaluacion={evaluacion}
-                                secciones={['informacion']}
-                                siguiente={ROUTES.docente.evaluacionGrupalSeccion(id, 'actividad')}
-                                onCambio={actualizar}
-                            />
+                            <div className="space-y-5">
+                                {borrador && <GuiaPaso paso="informacion" modalidad={evaluacion.modalidad} />}
+                                <SeccionFormulario
+                                    evaluacion={evaluacion}
+                                    secciones={['informacion']}
+                                    siguiente={ROUTES.docente.evaluacionGrupalSeccion(id, 'actividad')}
+                                    onCambio={actualizar}
+                                />
+                            </div>
                         );
 
                     case 'actividad':
                         return (
                             <div className="space-y-8">
-                                <SeccionFormulario
-                                    evaluacion={evaluacion}
-                                    secciones={['actividad']}
-                                    textoBoton="Guardar instrucciones"
-                                    onCambio={actualizar}
-                                />
+                                {borrador && <GuiaPaso paso="actividad" modalidad={evaluacion.modalidad} />}
+                                {evaluacion.modalidad !== 'preguntas' && (
+                                    <SeccionFormulario
+                                        evaluacion={evaluacion}
+                                        secciones={['actividad']}
+                                        textoBoton="Guardar instrucciones y rúbrica"
+                                        onCambio={actualizar}
+                                    />
+                                )}
                                 <GuiaDocumento evaluacion={evaluacion} onCambio={actualizar} />
                                 {evaluacion.modalidad !== 'documento' && (
                                     <section aria-label="Preguntas" className="space-y-3">
@@ -54,6 +61,7 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
                     case 'equipos':
                         return (
                             <div className="space-y-6">
+                                {borrador && <GuiaPaso paso="equipos" modalidad={evaluacion.modalidad} />}
                                 <PestanaEquipos evaluacion={evaluacion} onCambio={actualizar} />
                                 {borrador && <PiePaso id={id} anterior="actividad" siguiente="configuracion" />}
                             </div>
@@ -62,6 +70,7 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
                     case 'configuracion':
                         return (
                             <div className="space-y-6">
+                                {borrador && <GuiaPaso paso="configuracion" modalidad={evaluacion.modalidad} />}
                                 <SeccionFormulario
                                     evaluacion={evaluacion}
                                     secciones={['configuracion']}

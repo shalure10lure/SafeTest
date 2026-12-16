@@ -21,6 +21,8 @@ interface Props {
     inicial?: DatosEvaluacionGrupal;
     /** Qué partes mostrar. Por defecto, todas. */
     secciones?: SeccionFormulario[];
+    /** Tipo ya elegido en el asistente: se usa como valor inicial y no se vuelve a preguntar. */
+    tipoElegido?: { modalidad: Modalidad; modo_respuesta: ModoRespuesta };
     textoBoton: string;
     ocupado: boolean;
     onGuardar: (datos: DatosEvaluacionGrupal, paraleloId: number | null) => void;
@@ -62,21 +64,17 @@ const MODALIDADES: { valor: Modalidad; titulo: string; texto: string; icono: typ
     },
 ];
 
-const MODOS: { valor: ModoRespuesta; titulo: string; texto: string }[] = [
-    { valor: 'colaborativa', titulo: 'El equipo responde junto', texto: 'Una sola respuesta por pregunta, escrita entre todos.' },
-    { valor: 'individual', titulo: 'Cada integrante responde', texto: 'Cada estudiante responde por su cuenta; ves qué sabe cada uno.' },
-];
-
 export default function FormularioEvaluacionGrupal({
     inicial,
     secciones = ['informacion', 'actividad', 'configuracion'],
+    tipoElegido,
     textoBoton,
     ocupado,
     onGuardar,
 }: Props) {
     const editando = Boolean(inicial);
     const ver = (seccion: SeccionFormulario) => secciones.includes(seccion);
-    const [datos, setDatos] = useState<DatosEvaluacionGrupal>(inicial ?? VACIO);
+    const [datos, setDatos] = useState<DatosEvaluacionGrupal>(inicial ?? { ...VACIO, ...(tipoElegido ?? {}) });
     const [desde, setDesde] = useState(aInputFecha(inicial?.disponible_desde));
     const [hasta, setHasta] = useState(aInputFecha(inicial?.disponible_hasta));
     const [paralelos, setParalelos] = useState<Paralelo[]>([]);
@@ -95,7 +93,6 @@ export default function FormularioEvaluacionGrupal({
     const cambiar = <K extends keyof DatosEvaluacionGrupal>(clave: K, valor: DatosEvaluacionGrupal[K]) =>
         setDatos((actual) => ({ ...actual, [clave]: valor }));
 
-    const usaPreguntas = datos.modalidad !== 'documento';
     const usaDocumento = datos.modalidad !== 'preguntas';
 
     const enviar = (evento: FormEvent) => {
@@ -172,28 +169,30 @@ export default function FormularioEvaluacionGrupal({
                     </Card>
 
                     <Card className="space-y-4 p-5">
-                        <h2 className="text-sm font-semibold">¿Qué harán los equipos?</h2>
-                        <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Modalidad">
-                            {MODALIDADES.map(({ valor, titulo, texto, icono: Icono }) => (
-                                <button
-                                    key={valor}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={datos.modalidad === valor}
-                                    onClick={() => cambiar('modalidad', valor)}
-                                    className={cn(
-                                        'rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                                        datos.modalidad === valor
-                                            ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                                            : 'border-border bg-card hover:bg-muted',
-                                    )}
-                                >
-                                    <Icono className="mb-2 size-5 text-primary" aria-hidden="true" />
-                                    <p className="text-sm font-semibold">{titulo}</p>
-                                    <p className="mt-1 text-xs text-muted-foreground">{texto}</p>
-                                </button>
-                            ))}
-                        </div>
+                        <h2 className="text-sm font-semibold">{tipoElegido ? 'Equipos' : '¿Qué harán los equipos?'}</h2>
+                        {!tipoElegido && (
+                            <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Modalidad">
+                                {MODALIDADES.map(({ valor, titulo, texto, icono: Icono }) => (
+                                    <button
+                                        key={valor}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={datos.modalidad === valor}
+                                        onClick={() => cambiar('modalidad', valor)}
+                                        className={cn(
+                                            'rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                                            datos.modalidad === valor
+                                                ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                                                : 'border-border bg-card hover:bg-muted',
+                                        )}
+                                    >
+                                        <Icono className="mb-2 size-5 text-primary" aria-hidden="true" />
+                                        <p className="text-sm font-semibold">{titulo}</p>
+                                        <p className="mt-1 text-xs text-muted-foreground">{texto}</p>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
 
                         <label className="block max-w-xs space-y-1.5 text-sm font-medium">
                             Máximo de integrantes por equipo
@@ -246,34 +245,6 @@ export default function FormularioEvaluacionGrupal({
                         </>
                     )}
 
-                    {usaPreguntas && (
-                        <div className="space-y-2">
-                            <p className="text-sm font-medium">
-                                Valor inicial de «quién responde» en las preguntas nuevas{' '}
-                                <span className="font-normal text-muted-foreground">(podrás cambiarlo en cada pregunta)</span>
-                            </p>
-                            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Modo de respuesta">
-                                {MODOS.map(({ valor, titulo, texto }) => (
-                                    <button
-                                        key={valor}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={datos.modo_respuesta === valor}
-                                        onClick={() => cambiar('modo_respuesta', valor)}
-                                        className={cn(
-                                            'rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                                            datos.modo_respuesta === valor
-                                                ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                                                : 'border-border bg-card hover:bg-muted',
-                                        )}
-                                    >
-                                        <p className="text-sm font-semibold">{titulo}</p>
-                                        <p className="mt-1 text-xs text-muted-foreground">{texto}</p>
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    )}
                 </Card>
             )}
 

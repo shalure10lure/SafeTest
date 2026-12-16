@@ -58,3 +58,17 @@ export function aInputFecha(valor: string | null | undefined): string {
 export function desdeInputFecha(valor: string): string | null {
     return valor ? new Date(valor).toISOString() : null;
 }
+
+/** Cómo el docente piensa la evaluación (en vez del dato técnico «modalidad»). */
+export function tipoEvaluacion(modalidad: Modalidad): string {
+    if (modalidad === 'documento') return 'Proyecto en casa';
+    if (modalidad === 'mixta') return 'Proyecto con preguntas';
+    return 'Examen grupal';
+}
+
+/** Nombre del paso 2 del asistente, según lo que se evalúa. */
+export function nombrePasoActividad(modalidad: Modalidad): string {
+    if (modalidad === 'documento') return 'Proyecto';
+    if (modalidad === 'preguntas') return 'Preguntas';
+    return 'Proyecto y preguntas';
+}

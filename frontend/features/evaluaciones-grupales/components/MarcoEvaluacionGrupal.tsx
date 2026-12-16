@@ -15,14 +15,20 @@ import PasosEvaluacion from '@/features/evaluaciones/components/PasosEvaluacion'
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 import { cn } from '@/lib/utils';
 
-import { ETIQUETA_MODALIDAD, ETIQUETA_VENTANA, fechaHora } from '../formato';
+import { ETIQUETA_VENTANA, fechaHora, nombrePasoActividad, tipoEvaluacion } from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
 import type { DetalleEvaluacionGrupal, SeccionGrupal } from '../types';
 import { useAccion } from '../useAccion';
 import DuplicarDialog from './DuplicarDialog';
 
-/** Pasos del asistente mientras la evaluación es borrador (igual que en la evaluación individual). */
-export const PASOS_GRUPAL = ['Información', 'Actividad', 'Equipos', 'Configuración', 'Resumen'] as const;
+/** Pasos del asistente mientras la evaluación es borrador. El paso 2 se llama según lo que se evalúa. */
+export const pasosGrupal = (modalidad: DetalleEvaluacionGrupal['modalidad']): string[] => [
+    'Información',
+    nombrePasoActividad(modalidad),
+    'Equipos',
+    'Configuración',
+    'Resumen',
+];
 const SECCION_DEL_PASO: SeccionGrupal[] = ['informacion', 'actividad', 'equipos', 'configuracion', 'resumen'];
 
 export const rutaPasoGrupal = (id: number, paso: number): string =>
@@ -98,7 +104,7 @@ export default function MarcoEvaluacionGrupal({ id, actual, children }: Props) {
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                         <Badge tono={esBorrador ? 'slate' : 'emerald'}>{esBorrador ? 'Borrador' : ETIQUETA_VENTANA[evaluacion.estado_ventana]}</Badge>
-                        <Badge tono="blue">{ETIQUETA_MODALIDAD[evaluacion.modalidad]}</Badge>
+                        <Badge tono="blue">{tipoEvaluacion(evaluacion.modalidad)}</Badge>
                         <span className="text-muted-foreground">Límite: {fechaHora(evaluacion.disponible_hasta)}</span>
                     </div>
                 </div>
@@ -122,7 +128,7 @@ export default function MarcoEvaluacionGrupal({ id, actual, children }: Props) {
                 <PasosEvaluacion
                     pasoActual={pasoActual > 0 ? pasoActual : 5}
                     examenId={id}
-                    pasos={PASOS_GRUPAL}
+                    pasos={pasosGrupal(evaluacion.modalidad)}
                     rutaPaso={rutaPasoGrupal}
                     etiqueta="Pasos para crear la evaluación grupal"
                 />

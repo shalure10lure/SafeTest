@@ -8,7 +8,7 @@ import { FORM_PRIMARY } from '@/components/ui/form-styles';
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 import { ROUTES } from '@/constants/routes';
 
-import { ETIQUETA_MODALIDAD, ETIQUETA_VENTANA, fechaHora, nota } from '../formato';
+import { ETIQUETA_VENTANA, fechaHora, nota, tipoEvaluacion } from '../formato';
 import { estudianteGrupalService } from '../services/estudiante-grupal.service';
 import type { ItemListaEstudiante } from '../types';
 
@@ -58,7 +58,7 @@ export default function ListaEstudianteGrupal() {
                                 <Badge tono={estado.tono}>{estado.texto}</Badge>
                             </div>
                             <p className="text-xs text-muted-foreground">{[item.materia, item.paralelo].filter(Boolean).join(' · ')}</p>
-                            <p className="text-xs">{ETIQUETA_MODALIDAD[item.modalidad]}</p>
+                            <p className="text-xs">{tipoEvaluacion(item.modalidad)}</p>
                             <p className="text-xs text-muted-foreground">
                                 Equipo: <span className="font-medium text-foreground">{item.equipo?.nombre ?? 'sin asignar'}</span>
                             </p>

@@ -18,6 +18,7 @@ import {
     History,
     Upload,
     Users,
+    Copy,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -524,6 +525,13 @@ export const NAV_DOCENTE: NavSection[] = [
                     titulo: 'Evaluaciones grupales',
                     subtitulo: 'Trabajo en equipo con nota grupal e individual',
                     acciones: [
+                        {
+                            label: 'Reutilizar una anterior',
+                            href: `${ROUTES.docente.evaluacionGrupalNueva}?modo=reutilizar`,
+                            variante: 'secundaria',
+                            icono: Copy,
+                            disponible: true,
+                        },
                         {
                             label: 'Nueva evaluación grupal',
                             href: ROUTES.docente.evaluacionGrupalNueva,

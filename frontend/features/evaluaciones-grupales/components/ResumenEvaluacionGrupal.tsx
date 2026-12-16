@@ -11,7 +11,7 @@ import { FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils';
 
-import { ETIQUETA_MODALIDAD, fechaHora } from '../formato';
+import { fechaHora, tipoEvaluacion } from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
 import type { DetalleEvaluacionGrupal } from '../types';
 import { useAccion } from '../useAccion';
@@ -119,7 +119,7 @@ export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props)
             <Card className="space-y-2 p-5">
                 <CardHeader titulo="Así la verán los estudiantes" />
                 <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                    <Fila etiqueta="Tipo" valor={ETIQUETA_MODALIDAD[evaluacion.modalidad]} />
+                    <Fila etiqueta="Tipo" valor={tipoEvaluacion(evaluacion.modalidad)} />
                     <Fila etiqueta="Equipos de hasta" valor={`${evaluacion.integrantes_por_equipo} integrantes`} />
                     <Fila etiqueta="Disponible desde" valor={fechaHora(evaluacion.disponible_desde)} />
                     <Fila etiqueta="Fecha límite" valor={fechaHora(evaluacion.disponible_hasta)} />

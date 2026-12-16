@@ -12,7 +12,7 @@ import { ROUTES } from '@/constants/routes';
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 import { describirError } from '@/lib/mensajes';
 
-import { ETIQUETA_MODALIDAD, ETIQUETA_MODO, ETIQUETA_VENTANA, fechaHora, nota } from '../formato';
+import { ETIQUETA_MODO, ETIQUETA_VENTANA, fechaHora, nota, tipoEvaluacion } from '../formato';
 import { estudianteGrupalService } from '../services/estudiante-grupal.service';
 import type { EspacioTrabajo } from '../types';
 import AvisosDocente from './AvisosDocente';
@@ -67,7 +67,7 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                 <p className="text-sm text-muted-foreground">{[evaluacion.materia, evaluacion.paralelo].filter(Boolean).join(' · ')}</p>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                     <Badge tono={abierta ? 'emerald' : 'slate'}>{ETIQUETA_VENTANA[evaluacion.estado_ventana]}</Badge>
-                    <Badge tono="blue">{ETIQUETA_MODALIDAD[evaluacion.modalidad]}</Badge>
+                    <Badge tono="blue">{tipoEvaluacion(evaluacion.modalidad)}</Badge>
                     {usaPreguntas && <Badge tono="indigo">{ETIQUETA_MODO[evaluacion.modo_respuesta]}</Badge>}
                     <span className="text-muted-foreground">Fecha límite: {fechaHora(evaluacion.disponible_hasta)}</span>
                 </div>
