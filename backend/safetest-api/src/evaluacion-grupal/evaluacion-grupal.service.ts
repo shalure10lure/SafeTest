@@ -33,12 +33,12 @@ import { TareaEquipo } from './entity/tarea-equipo.entity';
 import { describirCambios, estadoVentana, type CamposVisibles } from './evaluacion-grupal.utils';
 
 export interface PasoPreparacion {
-  clave: 'configuracion' | 'preguntas' | 'equipos' | 'publicar';
+  clave: 'actividad' | 'equipos' | 'configuracion' | 'publicar';
   titulo: string;
   detalle: string;
   hecho: boolean;
-  /** Pestaña donde se completa el paso. */
-  pestana: 'configuracion' | 'preguntas' | 'equipos' | 'preparacion';
+  /** Página del asistente donde se completa el paso. */
+  ruta: 'actividad' | 'equipos' | 'configuracion' | 'resumen';
 }
 
 export interface PreparacionEvaluacion {
@@ -480,10 +480,6 @@ export class EvaluacionGrupalService {
     const usaPreguntas = evaluacion.modalidad !== 'documento';
     const tieneGuia = Boolean(evaluacion.guia_clave);
 
-    const configuracionOk =
-      (!usaDocumento || Boolean(evaluacion.instrucciones?.trim()) || tieneGuia) &&
-      !(evaluacion.disponible_hasta && evaluacion.disponible_hasta < new Date());
-
     if (usaDocumento && !evaluacion.instrucciones?.trim() && !tieneGuia) {
       problemas.push('Explica qué debe entregar el equipo: escribe las instrucciones o sube un documento guía.');
     }
@@ -518,43 +514,44 @@ export class EvaluacionGrupalService {
     }
 
     const publicada = evaluacion.estado === 'publicada';
+    const fechasOk = !(evaluacion.disponible_hasta && evaluacion.disponible_hasta < new Date());
+    const actividadOk = (!usaDocumento || Boolean(evaluacion.instrucciones?.trim()) || tieneGuia) && (!usaPreguntas || totalPreguntas > 0);
+    const piezas = [
+      usaDocumento ? 'instrucciones o documento guía' : null,
+      usaPreguntas ? `preguntas${totalPreguntas > 0 ? ` (${totalPreguntas})` : ''}` : null,
+    ].filter(Boolean);
+
     const pasos: PasoPreparacion[] = [
       {
-        clave: 'configuracion',
-        titulo: 'Explica qué deben hacer',
-        detalle: usaDocumento
-          ? 'Instrucciones o documento guía, rúbrica, fechas y peso de las notas.'
-          : 'Descripción, fechas y peso de las notas.',
-        hecho: configuracionOk,
-        pestana: 'configuracion',
+        clave: 'actividad',
+        titulo: 'Define la actividad',
+        detalle: `Qué deben hacer los equipos: ${piezas.join(' y ')}${usaDocumento ? ', rúbrica' : ''}.`,
+        hecho: actividadOk,
+        ruta: 'actividad',
       },
-      ...(usaPreguntas
-        ? [
-            {
-              clave: 'preguntas' as const,
-              titulo: 'Escribe las preguntas',
-              detalle:
-                totalPreguntas > 0
-                  ? `${totalPreguntas} pregunta(s). Para cada una eliges si responde el equipo o cada integrante.`
-                  : 'Para cada pregunta eliges si responde el equipo o cada integrante.',
-              hecho: totalPreguntas > 0,
-              pestana: 'preguntas' as const,
-            },
-          ]
-        : []),
       {
         clave: 'equipos',
         titulo: 'Forma los equipos',
-        detalle: equipos > 0 ? `${equipos} equipo(s) con ${integrantes} estudiante(s).` : 'Manual o automáticamente, con los estudiantes del paralelo.',
+        detalle:
+          equipos > 0
+            ? `${equipos} equipo(s) con ${integrantes} estudiante(s).`
+            : 'Manual o automáticamente, con los estudiantes del paralelo.',
         hecho: equipos > 0,
-        pestana: 'equipos',
+        ruta: 'equipos',
+      },
+      {
+        clave: 'configuracion',
+        titulo: 'Configura fechas y notas',
+        detalle: 'Fecha de inicio y límite, peso de la nota del equipo y valoración entre compañeros.',
+        hecho: fechasOk,
+        ruta: 'configuracion',
       },
       {
         clave: 'publicar',
-        titulo: 'Publica la evaluación',
+        titulo: 'Revisa y publica',
         detalle: 'Los estudiantes la verán al instante.',
         hecho: publicada,
-        pestana: 'preparacion',
+        ruta: 'resumen',
       },
     ];
 

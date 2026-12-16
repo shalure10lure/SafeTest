@@ -644,6 +644,13 @@ export class CalificacionGrupalService {
         this.dataSource.getRepository(CalificacionIndividual).find({ where: { evaluacion_grupal_id: evaluacionId } }),
         this.dataSource.getRepository(ValoracionPar).find({ where: { evaluacion_grupal_id: evaluacionId } }),
       ]);
+    const documentos = new Set(
+      (
+        await this.dataSource
+          .getRepository(EntregaGrupal)
+          .find({ where: { evaluacion_grupal_id: evaluacionId }, select: { equipo_grupal_id: true } })
+      ).map((e) => e.equipo_grupal_id),
+    );
 
     const equipoDe = new Map(integrantes.map((i) => [i.estudiante_id, i.equipo_grupal_id]));
     const nombreEquipo = new Map(equipos.map((e) => [e.equipo_grupal_id, e.nombre]));
@@ -676,6 +683,28 @@ export class CalificacionGrupalService {
 
     const conNota = filas.filter((f) => f.nota_final !== null);
 
+    // Estado de cada equipo, para la pantalla de revisión (una fila por equipo).
+    const equiposEstado = equipos
+      .map((equipo) => {
+        const miembros = integrantes.filter((i) => i.equipo_grupal_id === equipo.equipo_grupal_id);
+        const calificacion = califEquipos.find((c) => c.equipo_grupal_id === equipo.equipo_grupal_id);
+        return {
+          id: equipo.equipo_grupal_id,
+          nombre: equipo.nombre,
+          integrantes: miembros.length,
+          entregado_en: equipo.entregado_en,
+          tiene_documento: documentos.has(equipo.equipo_grupal_id),
+          nota_grupal: aNumero(calificacion?.nota_grupal),
+          ia_estado: calificacion?.ia_estado ?? 'sin_solicitar',
+          ia_resuelta: calificacion?.ia_resuelta ?? false,
+          individuales_entregadas: miembros.filter((m) => m.entregado_en !== null).length,
+          individuales_con_nota: miembros.filter((m) =>
+            califIndividuales.some((c) => c.estudiante_id === m.estudiante_id && c.nota_individual !== null),
+          ).length,
+        };
+      })
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
+
     return {
       evaluacion: {
         id: evaluacionId,
@@ -684,6 +713,7 @@ export class CalificacionGrupalService {
         calificaciones_publicadas_en: evaluacion.calificaciones_publicadas_en,
       },
       filas,
+      equipos: equiposEstado,
       resumen: {
         total: filas.length,
         con_nota_final: conNota.length,
