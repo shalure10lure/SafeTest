@@ -38,12 +38,29 @@ export interface ProcedimientoCalificacion {
   formula_ids: number[];
 }
 
+export interface DetalleEntregaCodigo {
+  estado: 'pendiente' | 'procesando' | 'calificada' | 'requiere_revision';
+  motivo: string | null;
+  lenguaje: 'python3' | 'cpp' | null;
+  codigo: string | null;
+  entregado_en: string;
+  calificado_en: string | null;
+  porcentaje: number | null;
+  casos: Array<{
+    orden: number;
+    es_publico: boolean;
+    peso: number;
+    estado: 'correcto' | 'incorrecto' | 'sin_respuesta' | 'tiempo_excedido' | 'error_ejecucion' | 'limite_recursos' | null;
+  }>;
+}
+
 export interface IncisoCalificacion {
   letra: string;
   enunciado_inciso: string;
   tipo_respuesta: string;
   puntaje_max: string;
   respuesta_texto: string | null;
+  entrega_codigo?: DetalleEntregaCodigo | null;
   puntaje_obtenido: string | null;
   estado_correccion: string;
   pendiente_revision: boolean;

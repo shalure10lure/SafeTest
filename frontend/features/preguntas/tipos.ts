@@ -62,6 +62,7 @@ export const TIPOS_FILTRO_PREGUNTA: InfoTipoFiltroPregunta[] = [
         valor,
         label,
     })),
+    { valor: 'codigo', label: 'Programación' },
     { valor: 'texto_corto', label: 'Texto corto' },
     { valor: 'mixto', label: 'Varios incisos' },
 ];

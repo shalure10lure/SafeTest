@@ -18,6 +18,8 @@ import { formatearPuntaje } from '../reglacorreccion/correccion-puntaje';
 import { Examen } from './entity/examen.entity';
 import { EnvioResultadosCorreoService } from './envio-resultados-correo.service';
 import { calcularAportePregunta } from './puntajes-incisos';
+import { EntregaCodigo } from '../programacion/entity/entrega-codigo.entity';
+import { resultadoCodigoEstudiante } from '../programacion/resultado-codigo-estudiante';
 
 @Injectable()
 export class PublicacionResultadosService {
@@ -180,6 +182,29 @@ export class PublicacionResultadosService {
       this.dataSource.getRepository(ExamenPoolSnapshotPregunta).find({ where: { examen_id: examenId, pregunta_id: In(ids) } }),
     ]);
 
+    // Esta consulta se ejecuta únicamente DESPUÉS de verificar la publicación oficial.
+    // Los IDs de estudiante provienen del JWT, nunca del cliente.
+    const incisosCodigo = incisos.filter((i) => i.tipo_respuesta === 'codigo');
+    const idsCodigo = [...new Set(incisosCodigo.map((i) => i.pregunta_id))];
+    const clavesCodigo = new Set(incisosCodigo.map((i) => `${i.pregunta_id}:${i.letra}`));
+    const entregasPorClave = new Map<string, ReturnType<typeof resultadoCodigoEstudiante>>();
+    if (idsCodigo.length) {
+      const consulta = this.dataSource.getRepository(EntregaCodigo).createQueryBuilder('entrega')
+        .select(['entrega.examen_id', 'entrega.estudiante_id', 'entrega.pregunta_id', 'entrega.letra',
+          'entrega.estado', 'entrega.porcentaje'])
+        .addSelect('entrega.borrador')
+        .where('entrega.examen_id = :examenId', { examenId })
+        .andWhere('entrega.estudiante_id = :estudianteId', { estudianteId })
+        .andWhere('entrega.pregunta_id IN (:...idsCodigo)', { idsCodigo });
+      if (solucionesPublicadas) consulta.addSelect(['entrega.configuracion', 'entrega.resultados']);
+      for (const entrega of await consulta.getMany()) {
+        const clave = `${entrega.pregunta_id}:${entrega.letra}`;
+        if (entrega.examen_id === examenId && entrega.estudiante_id === estudianteId && clavesCodigo.has(clave)) {
+          entregasPorClave.set(clave, resultadoCodigoEstudiante(entrega, solucionesPublicadas));
+        }
+      }
+    }
+
     const maximos = new Map<number, number>();
     for (const fila of puntajesSnapshot) {
       const max = Number(fila.puntaje_maximo_pregunta);
@@ -227,6 +252,8 @@ export class PublicacionResultadosService {
         puntaje_obtenido: formatearPuntaje(obtenido),
         incisos: incisosPregunta.map((inciso) => {
           const respuesta = respuestasPorClave.get(`${inciso.pregunta_id}:${inciso.letra}`);
+          const esCodigo = inciso.tipo_respuesta === 'codigo';
+          const entregaCodigo = esCodigo ? entregasPorClave.get(`${inciso.pregunta_id}:${inciso.letra}`) ?? null : null;
           const correctas = solucionesPublicadas
             ? new Set((inciso.solucionesOpcion ?? []).map((solucion) => solucion.nro_opcion))
             : new Set<number>();
@@ -236,9 +263,11 @@ export class PublicacionResultadosService {
             puntaje_max: inciso.puntaje_max,
             puntaje_obtenido: respuesta?.puntaje_obtenido ?? '0.00',
             retroalimentacion: respuesta?.retroalimentacion ?? null,
-            respuesta_estudiante: respuesta?.respuesta_texto ?? null,
+            // Compatibilidad con la vista anterior: el texto de programación es el código congelado.
+            respuesta_estudiante: esCodigo ? entregaCodigo?.codigo ?? null : respuesta?.respuesta_texto ?? null,
+            ...(esCodigo ? { tipo_respuesta: 'codigo' as const, entrega_codigo: entregaCodigo } : {}),
             // Solo se incluyen soluciones tras la autorización explícita del docente.
-            respuesta_correcta: solucionesPublicadas ? {
+            respuesta_correcta: solucionesPublicadas && !esCodigo ? {
               opciones_correctas: (inciso.opciones ?? [])
                 .filter((opcion) => correctas.has(opcion.nro_opcion))
                 .map((opcion) => ({

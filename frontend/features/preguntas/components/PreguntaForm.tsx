@@ -20,12 +20,17 @@ import type {
     DificultadPregunta,
     OpcionFormulario,
     PreguntaDetalle,
-    TipoRespuestaPregunta,
+    TipoFormularioBanco,
+    ConfiguracionCodigo,
+    CrearPreguntaCodigoDto,
 } from '../types';
 import { construirDto, validarFormulario } from '../validacion';
 
 import Campo from './Campo';
 import ConfiguracionRespuesta from './ConfiguracionRespuesta';
+import ConfiguracionCodigoDocente, { VistaPreviaCodigo } from './ConfiguracionCodigo';
+import LaboratorioCodigoDocente from './LaboratorioCodigoDocente';
+import { configuracionCodigoInicial } from '../configuracion-codigo';
 import RecursosEditor from './RecursosEditor';
 import RecursosPregunta from './RecursosPregunta';
 
@@ -41,9 +46,10 @@ interface PreguntaFormProps {
     pregunta?: PreguntaDetalle;
 }
 
-const TIPOS_VALIDOS = TIPOS_PREGUNTA_FORMULARIO.map((info) => info.valor);
+const TIPOS_BANCO = [...TIPOS_PREGUNTA_FORMULARIO, { valor: 'codigo' as const, label: 'Programación' }];
+const TIPOS_VALIDOS = TIPOS_BANCO.map((info) => info.valor);
 
-function tipoInicial(pregunta?: PreguntaDetalle): TipoRespuestaPregunta {
+function tipoInicial(pregunta?: PreguntaDetalle): TipoFormularioBanco {
     return (
         TIPOS_VALIDOS.find((valor) => valor === pregunta?.tipo_respuesta) ??
         'opcion_unica'
@@ -112,7 +118,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
     const [temaId, setTemaId] = useState(
         pregunta ? String(pregunta.tema_id) : '',
     );
-    const [tipo, setTipo] = useState<TipoRespuestaPregunta>(
+    const [tipo, setTipo] = useState<TipoFormularioBanco>(
         tipoInicial(pregunta),
     );
     const [enunciado, setEnunciado] = useState(pregunta?.enunciado ?? '');
@@ -141,6 +147,11 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
     const [solucionReferencia, setSolucionReferencia] = useState(
         pregunta?.solucion_referencia ?? '',
     );
+
+    const [configuracionCodigo, setConfiguracionCodigo] = useState<ConfiguracionCodigo>(
+        () => pregunta?.configuracion_codigo ?? configuracionCodigoInicial(),
+    );
+    const faltaConfiguracion = pregunta?.tipo_respuesta === 'codigo' && !pregunta.configuracion_codigo;
 
     const [tocados, setTocados] = useState<Record<string, boolean>>({});
     const [enviando, setEnviando] = useState(false);
@@ -220,6 +231,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         valorCorrecto,
         tolerancia,
         solucionReferencia,
+        configuracionCodigo,
     };
 
     const {
@@ -228,7 +240,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         hayErrores,
     } = validarFormulario(datosFormulario);
 
-    const formularioValido = !cargando && !hayErrores;
+    const formularioValido = !cargando && !hayErrores && !faltaConfiguracion;
 
     const mostrar = (campo: string, mensaje: string) =>
         tocados[campo] ? mensaje : '';
@@ -243,7 +255,8 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         marcarTocado('materia');
     }
 
-    function cambiarTipo(nuevoTipo: TipoRespuestaPregunta) {
+    function cambiarTipo(nuevoTipo: TipoFormularioBanco) {
+        if (pregunta && (pregunta.tipo_respuesta === 'codigo' || nuevoTipo === 'codigo')) return;
         setTipo(nuevoTipo);
         setOpciones((previas) =>
             previas.map((opcion) => ({ ...opcion, correcta: false })),
@@ -293,21 +306,31 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         });
         setErrorEnvio('');
 
-        if (hayErrores) return;
+        if (hayErrores || faltaConfiguracion || enviando || preguntaCreadaId !== null) return;
 
         setEnviando(true);
 
-        const datos = {
-            ...construirDto(datosFormulario),
-            ...(dificultad ? { dificultad } : {}),
-            requiere_procedimiento: requiereProcedimiento,
-        };
-
         try {
+            const guardarCodigo = (): CrearPreguntaCodigoDto => ({
+                tipo_respuesta: 'codigo',
+                enunciado: enunciado.trim(),
+                materia_id: Number(materiaId),
+                tema_id: Number(temaId),
+                ...(dificultad ? { dificultad } : {}),
+                configuracion_codigo: configuracionCodigo,
+            });
+            const datosTradicionales = () => ({
+                ...construirDto(datosFormulario),
+                ...(dificultad ? { dificultad } : {}),
+                requiere_procedimiento: requiereProcedimiento,
+            });
             if (pregunta) {
-                await preguntasService.update(pregunta.pregunta_id, datos);
+                if (tipo === 'codigo') await preguntasService.updateCodigo(pregunta.pregunta_id, guardarCodigo());
+                else await preguntasService.update(pregunta.pregunta_id, datosTradicionales());
             } else {
-                const creada = await preguntasService.create(datos);
+                const creada = tipo === 'codigo'
+                    ? await preguntasService.createCodigo(guardarCodigo())
+                    : await preguntasService.create(datosTradicionales());
                 const fallidos = await recursos.subirPendientes(
                     creada.pregunta_id,
                 );
@@ -501,15 +524,16 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                         <select
                             id="tipo"
                             value={tipo}
+                            disabled={pregunta?.tipo_respuesta === 'codigo'}
                             onChange={(evento) =>
                                 cambiarTipo(
                                     evento.target
-                                        .value as TipoRespuestaPregunta,
+                                        .value as TipoFormularioBanco,
                                 )
                             }
                             className={cn(ENTRADA, 'border-border')}
                         >
-                            {TIPOS_PREGUNTA_FORMULARIO.map((info) => (
+                            {TIPOS_BANCO.filter(info => !pregunta || pregunta.tipo_respuesta === 'codigo' || info.valor !== 'codigo').map((info) => (
                                 <option key={info.valor} value={info.valor}>
                                     {info.label}
                                 </option>
@@ -534,7 +558,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                         }
                         onBlur={() => marcarTocado('enunciado')}
                         rows={4}
-                        maxLength={5000}
+                        maxLength={tipo === 'codigo' ? 4000 : 5000}
                         placeholder="Escribe el enunciado de la pregunta..."
                         aria-invalid={Boolean(
                             mostrar(
@@ -582,23 +606,25 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                     </select>
                 </Campo>
 
-                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-muted/30 p-4">
-                    <input
-                        type="checkbox"
-                        checked={requiereProcedimiento}
-                        onChange={(evento) => setRequiereProcedimiento(evento.target.checked)}
-                        className="mt-0.5 size-4 accent-[var(--primary)]"
-                    />
-                    <span className="text-sm">
-                        <span className="font-medium text-foreground">
-                            Pedir foto del procedimiento
+                {tipo !== 'codigo' && (
+                    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-muted/30 p-4">
+                        <input
+                            type="checkbox"
+                            checked={requiereProcedimiento}
+                            onChange={(evento) => setRequiereProcedimiento(evento.target.checked)}
+                            className="mt-0.5 size-4 accent-[var(--primary)]"
+                        />
+                        <span className="text-sm">
+                            <span className="font-medium text-foreground">
+                                Pedir foto del procedimiento
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                                El estudiante podrá adjuntar hasta 3 fotos de su resolución. Úsalo en
+                                ejercicios de cálculo o desarrollo; tú las verás al calificar.
+                            </span>
                         </span>
-                        <span className="block text-xs text-muted-foreground">
-                            El estudiante podrá adjuntar hasta 3 fotos de su resolución. Úsalo en
-                            ejercicios de cálculo o desarrollo; tú las verás al calificar.
-                        </span>
-                    </span>
-                </label>
+                    </label>
+                )}
 
                 <RecursosEditor
                     recursos={recursos}
@@ -606,6 +632,24 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                     preguntaId={pregunta?.pregunta_id}
                 />
 
+                {faltaConfiguracion && <p role="alert" className="text-sm text-red-600 dark:text-red-400">No se pudo recuperar la configuración del ejercicio. Recarga antes de editar.</p>}
+                {tipo === 'codigo' ? (
+                    <>
+                        <ConfiguracionCodigoDocente
+                            value={configuracionCodigo}
+                            onChange={(valor) => { setConfiguracionCodigo(valor); marcarTocado('configuracion'); }}
+                            error={erroresConfiguracion.codigo}
+                            disabled={enviando || faltaConfiguracion}
+                        />
+                        <VistaPreviaCodigo enunciado={enunciado} configuracion={configuracionCodigo} recursos={
+                            <RecursosPregunta preguntaId={pregunta?.pregunta_id} guardados={recursos.guardados} pendientes={recursos.pendientes} />
+                        } />
+                        {pregunta?.tipo_respuesta === 'codigo' && pregunta.configuracion_codigo && (
+                            <LaboratorioCodigoDocente key={pregunta.pregunta_id} preguntaId={pregunta.pregunta_id} configuracion={pregunta.configuracion_codigo} />
+                        )}
+                        {!pregunta && <p className="text-xs text-muted-foreground">Guarda la pregunta y vuelve a editarla para ejecutar código en el laboratorio.</p>}
+                    </>
+                ) : (<>
                 <ConfiguracionRespuesta
                     tipo={tipo}
                     opciones={opciones}
@@ -647,6 +691,8 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                         />
                     }
                 />
+
+                </>)}
 
                 {errorEnvio && (
                     <p
@@ -692,7 +738,3 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         </form>
     );
 }
-
-
-
-

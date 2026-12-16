@@ -77,6 +77,7 @@ export default function FormularioValoracion({
         <div>
           <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Respuesta del estudiante</p>
           <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-950/40">
+            {inciso.tipo_respuesta === 'codigo' ? <p className="text-xs text-muted-foreground">Consulta el código y los veredictos en Entregas de programación.</p> : <>
             {!sinTexto && <p className="whitespace-pre-wrap break-words">{inciso.respuesta_texto}</p>}
             {opcionesElegidas.length > 0 ? (
               <div className={`${!sinTexto ? 'mt-2 ' : ''}space-y-1`}>
@@ -84,6 +85,7 @@ export default function FormularioValoracion({
               </div>
             ) : sinTexto ? <span className="italic text-slate-400">El estudiante no registró una respuesta en este inciso.</span> : null}
             {fotos}
+            </>}
           </div>
         </div>
 

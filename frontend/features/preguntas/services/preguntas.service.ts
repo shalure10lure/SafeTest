@@ -1,8 +1,10 @@
 import { BaseService } from '@/services/api/base.service';
+import type { SolicitudCodigo, ResultadoConsolaCodigo } from '@/features/programacion/types';
 
 import type {
     ActualizarPreguntaDto,
     CrearPreguntaDto,
+    CrearPreguntaCodigoDto,
     CrearRecursoEscritoDto,
     FiltrosPreguntas,
     Pregunta,
@@ -42,6 +44,18 @@ class PreguntasService extends BaseService {
             `/${id}`,
             data,
         );
+    }
+
+    createCodigo(data: CrearPreguntaCodigoDto) {
+        return this.post<PreguntaDetalle, CrearPreguntaCodigoDto>('/codigo', data);
+    }
+
+    updateCodigo(id: number, data: CrearPreguntaCodigoDto) {
+        return this.put<PreguntaDetalle, CrearPreguntaCodigoDto>(`/${id}/codigo`, data);
+    }
+
+    ejecutarCodigo(id: number, solicitud: SolicitudCodigo) {
+        return this.post<ResultadoConsolaCodigo, SolicitudCodigo>(`/${id}/codigo/ejecutar`, solicitud, { timeout: 45_000 });
     }
 
     eliminar(id: number) {

@@ -24,6 +24,7 @@ import {
 } from './correccion-puntaje';
 import { calcularAportePregunta } from '../examen/puntajes-incisos';
 import { ReglaCorreccion } from './entity/reglacorreccion.entity';
+import { registrarEntregaCodigo } from '../programacion/persistencia-entrega-codigo';
 
 export interface ResultadoCorreccionRendicion {
   respuestasAutomaticas: number;
@@ -242,6 +243,7 @@ export class CorreccionRendicionService {
     }
 
     const cambios: RespuestaInciso[] = [];
+    const entregasCodigo: { respuesta: RespuestaInciso; puntajeMax: string }[] = [];
     let respuestasAutomaticas = 0;
     let pendientesRevision = 0;
     const incisosBancoPorPregunta = new Map<
@@ -286,6 +288,14 @@ export class CorreccionRendicionService {
       const texto = respuesta?.respuesta_texto?.trim() ?? '';
       const sinRespuesta =
         tipo === 'numerica' ? texto.length === 0 : marcadas.length === 0;
+
+      // Programación: congelar el borrador al finalizar, sin llamar al motor externo.
+      if (tipo === 'codigo') {
+        pendientesRevision += 1;
+        this.marcarPendiente(respuesta, cambios);
+        entregasCodigo.push({ respuesta, puntajeMax: inciso.puntaje_max });
+        continue;
+      }
 
       if (!esTipoValido(tipo)) {
         pendientesRevision += 1;
@@ -394,6 +404,12 @@ export class CorreccionRendicionService {
 
     if (cambios.length > 0) {
       await manager.getRepository(RespuestaInciso).save(cambios);
+    }
+
+    // La FK exige que la fila de respuesta exista primero. Ambas escrituras
+    // comparten la transacción que finaliza la rendición (manual o por tiempo).
+    for (const entrega of entregasCodigo) {
+      await registrarEntregaCodigo(manager, entrega.respuesta, entrega.puntajeMax);
     }
 
     const completa = incisos.length > 0 && pendientesRevision === 0;
