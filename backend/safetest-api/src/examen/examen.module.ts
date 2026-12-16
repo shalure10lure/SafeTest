@@ -24,6 +24,8 @@ import { PreguntaModelo } from '../preguntamodelo/entity/preguntamodelo.entity';
 import { RespuestaModelo } from '../respuestamodelo/entity/respuestamodelo.entity';
 
 import { MonitoreoModule } from '../monitoreo/monitoreo.module';
+import { ProgramacionModule } from '../programacion/programacion.module';
+import { CodigoEstudianteController } from './codigo-estudiante.controller';
 import { ExamenController } from './examen.controller';
 import { ExamenEstudianteController } from './examen-estudiante.controller';
 import { ExamenEstudianteRecursosController } from './examen-estudiante-recursos.controller';
@@ -37,6 +39,7 @@ import { RendicionService } from '../rendicion/rendicion.service';
 import { RendicionVencimientoWorker } from '../rendicion/rendicion-vencimiento.worker';
 import { RevisionCalificacionesController } from './revision-calificaciones.controller';
 import { RevisionCalificacionesService } from './revision-calificaciones.service';
+import { CorreccionCodigoWorker } from './correccion-codigo.worker';
 import { PublicacionResultadosDocenteController, PublicacionResultadosEstudianteController } from './publicacion-resultados.controller';
 import { PublicacionResultadosService } from './publicacion-resultados.service';
 import { EnvioResultadosCorreoService } from './envio-resultados-correo.service';
@@ -88,6 +91,7 @@ import {
             RespuestaImagen,
         ]),
         PreguntaModule,
+        ProgramacionModule,
         RecursosConfigModule,
         MulterModule.registerAsync({
             imports: [RecursosConfigModule],
@@ -107,6 +111,7 @@ import {
         ExamenController,
         ExamenGestionController,
         ExamenEstudianteController,
+        CodigoEstudianteController,
         ExamenEstudianteRecursosController,
         RevisionCalificacionesController,
         PublicacionResultadosDocenteController,
@@ -125,6 +130,7 @@ import {
         RendicionService,
         RendicionVencimientoWorker,
         RevisionCalificacionesService,
+        CorreccionCodigoWorker,
         PublicacionResultadosService,
         EnvioResultadosCorreoService,
         SeguridadRendicionService,

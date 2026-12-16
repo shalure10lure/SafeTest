@@ -1,3 +1,4 @@
+import type { BorradorCodigo, BorradorCodigoGuardado, EjercicioCodigoEstudiante, ResultadoConsolaCodigo, SolicitudCodigo } from '@/features/programacion/types';
 import { BaseService } from '@/services/api/base.service';
 import type { RecursoPregunta } from '@/features/preguntas/types';
 
@@ -86,6 +87,18 @@ class EvaluacionesService extends BaseService {
             `/${id}/estudiante/rendicion/preguntas/${preguntaId}/recursos/${encodeURIComponent(recurso)}/archivo`,
             { responseType: 'blob' },
         );
+    }
+
+    obtenerCodigoRendicion(id: number, preguntaId: number, letra: string) {
+        return this.get<EjercicioCodigoEstudiante>(`/${id}/estudiante/rendicion/codigo/${preguntaId}/${encodeURIComponent(letra)}`);
+    }
+
+    guardarCodigoRendicion(id: number, preguntaId: number, letra: string, borrador: BorradorCodigo) {
+        return this.patch<BorradorCodigoGuardado, BorradorCodigo>(`/${id}/estudiante/rendicion/codigo/${preguntaId}/${encodeURIComponent(letra)}`, borrador);
+    }
+
+    ejecutarCodigoRendicion(id: number, preguntaId: number, letra: string, solicitud: SolicitudCodigo) {
+        return this.post<ResultadoConsolaCodigo, SolicitudCodigo>(`/${id}/estudiante/rendicion/codigo/${preguntaId}/${encodeURIComponent(letra)}/ejecutar`, solicitud, { timeout: 45_000 });
     }
 
     guardarRespuestaRendicion(

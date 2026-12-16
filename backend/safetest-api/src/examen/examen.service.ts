@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 
@@ -15,6 +15,8 @@ import { ExamenEstudiante } from '../examenestudiante/entity/examenestudiante.en
 import { Pregunta } from '../pregunta/entity/pregunta.entity';
 import { Tema } from '../tema/entity/tema.entity';
 import { Inciso } from '../inciso/entity/inciso.entity';
+import { publicacionCodigoHabilitada } from '../programacion/publicacion-codigo';
+import { leerConfiguracionCodigoDocente } from '../programacion/persistencia-codigo';
 import { ExamenPoolSnapshot } from '../examenpoolsnapshot/entity/examen-pool-snapshot.entity';
 import { ExamenPoolSnapshotTema } from '../examenpoolsnapshot/entity/examen-pool-snapshot-tema.entity';
 import { ExamenPoolSnapshotPregunta } from '../examenpoolsnapshot/entity/examen-pool-snapshot-pregunta.entity';
@@ -1181,7 +1183,7 @@ export class ExamenService {
                 }
             }
 
-            // Protección temporal: el editor y la corrección de código aún no están habilitados.
+            // Validar la programación con el mismo criterio que el pool aleatorio.
             // Se revisa la selección manual dentro de la transacción de publicación.
             if (examen.modo_seleccion === 'manual') {
                 const filas = await manager.getRepository(ExamenPregunta).find({
@@ -1190,26 +1192,33 @@ export class ExamenService {
                 const ids = filas.map((fila) => fila.pregunta_id);
                 if (ids.length > 0) {
                     // Mismo orden de bloqueo de preguntas que usa la instantánea.
-                    await manager.getRepository(Pregunta)
+                    const preguntasBloqueadas = await manager.getRepository(Pregunta)
                         .createQueryBuilder('pregunta')
                         .where('pregunta.pregunta_id IN (:...ids)', { ids })
-                        .orderBy('pregunta.pregunta_id', 'ASC')
+                        .orderBy('pregunta.tema_id', 'ASC')
+                        .addOrderBy('pregunta.pregunta_id', 'ASC')
                         .setLock('pessimistic_write')
                         .getMany();
-                    const cantidadCodigo = await manager.getRepository(Inciso).countBy({
-                        pregunta_id: In(ids), tipo_respuesta: 'codigo',
+                    const incisosCodigo = await manager.getRepository(Inciso).find({
+                        where: { pregunta_id: In(ids), tipo_respuesta: 'codigo' },
                     });
-                    if (cantidadCodigo > 0) {
-                        throw new BadRequestException({
-                            message: 'La evaluación aún no se puede publicar.',
-                            problemas: [{ paso: 2, mensaje: 'La rendición de ejercicios de programación aún no está habilitada. Retira estos ejercicios para publicar.' }],
-                        });
+                    if (incisosCodigo.length > 0) {
+                        try {
+                            const todos = await manager.getRepository(Inciso).find({ where: { pregunta_id: In(incisosCodigo.map(i => i.pregunta_id)) } });
+                            await this.validarProgramacionPublicable(examenId, preguntasBloqueadas, todos, manager);
+                        } catch (error) {
+                            if (!(error instanceof BadRequestException)) throw error;
+                            throw new BadRequestException({
+                                message: 'La evaluación aún no se puede publicar.',
+                                problemas: [{ paso: 2, mensaje: error.message }],
+                            });
+                        }
                     }
                 }
             }
 
-            // Las preguntas por estudiante (asignacion_pregunta) aún no se generan
-            // aquí: todavía no existe el módulo de rendición que las consume.
+            // Las preguntas por estudiante se generan al iniciar la rendición,
+            // no durante la publicación.
             const resultado = await manager.update(
                 Examen,
                 { examen_id: examenId, estado: 'borrador' },
@@ -1376,6 +1385,39 @@ export class ExamenService {
         return null;
     }
 
+    private async validarProgramacionPublicable(
+        examenId: number,
+        preguntas: Pregunta[],
+        incisos: Inciso[],
+        manager: EntityManager,
+    ): Promise<void> {
+        const codigo = incisos.filter(i => i.tipo_respuesta === 'codigo');
+        if (codigo.length === 0) return;
+        if (!publicacionCodigoHabilitada(examenId, process.env)) {
+            throw new BadRequestException('La publicación de programación no está habilitada en este entorno.');
+        }
+        const porId = new Map(preguntas.map(p => [p.pregunta_id, p]));
+        const cantidades = new Map<number, number>();
+        for (const i of incisos) cantidades.set(i.pregunta_id, (cantidades.get(i.pregunta_id) ?? 0) + 1);
+        for (const inciso of codigo) {
+            const pregunta = porId.get(inciso.pregunta_id);
+            if (!pregunta?.activo || pregunta.requiere_procedimiento) {
+                throw new BadRequestException('El ejercicio de programación debe estar activo y no exigir fotografías del procedimiento.');
+            }
+            if (cantidades.get(inciso.pregunta_id) !== 1 ||
+                !Number.isFinite(Number(inciso.puntaje_max)) || Number(inciso.puntaje_max) <= 0 ||
+                Math.abs(Number(inciso.puntaje_max) * 100 - Math.round(Number(inciso.puntaje_max) * 100)) > 1e-7) {
+                throw new BadRequestException('El ejercicio de programación debe tener un único inciso y puntaje válido.');
+            }
+            try {
+                await leerConfiguracionCodigoDocente(manager, inciso.pregunta_id, inciso.letra);
+            } catch (error) {
+                if (!(error instanceof BadRequestException) && !(error instanceof ConflictException)) throw error;
+                throw new BadRequestException('Revisa la configuración de los ejercicios de programación antes de publicar.');
+            }
+        }
+    }
+
     private async crearInstantaneaPoolAleatorio(
         examen: Examen,
         manager: EntityManager,
@@ -1509,13 +1551,8 @@ export class ExamenService {
             .addOrderBy('inciso.letra', 'ASC')
             .setLock('pessimistic_write')
             .getMany();
-        // La instantánea incluye TODAS las candidatas, no solo las sorteadas.
-        // No debe quedar ningún ejercicio de código en un pool publicable aún.
-        if (incisos.some((inciso) => inciso.tipo_respuesta === 'codigo')) {
-            throw new BadRequestException(
-                'El pool aleatorio incluye ejercicios de programación. Selecciona un tema o dificultad sin estos ejercicios hasta que la rendición de código esté habilitada.',
-            );
-        }
+        // Validar TODAS las candidatas, no solo las preguntas finalmente sorteadas.
+        await this.validarProgramacionPublicable(examen.examen_id, preguntasSeleccionables, incisos, manager);
         const incisosPorPregunta = new Map<number, Inciso[]>(
             preguntaIds.map((preguntaId) => [preguntaId, []]),
         );

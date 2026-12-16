@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import Alerta from '@/components/ui/Alerta';
 import { Badge, Card } from '@/components/ui/Card';
@@ -23,6 +23,8 @@ import type {
     RespuestaRendicion,
 } from '../types';
 import { infoTipoPregunta } from '../tipos-pregunta';
+import CodigoRendicion from '@/features/programacion/components/CodigoRendicion';
+import { BorradoresRendicion, type EstadoBorrador } from '@/features/programacion/borradores-rendicion';
 import FotoProcedimientoInciso from './FotoProcedimientoInciso';
 import RecursosRendicion from './RecursosRendicion';
 
@@ -431,8 +433,12 @@ function PreguntaActiva({
     respuestasBorrador,
     estadosRespuestaLocal,
     cambiarRespuesta,
+    almacenCodigo, estadosCodigo, finalizando,
 }: {
     examenId: number;
+    almacenCodigo: BorradoresRendicion;
+    estadosCodigo: Readonly<Record<string, EstadoBorrador>>;
+    finalizando: boolean;
     pregunta: PreguntaRendicionEstudiante;
     indice: number;
     total: number;
@@ -500,7 +506,12 @@ function PreguntaActiva({
                                         {inciso.enunciado_inciso}
                                     </p>
                                 )}
-                                <ControlRespuestaInciso
+                                {inciso.tipo_respuesta === 'codigo' ? (
+                                    <CodigoRendicion key={claveOperacion} clave={clave}
+                                        estado={estadosCodigo[clave]} almacen={almacenCodigo}
+                                        disabled={finalizando}
+                                        ejecutar={solicitud => evaluacionesService.ejecutarCodigoRendicion(examenId, pregunta.pregunta_id, inciso.letra, solicitud)} />
+                                ) : <ControlRespuestaInciso
                                     preguntaId={pregunta.pregunta_id}
                                     inciso={inciso}
                                     respuesta={respuestaActual}
@@ -520,8 +531,8 @@ function PreguntaActiva({
                                             respuestaActual,
                                         )
                                     }
-                                />
-                                {pregunta.requiere_procedimiento && (
+                                />}
+                                {inciso.tipo_respuesta !== 'codigo' && pregunta.requiere_procedimiento && (
                                     <FotoProcedimientoInciso
                                         examenId={examenId}
                                         preguntaId={pregunta.pregunta_id}
@@ -753,7 +764,7 @@ export default function RendicionEvaluacion({
     examenId: number;
 }) {
     const {
-        preguntas,
+        preguntas: preguntasServidor,
         cargando,
         error,
         recargar,
@@ -761,6 +772,26 @@ export default function RendicionEvaluacion({
         guardarRespuesta,
         esperarGuardadosPendientes,
     } = usePreguntasRendicion(examenId);
+    const almacenCodigo = useMemo(() => {
+        const separar = (clave: string) => {
+            const [pregunta, letra] = clave.split(':');
+            return [Number(pregunta), letra] as const;
+        };
+        return new BorradoresRendicion(
+            clave => evaluacionesService.obtenerCodigoRendicion(examenId, ...separar(clave)),
+            (clave, borrador) => evaluacionesService.guardarCodigoRendicion(examenId, ...separar(clave), borrador),
+            error => mensajeDeError(error, 'No se pudo guardar o recuperar el borrador.'),
+        );
+    }, [examenId]);
+    const estadosCodigo = useSyncExternalStore(almacenCodigo.subscribe, almacenCodigo.getSnapshot, almacenCodigo.getSnapshot);
+    const codigoSucio = Object.values(estadosCodigo).some(e => e.sucio && !e.guardando);
+    const codigoGuardando = Object.values(estadosCodigo).some(e => e.guardando);
+    // El piloto admite preguntas de código de un único inciso. No alterar el progreso tradicional.
+    const preguntas = preguntasServidor.map(p => {
+        if (p.incisos.length !== 1 || p.incisos[0].tipo_respuesta !== 'codigo') return p;
+        const estado = estadosCodigo[`${p.pregunta_id}:${p.incisos[0].letra}`];
+        return estado?.respondido === undefined ? p : { ...p, estado_respuesta: estado.respondido ? 'respondida' as const : 'pendiente' as const };
+    });
     const router = useRouter();
     // Avisos flotantes (los mismos que usa el docente).
     const toast = useToast();
@@ -781,11 +812,11 @@ export default function RendicionEvaluacion({
     const estadosLocales = [
         ...Object.entries(estadosRespuestaLocal),
     ].filter(([clave]) => clave.startsWith(prefijoOperacion));
-    const estadoGuardado: EstadoGuardado = estadosLocales.some(
+    const estadoGuardado: EstadoGuardado = codigoSucio || estadosLocales.some(
         ([, estado]) => estado.error,
     )
         ? 'sin_guardar'
-        : estadosLocales.some(([, estado]) => estado.guardando)
+        : codigoGuardando || estadosLocales.some(([, estado]) => estado.guardando)
           ? 'guardando'
           : 'guardado';
 
@@ -911,7 +942,8 @@ export default function RendicionEvaluacion({
         try {
             const { fallidos } = await esperarGuardadosPendientes();
 
-            if (fallidos.length > 0) {
+            const fallidosCodigo = await almacenCodigo.esperar();
+            if (fallidos.length > 0 || fallidosCodigo.length > 0) {
                 setErrorFinalizacion(
                     'Hay respuestas que no se pudieron guardar. Cancela, usa «Reintentar guardado» y vuelve a finalizar.',
                 );
@@ -925,12 +957,16 @@ export default function RendicionEvaluacion({
             toast.exito(
                 'Evaluación entregada',
                 [
-                    preguntasSinResponder.length > 0
+                    preguntas.some(p => p.tipo_respuesta === 'codigo')
+                        ? 'Se registraron las respuestas y la última versión guardada de cada ejercicio de código.'
+                        : preguntasSinResponder.length > 0
                         ? `La entregaste con ${preguntasSinResponder.length} pregunta${preguntasSinResponder.length === 1 ? '' : 's'} sin responder.`
                         : 'Respondiste todas las preguntas.',
                     entrega?.estado === 'corregida'
                         ? 'Se corrigió automáticamente; verás tu nota cuando el docente publique los resultados.'
-                        : 'Tu docente la revisará y verás tu nota cuando publique los resultados.',
+                        : preguntas.some(p => p.tipo_respuesta === 'codigo')
+                          ? 'El código se evaluará automáticamente. Verás tu nota cuando el docente publique los resultados.'
+                          : 'Tu docente la revisará y verás tu nota cuando publique los resultados.',
                 ].join(' '),
             );
 
@@ -983,6 +1019,7 @@ export default function RendicionEvaluacion({
                         respuestasBorrador={respuestasBorrador}
                         estadosRespuestaLocal={estadosRespuestaLocal}
                         cambiarRespuesta={cambiarRespuesta}
+                        almacenCodigo={almacenCodigo} estadosCodigo={estadosCodigo} finalizando={finalizando}
                     />
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
                         <Button

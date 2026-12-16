@@ -19,6 +19,8 @@ import { RespuestaModelo } from '../respuestamodelo/entity/respuestamodelo.entit
 import { formatearPuntaje } from '../reglacorreccion/correccion-puntaje';
 import { calcularAportePregunta } from './puntajes-incisos';
 import { Examen } from './entity/examen.entity';
+import { EntregaCodigo } from '../programacion/entity/entrega-codigo.entity';
+import { detalleEntregaCodigo } from '../programacion/detalle-entrega-codigo';
 
 const ESTADOS_CORREGIDOS = new Set(['automatica', 'manual', 'revisada']);
 
@@ -216,6 +218,23 @@ export class RevisionCalificacionesService {
         }),
       ]);
 
+    // Solo el docente propietario y una rendición finalizada pueden consultar entregas.
+    // No buscar borradores activos ni consultar entregas de otros estudiantes.
+    const clavesCodigo = new Set(incisos.filter((i) => i.tipo_respuesta === 'codigo')
+      .map((i) => `${i.pregunta_id}:${i.letra}`));
+    const idsCodigo = [...new Set(incisos.filter((i) => i.tipo_respuesta === 'codigo').map((i) => i.pregunta_id))];
+    const entregas = (rendicion.estado === 'enviada' || rendicion.estado === 'corregida') && idsCodigo.length
+      ? await manager.getRepository(EntregaCodigo).createQueryBuilder('entrega')
+        .addSelect(['entrega.borrador', 'entrega.configuracion', 'entrega.resultados'])
+        .where('entrega.examen_id = :examenId', { examenId })
+        .andWhere('entrega.estudiante_id = :estudianteId', { estudianteId })
+        .andWhere('entrega.pregunta_id IN (:...idsCodigo)', { idsCodigo })
+        .getMany()
+      : [];
+    const entregasPorClave = new Map(entregas
+      .filter((e) => clavesCodigo.has(`${e.pregunta_id}:${e.letra}`))
+      .map((e) => [`${e.pregunta_id}:${e.letra}`, detalleEntregaCodigo(e)]));
+
     const respuestaPorClave = new Map(respuestas.map((r) => [`${r.pregunta_id}:${r.letra}`, r]));
     const opcionesPorClave = new Map<string, number[]>();
     for (const opcion of opciones) {
@@ -249,6 +268,7 @@ export class RevisionCalificacionesService {
             tipo_respuesta: inciso.tipo_respuesta,
             puntaje_max: inciso.puntaje_max,
             respuesta_texto: respuesta?.respuesta_texto ?? null,
+            ...(inciso.tipo_respuesta === 'codigo' ? { entrega_codigo: entregasPorClave.get(clave) ?? null } : {}),
             puntaje_obtenido: respuesta?.puntaje_obtenido ??
               (!respuesta && rendicion.estado === 'corregida' ? '0.00' : null),
             estado_correccion: respuesta?.estado_correccion ??
@@ -559,8 +579,9 @@ export class RevisionCalificacionesService {
     return resultado;
   }
 
-  /** Suma puntajes revisados. Jamás llama al corrector automático. */
-  private async recalcularRendicion(manager: EntityManager, rendicion: Rendicion) {
+  /** Recalcula notas oficiales sin ejecutar correctores. Uso interno: el llamador
+   * debe mantener la transacción y los locks de examen y rendición. */
+  async recalcularRendicion(manager: EntityManager, rendicion: Rendicion) {
     const { examen_id: examenId, estudiante_id: estudianteId } = rendicion;
     const asignaciones = await manager.getRepository(AsignacionPregunta).find({
       where: { examen_id: examenId, estudiante_id: estudianteId },

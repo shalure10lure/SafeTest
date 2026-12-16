@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, LockKeyhole, MessageSquareText } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
 import type { DetalleResultadoEstudiante } from '@/features/resultados-estudiante/resultados.types';
+import ResultadoCodigo from '@/features/resultados-estudiante/components/ResultadoCodigo';
 import { mensajeErrorResultado, resultadosEstudianteService } from '@/features/resultados-estudiante/resultados.service';
 
 const formato = (valor: string | number) => Number(valor).toLocaleString('es-BO', { maximumFractionDigits: 2 });
@@ -14,7 +15,8 @@ export default function DetalleResultadoPage() {
   const { id } = useParams<{ id: string }>();
   const examenId = Number(id);
   const idValido = Number.isSafeInteger(examenId) && examenId > 0;
-  const [detalle, setDetalle] = useState<DetalleResultadoEstudiante | null>(null);
+  const [resultado, setDetalle] = useState<DetalleResultadoEstudiante | null>(null);
+  const detalle = idValido && resultado?.examen_id === examenId ? resultado : null;
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,6 +114,28 @@ export default function DetalleResultadoPage() {
               </div>
             ) : <p className="rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">El docente no dejó comentarios en esta evaluación.</p>}
           </section>
+          {/* El código propio se muestra con la nota publicada, aun sin soluciones autorizadas. */}
+          {detalle.preguntas.some((pregunta) => pregunta.incisos.some((inciso) => inciso.tipo_respuesta === 'codigo')) && (
+            <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+              <h2 className="font-bold">Resultados de programación</h2>
+              {detalle.preguntas.map((pregunta) => {
+                const incisosCodigo = pregunta.incisos.filter((inciso) => inciso.tipo_respuesta === 'codigo');
+                if (!incisosCodigo.length) return null;
+                return (
+                  <article key={pregunta.pregunta_id} className="min-w-0 space-y-3">
+                    <h3 className="break-words text-sm font-semibold">Pregunta {pregunta.orden}: {pregunta.enunciado}</h3>
+                    <p className="text-sm text-muted-foreground">Puntaje oficial de la pregunta: {formato(pregunta.puntaje_obtenido)} / {formato(pregunta.puntaje_max)}</p>
+                    {incisosCodigo.map((inciso) => (
+                      <div key={inciso.letra} className="min-w-0 space-y-2">
+                        {pregunta.incisos.length > 1 && <p className="text-xs font-medium">Inciso {inciso.letra}: {inciso.enunciado_inciso}</p>}
+                        <ResultadoCodigo entrega={inciso.entrega_codigo ?? null} />
+                      </div>
+                    ))}
+                  </article>
+                );
+              })}
+            </section>
+          )}
           <section className="flex items-center gap-3 rounded-xl border border-border bg-muted p-5">
             {detalle.respuestas_correctas_disponibles ? <CheckCircle2 size={22} className="text-emerald-600 dark:text-emerald-400"/> : <LockKeyhole size={22} className="text-muted-foreground"/>}
             <div>
@@ -136,6 +160,13 @@ export default function DetalleResultadoPage() {
                     )}
                     <div className="mt-3 space-y-3">
                       {pregunta.incisos.map((inciso) => {
+                        if (inciso.tipo_respuesta === 'codigo') {
+                          return (
+                            <p key={inciso.letra} className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
+                              Inciso {inciso.letra}: consulta tu código y los veredictos públicos disponibles en Resultados de programación.
+                            </p>
+                          );
+                        }
                         const solucion = inciso.respuesta_correcta;
                         const tieneSolucion = !!solucion && (
                           solucion.opciones_correctas.length > 0 ||

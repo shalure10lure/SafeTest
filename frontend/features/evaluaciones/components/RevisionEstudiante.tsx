@@ -20,6 +20,7 @@ import {
 } from '../services/correccion-ia.service';
 import FotosProcedimientoDocente from './FotosProcedimientoDocente';
 import FormularioValoracion from './FormularioValoracion';
+import DetalleCodigoDocente from './DetalleCodigoDocente';
 // RESOLUCIÓN: se conservan los imports de AMBAS ramas
 import PropuestaCorreccionIa from './PropuestaCorreccionIa'; // propio (IA)
 import type { BorradorValoracion } from './FormularioValoracion'; // de main (lote)
@@ -74,6 +75,7 @@ function puntajeProvisional(detalle: DetalleCalificacion) {
 
 // Resumen corto de lo que respondió el estudiante
 function respuestaCorta(i: IncisoCalificacion): string {
+  if (i.tipo_respuesta === 'codigo') return i.entrega_codigo?.codigo?.trim() ? 'Código entregado (ver detalle)' : 'Sin código entregado';
   const marcadas = i.opciones.filter((o) => o.seleccionada).map((o) => o.texto_opcion);
   if (marcadas.length) return marcadas.join(', ');
   if (i.respuesta_texto?.trim()) return i.respuesta_texto;
@@ -82,6 +84,7 @@ function respuestaCorta(i: IncisoCalificacion): string {
 }
 // Resumen corto de la solución esperada
 function solucionCorta(i: IncisoCalificacion): string {
+  if (i.tipo_respuesta === 'codigo') return 'Casos de prueba';
   const correctas = i.opciones.filter((o) => o.correcta).map((o) => o.texto_opcion);
   if (correctas.length) return correctas.join(', ');
   if (i.solucion_numerica !== null) return i.solucion_numerica;
@@ -203,6 +206,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
   // Todos los incisos en una lista plana
   const filas: FilaInciso[] = useMemo(() => detalle?.preguntas.flatMap((pregunta) =>
     pregunta.incisos.map((inciso) => ({ pregunta, inciso }))) ?? [], [detalle]);
+  const filasCodigo = filas.filter((f) => f.inciso.tipo_respuesta === 'codigo');
   const automaticas = filas.filter((f) => f.inciso.estado_correccion === 'automatica' && !f.inciso.pendiente_revision);
   const manuales = filas.filter((f) => f.inciso.estado_correccion !== 'automatica' || f.inciso.pendiente_revision);
   const pendientes = filas.filter((f) => f.inciso.pendiente_revision);
@@ -462,6 +466,18 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
           )}
           <div className="grid min-w-0 items-start gap-5 @min-[850px]:grid-cols-[minmax(0,1fr)_250px]">
             <div className="min-w-0 space-y-5">
+              {filasCodigo.length > 0 && (
+                <section className="space-y-3" aria-label="Entregas de programación">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-base font-bold">Entregas de programación</h2>
+                    <button type="button" disabled={guardando || filas.some(tieneCambios)}
+                      title="Guarda tus cambios de revisión antes de actualizar"
+                      onClick={() => window.location.reload()}
+                      className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">Actualizar resultados</button>
+                  </div>
+                  {filasCodigo.map((fila) => <DetalleCodigoDocente key={clave(fila)} inciso={fila.inciso} numeroPregunta={fila.pregunta.orden} />)}
+                </section>
+              )}
               {/* Tabla de corrección automática */}
               <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">

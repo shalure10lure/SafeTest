@@ -3,67 +3,19 @@ import 'reflect-metadata';
 import { jest } from '@jest/globals';
 import type { EntityManager } from 'typeorm';
 
-class AsignacionPregunta {}
-class ExamenPregunta {}
-class ExamenPoolSnapshotPregunta {}
-class Inciso {}
-class OpcionMarcada {}
-class RespuestaImagen {}
-class RespuestaInciso {}
-class SolucionInciso {}
-class SolucionOpcion {}
-class ReglaCorreccion {}
-
-let CorreccionRendicionService: typeof import(
-  './correccion-rendicion.service'
-).CorreccionRendicionService;
-
-beforeAll(async () => {
-  jest.unstable_mockModule(
-    '../asignacionpregunta/entity/asignacionpregunta.entity',
-    () => ({ AsignacionPregunta }),
-  );
-  jest.unstable_mockModule(
-    '../examenpregunta/entity/examenpregunta.entity',
-    () => ({ ExamenPregunta }),
-  );
-  jest.unstable_mockModule(
-    '../examenpoolsnapshot/entity/examen-pool-snapshot-pregunta.entity',
-    () => ({ ExamenPoolSnapshotPregunta }),
-  );
-  jest.unstable_mockModule('../inciso/entity/inciso.entity', () => ({
-    Inciso,
-  }));
-  jest.unstable_mockModule(
-    '../opcionmarcada/entity/opcionmarcada.entity',
-    () => ({ OpcionMarcada }),
-  );
-  jest.unstable_mockModule(
-    '../respuestaimagen/entity/respuestaimagen.entity',
-    () => ({ RespuestaImagen }),
-  );
-  jest.unstable_mockModule(
-    '../respuestainciso/entity/respuestainciso.entity',
-    () => ({ RespuestaInciso }),
-  );
-  jest.unstable_mockModule(
-    '../solucioninciso/entity/solucioninciso.entity',
-    () => ({ SolucionInciso }),
-  );
-  jest.unstable_mockModule(
-    '../solucionopcion/entity/solucionopcion.entity',
-    () => ({ SolucionOpcion }),
-  );
-  jest.unstable_mockModule(
-    './entity/reglacorreccion.entity',
-    () => ({ ReglaCorreccion }),
-  );
-
-  // Ruta en una variable: con `moduleResolution: nodenext` TypeScript exige
-  // extensión en los `import()` literales, mientras que Jest la resuelve sin ella.
-  const rutaServicio = './correccion-rendicion.service';
-  ({ CorreccionRendicionService } = await import(rutaServicio));
-});
+// Usar exactamente los mismos tokens de entidad que usa el servicio.
+// Se simulan los repositorios y el EntityManager, no los módulos de entidades.
+import { AsignacionPregunta } from '../asignacionpregunta/entity/asignacionpregunta.entity';
+import { ExamenPregunta } from '../examenpregunta/entity/examenpregunta.entity';
+import { ExamenPoolSnapshotPregunta } from '../examenpoolsnapshot/entity/examen-pool-snapshot-pregunta.entity';
+import { Inciso } from '../inciso/entity/inciso.entity';
+import { OpcionMarcada } from '../opcionmarcada/entity/opcionmarcada.entity';
+import { RespuestaImagen } from '../respuestaimagen/entity/respuestaimagen.entity';
+import { RespuestaInciso } from '../respuestainciso/entity/respuestainciso.entity';
+import { SolucionInciso } from '../solucioninciso/entity/solucioninciso.entity';
+import { SolucionOpcion } from '../solucionopcion/entity/solucionopcion.entity';
+import { ReglaCorreccion } from './entity/reglacorreccion.entity';
+import { CorreccionRendicionService } from './correccion-rendicion.service';
 
 /**
  * Las entidades solo se usan como tokens de repositorio. Se trabaja con
@@ -282,7 +234,8 @@ function montar(escenario: Escenario) {
       const repositorio = repositorios.get(entidad);
 
       if (!repositorio) {
-        throw new Error('Repositorio simulado no configurado');
+        const nombre = typeof entidad === 'function' ? entidad.name : String(entidad);
+        throw new Error(`Repositorio simulado no configurado: ${nombre}`);
       }
 
       return repositorio;

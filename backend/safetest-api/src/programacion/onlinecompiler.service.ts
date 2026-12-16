@@ -1,9 +1,10 @@
 import {
-  BadGatewayException, BadRequestException, HttpException,
+  BadGatewayException, BadRequestException,
   Injectable, ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { LenguajeCodigo } from './configuracion-codigo';
+import { CuotaCodigoException, CuotaCodigoService } from './cuota-codigo.service';
 
 const COMPILADORES: Record<LenguajeCodigo, string> = {
   python3: 'python-3.14',
@@ -49,36 +50,65 @@ export function validarSolicitudCodigo(valor: unknown, permitidos: readonly Leng
 @Injectable()
 export class OnlineCompilerService {
   private activas = 0;
-  private readonly docentesActivos = new Set<number>();
-  private readonly ultimaPorDocente = new Map<number, number>();
+  private readonly usuariosActivos = new Set<string>();
+  private readonly ultimaPorUsuario = new Map<string, number>();
   private inicios: number[] = [];
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(private readonly config: ConfigService, private readonly cuota: CuotaCodigoService) {}
 
   /** Solo para pruebas de docentes. No guarda respuestas ni otorga calificaciones. */
   async probarDocente(docenteId: number, permitidos: readonly LenguajeCodigo[], valor: unknown): Promise<ResultadoConsolaCodigo> {
     if (this.config.get<string>('PROGRAMACION_PRUEBAS_DOCENTE') !== 'true') {
       throw new ServiceUnavailableException('Las pruebas de programación del docente están deshabilitadas.');
     }
+    return this.probar(`docente:${docenteId}`, permitidos, valor);
+  }
+
+  async probarEstudiante(estudianteId: number, permitidos: readonly LenguajeCodigo[], valor: unknown): Promise<ResultadoConsolaCodigo> {
+    if (this.config.get<string>('PROGRAMACION_PRUEBAS_ESTUDIANTE') !== 'true') {
+      throw new ServiceUnavailableException('La ejecución de programación del estudiante está deshabilitada.');
+    }
+    return this.probar(`estudiante:${estudianteId}`, permitidos, valor);
+  }
+
+  /** Uso interno del worker. Comparte los límites de la API con las pruebas interactivas. */
+  async corregirCaso(permitidos: readonly LenguajeCodigo[], valor: unknown): Promise<ResultadoConsolaCodigo> {
+    if (this.config.get<string>('PROGRAMACION_CORRECCION_AUTOMATICA') !== 'true') {
+      throw new ServiceUnavailableException('La corrección de programación está deshabilitada.');
+    }
+    return this.probar('worker:programacion', permitidos, valor);
+  }
+
+  private async probar(usuario: string, permitidos: readonly LenguajeCodigo[], valor: unknown): Promise<ResultadoConsolaCodigo> {
+    if (this.config.get<string>('NODE_ENV') === 'production' &&
+        this.config.get<string>('PROGRAMACION_PROVEEDOR_AUTORIZADO') !== 'true') {
+      throw new ServiceUnavailableException('El proveedor externo de programación aún no está autorizado.');
+    }
     const solicitud = validarSolicitudCodigo(valor, permitidos);
     const ahora = Date.now();
     this.inicios = this.inicios.filter(t => ahora - t < 60_000);
-    for (const [id, tiempo] of this.ultimaPorDocente) {
-      if (ahora - tiempo >= 60_000) this.ultimaPorDocente.delete(id);
+    for (const [id, tiempo] of this.ultimaPorUsuario) {
+      if (ahora - tiempo >= 60_000) this.ultimaPorUsuario.delete(id);
     }
-    if (this.activas >= 4 || this.docentesActivos.has(docenteId) ||
-        this.inicios.length >= 20 || ahora - (this.ultimaPorDocente.get(docenteId) ?? -Infinity) < 5_000) {
-      throw new HttpException('Demasiadas ejecuciones. Intenta de nuevo en unos segundos.', 429);
+    if (this.activas >= 4 || this.usuariosActivos.has(usuario) ||
+        this.inicios.length >= 20 || ahora - (this.ultimaPorUsuario.get(usuario) ?? -Infinity) < 5_000) {
+      throw new CuotaCodigoException();
     }
     this.activas++;
-    this.docentesActivos.add(docenteId);
-    this.ultimaPorDocente.set(docenteId, ahora);
+    this.usuariosActivos.add(usuario);
+    this.ultimaPorUsuario.set(usuario, ahora);
     this.inicios.push(ahora);
+    let reserva: string | null = null;
     try {
+      reserva = await this.cuota.reservar(usuario);
       return await this.ejecutar(solicitud);
     } finally {
+      if (reserva !== null) {
+        // Si PostgreSQL no responde, la reserva caduca automáticamente.
+        try { await this.cuota.liberar(reserva); } catch { /* no perder un resultado válido */ }
+      }
       this.activas--;
-      this.docentesActivos.delete(docenteId);
+      this.usuariosActivos.delete(usuario);
     }
   }
 
@@ -96,12 +126,13 @@ export class OnlineCompilerService {
         body: JSON.stringify({ compiler: compilador, code: solicitud.codigo,
           input: solicitud.entrada, time_limit: TIEMPO, memory_limit: MEMORIA }),
       });
+      if (respuesta.status === 429) throw new CuotaCodigoException();
       if (!respuesta.ok) {
         throw new BadGatewayException(`El motor de programación respondió HTTP ${respuesta.status}.`);
       }
       datos = await respuesta.json();
     } catch (error) {
-      if (error instanceof BadGatewayException) throw error;
+      if (error instanceof BadGatewayException || error instanceof CuotaCodigoException) throw error;
       throw new ServiceUnavailableException('No se pudo obtener el resultado del motor de programación.');
     }
     if (!objeto(datos) || (datos.status !== 'success' && datos.status !== 'error') ||

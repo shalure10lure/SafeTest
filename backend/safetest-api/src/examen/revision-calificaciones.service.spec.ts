@@ -1,3 +1,5 @@
+import 'reflect-metadata';
+
 import { jest } from '@jest/globals';
 import {
   BadRequestException,
@@ -6,71 +8,16 @@ import {
 } from '@nestjs/common';
 import type { DataSource, EntityManager } from 'typeorm';
 
-class AsignacionPregunta {}
-class ExamenPoolSnapshotPregunta {}
-class ExamenPregunta {}
-class FormulaElegida {}
-class Inciso {}
-class OpcionMarcada {}
-class Rendicion {}
-class RespuestaInciso {}
-class RespuestaModelo {}
-class Examen {}
-
-let RevisionCalificacionesService: typeof import('./revision-calificaciones.service').RevisionCalificacionesService;
-
-beforeAll(async () => {
-  jest.unstable_mockModule(
-    '../asignacionpregunta/entity/asignacionpregunta.entity',
-    () => ({
-      AsignacionPregunta,
-    }),
-  );
-  jest.unstable_mockModule(
-    '../examenpoolsnapshot/entity/examen-pool-snapshot-pregunta.entity',
-    () => ({ ExamenPoolSnapshotPregunta }),
-  );
-  jest.unstable_mockModule(
-    '../examenpregunta/entity/examenpregunta.entity',
-    () => ({
-      ExamenPregunta,
-    }),
-  );
-  jest.unstable_mockModule(
-    '../formulaelegida/entity/formulaelegida.entity',
-    () => ({
-      FormulaElegida,
-    }),
-  );
-  jest.unstable_mockModule('../inciso/entity/inciso.entity', () => ({
-    Inciso,
-  }));
-  jest.unstable_mockModule(
-    '../opcionmarcada/entity/opcionmarcada.entity',
-    () => ({
-      OpcionMarcada,
-    }),
-  );
-  jest.unstable_mockModule('../rendicion/entity/rendicion.entity', () => ({
-    Rendicion,
-  }));
-  jest.unstable_mockModule(
-    '../respuestainciso/entity/respuestainciso.entity',
-    () => ({
-      RespuestaInciso,
-    }),
-  );
-  jest.unstable_mockModule(
-    '../respuestamodelo/entity/respuestamodelo.entity',
-    () => ({
-      RespuestaModelo,
-    }),
-  );
-  jest.unstable_mockModule('./entity/examen.entity', () => ({ Examen }));
-
-  ({ RevisionCalificacionesService } =
-    await import('./revision-calificaciones.service'));
-});
+// Simular los repositorios, no los módulos de entidades: el servicio y
+// el Map deben utilizar las mismas referencias de clase.
+import { AsignacionPregunta } from '../asignacionpregunta/entity/asignacionpregunta.entity';
+import { ExamenPoolSnapshotPregunta } from '../examenpoolsnapshot/entity/examen-pool-snapshot-pregunta.entity';
+import { ExamenPregunta } from '../examenpregunta/entity/examenpregunta.entity';
+import { Inciso } from '../inciso/entity/inciso.entity';
+import { Rendicion } from '../rendicion/entity/rendicion.entity';
+import { RespuestaInciso } from '../respuestainciso/entity/respuestainciso.entity';
+import { Examen } from './entity/examen.entity';
+import { RevisionCalificacionesService } from './revision-calificaciones.service';
 
 type MockAsync = jest.Mock<(...args: unknown[]) => Promise<unknown>>;
 type MockSync = jest.Mock<(...args: unknown[]) => unknown>;
@@ -202,7 +149,9 @@ function montarServicio() {
     getRepository: jest.fn((entidad: unknown) => {
       const repositorio = repositorios.get(entidad);
       if (!repositorio)
-        throw new Error('Repositorio no configurado en la prueba.');
+        throw new Error(
+          `Repositorio no configurado en la prueba: ${typeof entidad === 'function' ? entidad.name : String(entidad)}.`,
+        );
       return repositorio;
     }),
   } as unknown as EntityManager;

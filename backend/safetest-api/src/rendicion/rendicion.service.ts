@@ -358,6 +358,7 @@ export class RendicionService {
           pregunta_id: true,
           letra: true,
           respuesta_texto: true,
+          borrador_codigo: true,
         },
       }),
       manager.getRepository(OpcionMarcada).find({
@@ -586,6 +587,8 @@ export class RendicionService {
       ]),
     );
 
+    const codigoRespondido = new Set(respuestas.filter(r => typeof r.borrador_codigo?.codigo === 'string' && r.borrador_codigo.codigo.trim().length > 0).map(r => this.claveInciso(r.pregunta_id, r.letra)));
+
     const opcionesPorInciso = new Map<string, Set<number>>();
 
     for (const opcion of opcionesMarcadas) {
@@ -642,6 +645,7 @@ export class RendicionService {
           respuestasPorInciso,
           opcionesPorInciso,
           procedimientosValidosPorInciso,
+          codigoRespondido,
         )
           ? 'respondida'
           : 'pendiente',
@@ -791,7 +795,7 @@ export class RendicionService {
   }
 
   async guardarBorradorCodigo(examenId: number, estudianteId: number, preguntaId: number, letra: string, valor: unknown) {
-    return this.conIncisoCodigoActivo(examenId, estudianteId, preguntaId, letra, async (manager, ejercicio, rendicion) => {
+    const resultado = await this.conIncisoCodigoActivo(examenId, estudianteId, preguntaId, letra, async (manager, ejercicio, rendicion) => {
       let borrador;
       try {
         borrador = validarBorradorCodigo(valor, ejercicio.lenguajes_permitidos);
@@ -808,6 +812,8 @@ export class RendicionService {
       }, ['estudiante_id', 'examen_id', 'pregunta_id', 'letra']);
       return { examen_id: examenId, pregunta_id: preguntaId, letra, guardado_en };
     });
+    this.monitoreo.notificarCambio(examenId, 'respuesta_guardada');
+    return resultado;
   }
 
   async guardarRespuesta(
@@ -1055,6 +1061,7 @@ export class RendicionService {
                   pregunta_id: true,
                   letra: true,
                   respuesta_texto: true,
+                  borrador_codigo: true,
                 },
               }),
               manager.getRepository(OpcionMarcada).find({
@@ -1095,6 +1102,8 @@ export class RendicionService {
               respuesta.respuesta_texto,
             ]),
           );
+
+          const codigoRespondido = new Set(respuestasPregunta.filter(r => typeof r.borrador_codigo?.codigo === 'string' && r.borrador_codigo.codigo.trim().length > 0).map(r => this.claveInciso(r.pregunta_id, r.letra)));
 
           const opcionesPorInciso = new Map<string, Set<number>>();
 
@@ -1207,6 +1216,7 @@ export class RendicionService {
             respuestasPorInciso,
             opcionesPorInciso,
             procedimientosValidosPorInciso,
+            codigoRespondido,
           );
 
           // Si el tiempo terminó durante el guardado,
@@ -1519,11 +1529,13 @@ export class RendicionService {
     respuestas: Map<string, string | null>,
     opciones: Map<string, Set<number>>,
     procedimientosValidos: Set<string> = new Set(),
+    codigoRespondido: Set<string> = new Set(),
   ): boolean {
     if (pregunta.incisos.length === 0) return false;
 
     return pregunta.incisos.every((inciso) => {
       const clave = this.claveInciso(pregunta.pregunta_id, inciso.letra);
+      if (inciso.tipo_respuesta === 'codigo') return codigoRespondido.has(clave);
       const texto = respuestas.get(clave)?.trim() ?? '';
       const opcionesMarcadas = opciones.get(clave)?.size ?? 0;
       if (

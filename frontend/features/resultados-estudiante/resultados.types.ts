@@ -1,3 +1,5 @@
+import type { ResultadoCodigoEstudiante } from './codigo-resultado.types';
+
 export interface ResultadoListadoEstudiante {
   examen_id: number;
   titulo: string | null;
@@ -11,6 +13,8 @@ export interface ResultadoListadoEstudiante {
 }
 
 export interface IncisoResultadoEstudiante {
+  tipo_respuesta?: 'codigo';
+  entrega_codigo?: ResultadoCodigoEstudiante | null;
   letra: string;
   enunciado_inciso: string;
   puntaje_max: string;
