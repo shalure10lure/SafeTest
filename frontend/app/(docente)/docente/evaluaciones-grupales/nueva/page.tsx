@@ -15,11 +15,12 @@ export default function NuevaEvaluacionGrupalPage() {
     return (
         <PaginaFormulario
             titulo="Nueva evaluación grupal"
-            descripcion="Primero defines la actividad. Después formarás los equipos y publicarás cuando esté lista."
+            descripcion="Paso 1 de 5: datos básicos. Después definirás la actividad, formarás los equipos, configurarás fechas y notas, y publicarás."
             volverHref={ROUTES.docente.evaluacionesGrupales}
             volverTexto="Volver a evaluaciones grupales"
         >
             <FormularioEvaluacionGrupal
+                secciones={['informacion']}
                 textoBoton="Crear y continuar"
                 ocupado={ocupado}
                 onGuardar={async (datos, paraleloId) => {
@@ -27,9 +28,9 @@ export default function NuevaEvaluacionGrupalPage() {
                     const creada = await ejecutar(
                         () => evaluacionesGrupalesService.crear({ ...datos, paralelo_id: paraleloId }),
                         'No se pudo crear la evaluación',
-                        'Evaluación creada. Ahora forma los equipos.',
+                        'Evaluación creada. Sigue con el paso 2: define la actividad.',
                     );
-                    if (creada) router.push(`${ROUTES.docente.evaluacionGrupal(creada.evaluacion_grupal_id)}?tab=preparacion`);
+                    if (creada) router.push(ROUTES.docente.evaluacionGrupalSeccion(creada.evaluacion_grupal_id, 'actividad'));
                 }}
             />
         </PaginaFormulario>

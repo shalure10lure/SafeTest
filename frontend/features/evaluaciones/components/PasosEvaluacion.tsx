@@ -26,22 +26,30 @@ function rutaDelPaso(examenId: number, paso: number): string {
 export default function PasosEvaluacion({
     pasoActual,
     examenId,
+    pasos = PASOS_EVALUACION,
+    rutaPaso = rutaDelPaso,
+    etiqueta = 'Pasos para crear la evaluación',
 }: {
     pasoActual: number;
     /** Si se indica, los pasos son enlaces para saltar de uno a otro sin volver atrás. */
     examenId?: number;
+    /** Nombres de los pasos. Por defecto, los de la evaluación individual. */
+    pasos?: readonly string[];
+    /** Dirección de cada paso (1, 2, 3…). Por defecto, la de la evaluación individual. */
+    rutaPaso?: (id: number, paso: number) => string;
+    etiqueta?: string;
 }) {
     return (
         <nav
-            aria-label="Pasos para crear la evaluación"
+            aria-label={etiqueta}
             className="rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4"
         >
             <ol className="flex min-w-0 items-start">
-                {PASOS_EVALUACION.map((nombre, indice) => {
+                {pasos.map((nombre, indice) => {
                     const numero = indice + 1;
                     const completado = numero < pasoActual;
                     const actual = numero === pasoActual;
-                    const esUltimo = numero === PASOS_EVALUACION.length;
+                    const esUltimo = numero === pasos.length;
 
                     return (
                         <li
@@ -88,7 +96,7 @@ export default function PasosEvaluacion({
                                 );
                                 return examenId ? (
                                     <Link
-                                        href={rutaDelPaso(examenId, numero)}
+                                        href={rutaPaso(examenId, numero)}
                                         aria-label={`Ir al paso ${numero}: ${nombre}`}
                                         className="rounded-lg px-1 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                                     >
@@ -116,4 +124,6 @@ export default function PasosEvaluacion({
         </nav>
     );
 }
+
+
 

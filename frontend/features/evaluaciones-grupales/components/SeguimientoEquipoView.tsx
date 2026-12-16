@@ -54,7 +54,7 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
     const usaDocumento = evaluacion.modalidad !== 'preguntas';
     const usaPreguntas = evaluacion.modalidad !== 'documento';
     const ia = calificacion.ia;
-    const volver = `${ROUTES.docente.evaluacionGrupal(evaluacionId)}?tab=calificaciones`;
+    const volver = ROUTES.docente.evaluacionGrupalSeccion(evaluacionId, 'resultados');
 
     const respuestas = datos.preguntas.flatMap((p) => p.respuestas);
     const respuestasCalificadas = respuestas.filter((r) => r.puntaje !== null).length;
@@ -71,7 +71,7 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
 
     return (
         <div className="space-y-5">
-            <BotonVolver href={volver}>Volver al seguimiento</BotonVolver>
+            <BotonVolver href={volver}>Volver a Resultados</BotonVolver>
 
             <header>
                 <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{datos.equipo.nombre}</h1>

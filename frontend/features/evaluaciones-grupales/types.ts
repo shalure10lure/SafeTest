@@ -53,12 +53,15 @@ export interface GuiaDocumento {
     tamano_bytes: number;
 }
 
+export type SeccionGrupal = 'informacion' | 'actividad' | 'equipos' | 'configuracion' | 'resumen' | 'resultados';
+
 export interface PasoPreparacion {
-    clave: 'configuracion' | 'preguntas' | 'equipos' | 'publicar';
+    clave: 'actividad' | 'equipos' | 'configuracion' | 'publicar';
     titulo: string;
     detalle: string;
     hecho: boolean;
-    pestana: 'configuracion' | 'preguntas' | 'equipos' | 'preparacion';
+    /** Página del asistente donde se completa el paso. */
+    ruta: 'actividad' | 'equipos' | 'configuracion' | 'resumen';
 }
 
 export interface PreparacionEvaluacion {
@@ -230,7 +233,21 @@ export interface FilaCalificacion {
     autoevaluacion: number | null;
 }
 
+export interface EquipoEstado {
+    id: number;
+    nombre: string;
+    integrantes: number;
+    entregado_en: string | null;
+    tiene_documento: boolean;
+    nota_grupal: number | null;
+    ia_estado: EstadoIa;
+    ia_resuelta: boolean;
+    individuales_entregadas: number;
+    individuales_con_nota: number;
+}
+
 export interface TablaCalificaciones {
+    equipos: EquipoEstado[];
     evaluacion: {
         id: number;
         titulo: string;

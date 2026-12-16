@@ -55,6 +55,12 @@ export const ROUTES = {
         evaluacionGrupalNueva: '/docente/evaluaciones-grupales/nueva',
         evaluacionGrupal: (id: number | string) =>
             `/docente/evaluaciones-grupales/${id}`,
+        evaluacionGrupalSeccion: (
+            id: number | string,
+            seccion: 'informacion' | 'actividad' | 'equipos' | 'configuracion' | 'resumen' | 'resultados',
+        ) => `/docente/evaluaciones-grupales/${id}/${seccion}`,
+        evaluacionGrupalEquipo: (id: number | string, equipoId: number | string) =>
+            `/docente/evaluaciones-grupales/${id}/equipos/${equipoId}`,
         correccion: '/docente/calificaciones',
         reglas: '/docente/reglas',
         resultados: '/docente/resultados',
@@ -536,6 +542,16 @@ export const NAV_DOCENTE: NavSection[] = [
                             migaFinal: 'Nueva',
                             titulo: 'Nueva evaluación grupal',
                             subtitulo: 'Define qué harán los equipos y cómo se calificará',
+                        },
+                    },
+                    {
+                        patron: /^\/docente\/evaluaciones-grupales\/\d+\/(informacion|actividad|equipos|configuracion|resumen|resultados)\/?$/,
+                        topbar: {
+                            seccion: 'Evaluaciones grupales',
+                            seccionHref: ROUTES.docente.evaluacionesGrupales,
+                            migaFinal: 'Evaluación',
+                            titulo: 'Evaluación grupal',
+                            subtitulo: 'Sigue los pasos o revisa los resultados',
                         },
                     },
                     {
