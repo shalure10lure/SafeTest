@@ -1150,7 +1150,26 @@ describe('IaGeneracionService', () => {
 
   describe('listar', () => {
     it('consulta solo las generaciones del docente y aplica los filtros', async () => {
-      const { servicio, generacion } = montarServicio();
+      const { servicio, generacion, propuesta } = montarServicio();
+
+      // listar() cuenta las propuestas pendientes y aceptadas de cada generación.
+      const conteo = {
+        select: jest.fn(),
+        addSelect: jest.fn(),
+        where: jest.fn(),
+        groupBy: jest.fn(),
+        addGroupBy: jest.fn(),
+        getRawMany: jest.fn(),
+      };
+      for (const metodo of ['select', 'addSelect', 'where', 'groupBy', 'addGroupBy'] as const) {
+        conteo[metodo].mockReturnValue(conteo);
+      }
+      conteo.getRawMany.mockResolvedValue([
+        { generacion_id: 3, estado: 'pendiente', total: '2', insertadas: '0' },
+        { generacion_id: 3, estado: 'aceptada', total: '1', insertadas: '1' },
+        { generacion_id: 3, estado: 'descartada', total: '1', insertadas: '0' },
+      ]);
+      propuesta.createQueryBuilder.mockReturnValue(conteo as never);
 
       generacion.find.mockResolvedValue([
         {
@@ -1193,6 +1212,10 @@ describe('IaGeneracionService', () => {
           materia: 'Matemática',
           tema: 'Derivadas',
           cantidad_generada: 2,
+          propuestas_pendientes: 2,
+          propuestas_aceptadas: 1,
+          propuestas_descartadas: 1,
+          propuestas_insertadas: 1,
         }),
       );
     });
@@ -1211,3 +1234,6 @@ describe('IaGeneracionService', () => {
     });
   });
 });
+
+
+

@@ -1,7 +1,6 @@
 'use client';
 
-import BotonVolver from '@/components/ui/BotonVolver';
-
+import PaginaFormulario, { PanelAyuda } from '@/components/layout/PaginaFormulario';
 import { ROUTES } from '@/constants/routes';
 import RoleGuard from '@/features/auth/components/RoleGuard';
 import MaterialUploadForm from '@/features/materiales/components/MaterialUploadForm';
@@ -9,23 +8,23 @@ import MaterialUploadForm from '@/features/materiales/components/MaterialUploadF
 export default function NuevoMaterialPage() {
     return (
         <RoleGuard rolPermitido="docente">
-            <main className="@container mx-auto w-full min-w-0 max-w-3xl space-y-5 p-3 sm:p-6">
-                <BotonVolver href={ROUTES.docente.materiales}>Volver a materiales</BotonVolver>
-
-                <div>
-                    <h1 className="text-xl font-semibold text-foreground">
-                        Subir material académico
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Carga un documento para que puedas consultarlo y, si lo
-                        autorizas, usarlo en la generación de preguntas con IA.
-                    </p>
-                </div>
-
+            <PaginaFormulario
+                titulo="Subir material académico"
+                descripcion="Carga un documento para que puedas consultarlo y, si lo autorizas, usarlo en la generación de preguntas con IA."
+                volverHref={ROUTES.docente.materiales}
+                volverTexto="Volver a materiales"
+                panelLateral={
+                    <PanelAyuda
+                        titulo="Sobre el archivo"
+                        items={[
+                            'Formatos permitidos: PDF, TXT y DOCX, de hasta 10 MB.',
+                            'Solo los materiales que autorices se usarán para generar preguntas con IA.',
+                        ]}
+                    />
+                }
+            >
                 <MaterialUploadForm />
-            </main>
+            </PaginaFormulario>
         </RoleGuard>
     );
 }
-
-

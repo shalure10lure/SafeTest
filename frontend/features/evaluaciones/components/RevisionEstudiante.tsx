@@ -18,6 +18,7 @@ import {
   correccionIaService,
   mensajeErrorCorreccionIa,
 } from '../services/correccion-ia.service';
+import FotosProcedimientoDocente from './FotosProcedimientoDocente';
 import FormularioValoracion from './FormularioValoracion';
 // RESOLUCIÓN: se conservan los imports de AMBAS ramas
 import PropuestaCorreccionIa from './PropuestaCorreccionIa'; // propio (IA)
@@ -506,6 +507,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
                   borrador={obtenerBorrador(fila)}
                   onCambiar={(valoracion) => cambiarBorrador(fila, valoracion)}
                   errorValidacion={erroresCampo[clave(fila)]}
+                  fotos={<FotosProcedimientoDocente examenId={examenId} estudianteId={estudianteId} preguntaId={fila.pregunta.pregunta_id} letra={fila.inciso.letra} />}
                 />
               ))}
 
@@ -531,6 +533,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
                         borrador={obtenerBorrador(fila)}
                         onCambiar={(valoracion) => cambiarBorrador(fila, valoracion)}
                         errorValidacion={erroresCampo[identificador]}
+                        fotos={<FotosProcedimientoDocente examenId={examenId} estudianteId={estudianteId} preguntaId={fila.pregunta.pregunta_id} letra={fila.inciso.letra} />}
                         onSiguiente={pendientes.length > 1 && fila.inciso.pendiente_revision ? () => irAlSiguiente(fila) : undefined}
                       />
                       {/* Propio: propuesta de la IA debajo del formulario */}
@@ -604,5 +607,7 @@ export default function RevisionEstudiante({ examenId, estudianteId }: { examenI
     </main>
   );
 }
+
+
 
 

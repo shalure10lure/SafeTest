@@ -601,10 +601,22 @@ export class RendicionService {
       opcionesPorInciso.set(clave, seleccionadas);
     }
 
+    // Buscamos qué preguntas exigen subir el procedimiento (foto).
+    const preguntasConFoto = await manager.getRepository(Pregunta).find({
+      where: {
+        pregunta_id: In(ids),
+        requiere_procedimiento: true,
+      },
+      select: { pregunta_id: true },
+    });
+
+    // Un Set permite comprobar rápido si una pregunta está en la lista.
+    const conFoto = new Set(preguntasConFoto.map((p) => p.pregunta_id));
     return {
       examen_id: examenId,
       preguntas: preguntas.map((pregunta) => ({
         ...pregunta,
+        requiere_procedimiento: conFoto.has(pregunta.pregunta_id),
         incisos: pregunta.incisos.map((inciso) => {
           const claveProcedimiento = this.claveProcedimiento(
             estudianteId,
@@ -1400,7 +1412,10 @@ export class RendicionService {
   private construirPreguntasRendicion(
     filas: FilaIncisoRendicion[],
     asignaciones: { pregunta_id: number; orden: number }[],
-  ): Omit<PreguntaRendicionEstudianteDto, 'estado_respuesta'>[] {
+  ): Omit<
+    PreguntaRendicionEstudianteDto,
+    'estado_respuesta' | 'requiere_procedimiento'
+  >[] {
     const preguntasPorId = new Map<
       number,
       {

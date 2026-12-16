@@ -128,6 +128,9 @@ function montar() {
   const examenEstudiante = repoMock();
   const pregunta = repoMock();
   const estudiante = repoMock();
+  // HU-43: por defecto el estudiante no tiene una rendición bloqueada.
+  const rendicion = repoMock();
+  rendicion.findOne.mockResolvedValue(null);
 
   const servicio = new ExamenAccesoService(
     examen as unknown as Repository<any>,
@@ -138,6 +141,7 @@ function montar() {
     examenEstudiante as unknown as Repository<any>,
     pregunta as unknown as Repository<any>,
     estudiante as unknown as Repository<any>,
+    rendicion as unknown as Repository<any>,
   );
 
   return {
@@ -150,6 +154,7 @@ function montar() {
     examenEstudiante,
     pregunta,
     estudiante,
+    rendicion,
   };
 }
 
@@ -254,6 +259,9 @@ describe('ExamenAccesoService', () => {
     resultadosPublicadosEn: Date | null,
     filas: unknown[],
     modoAsignacion: 'paralelos' | 'estudiantes' = 'estudiantes',
+    // Las respuestas se publican por separado de los resultados. Por defecto
+    // se publican junto con ellos, que es lo que cubren la mayoría de pruebas.
+    respuestasPublicadasEn: Date | null = resultadosPublicadosEn,
   ): ReturnType<typeof queryBuilderMock> | undefined {
     montaje.examen.findOne.mockResolvedValue({
       examen_id: 5,
@@ -264,6 +272,7 @@ describe('ExamenAccesoService', () => {
       duracion_min: 60,
       ...VENTANA,
       resultados_publicados_en: resultadosPublicadosEn,
+      respuestas_publicadas_en: respuestasPublicadasEn,
     });
     montaje.examenEstudiante.count.mockResolvedValue(1);
     montaje.asignacion.find.mockResolvedValue([]);
@@ -324,6 +333,16 @@ describe('ExamenAccesoService', () => {
       expect(serializada).not.toContain('explicacion');
       expect(serializada).not.toContain('valor_correcto');
       expect(serializada).not.toContain('solucion_referencia');
+    });
+
+    it('con resultados publicados pero respuestas sin publicar, no revela la solución', async () => {
+      prepararVista(new Date(AHORA - 1_000), FILAS_SEGURAS, 'estudiantes', null);
+
+      const vista = await montaje.servicio.obtenerVistaEstudiante(5, 9);
+
+      expect(vista.resultados_publicados).toBe(true);
+      expect(vista.respuestas_disponibles).toBe(false);
+      expect(JSON.stringify(vista)).not.toContain('es_correcta');
     });
 
     it('no consulta las tablas de solución antes de la publicación', async () => {
@@ -401,6 +420,26 @@ describe('ExamenAccesoService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
+    it('niega la vista histórica si la rendición está bloqueada por seguridad (HU-43)', async () => {
+      montaje.examen.findOne.mockResolvedValue({
+        examen_id: 5,
+        estado: 'publicado',
+        modo_asignacion: 'estudiantes',
+        ...VENTANA,
+        resultados_publicados_en: null,
+        respuestas_publicadas_en: null,
+      });
+      montaje.examenEstudiante.count.mockResolvedValue(1);
+      montaje.rendicion.findOne.mockResolvedValue({
+        estado: 'en_curso',
+        bloqueada_seguridad_en: new Date(),
+      });
+
+      await expect(
+        montaje.servicio.obtenerVistaEstudiante(5, 9),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
     it('niega el acceso a una evaluación que no está publicada', async () => {
       montaje.examen.findOne.mockResolvedValue({
         examen_id: 5,
@@ -423,6 +462,7 @@ describe('ExamenAccesoService', () => {
         disponible_desde: new Date(AHORA - 2 * 60 * 60 * 1000),
         disponible_hasta: new Date(AHORA - 60 * 60 * 1000),
         resultados_publicados_en: null,
+        respuestas_publicadas_en: null,
       });
       montaje.examenEstudiante.count.mockResolvedValue(1);
 
@@ -932,53 +972,62 @@ describe('ExamenAccesoService', () => {
   });
 
   describe('publicación autorizada de respuestas', () => {
-    it('publica atómicamente una evaluación propia', async () => {
+    // Evaluación con resultados ya revisados y publicados (requisito para publicar respuestas).
+    const examenListo = (respuestasPublicadasEn: Date | null = null) => ({
+      examen_id: 5,
+      estado: 'publicado',
+      resultados_publicados_en: new Date('2026-01-01T10:00:00.000Z'),
+      calificaciones_revisadas_en: new Date('2026-01-01T09:00:00.000Z'),
+      respuestas_publicadas_en: respuestasPublicadasEn,
+    });
+
+    it('publica atómicamente las respuestas de una evaluación propia', async () => {
       const fecha = new Date();
 
       const qb = updateBuilderMock();
       qb.execute.mockResolvedValue({
-        raw: [{ examen_id: 5, resultados_publicados_en: fecha }],
+        raw: [{ examen_id: 5, respuestas_publicadas_en: fecha }],
         affected: 1,
       });
       montaje.examen.createQueryBuilder.mockReturnValue(qb);
+      montaje.examen.findOne.mockResolvedValue(examenListo());
 
       const resultado = await montaje.servicio.publicarRespuestas(5, 7);
 
       expect(resultado.ya_publicadas).toBe(false);
+      // El campo conserva el nombre histórico, pero trae la fecha de las respuestas.
       expect(resultado.resultados_publicados_en).toBe(fecha);
       expect(qb.set).toHaveBeenCalledWith({
-        resultados_publicados_en: expect.any(Function),
+        respuestas_publicadas_en: expect.any(Function),
       });
       expect(qb.andWhere).toHaveBeenCalledWith(
-        'resultados_publicados_en IS NULL',
+        'respuestas_publicadas_en IS NULL',
+      );
+      expect(qb.andWhere).toHaveBeenCalledWith(
+        'resultados_publicados_en IS NOT NULL',
       );
       expect(qb.returning).toHaveBeenCalledWith([
         'examen_id',
-        'resultados_publicados_en',
+        'respuestas_publicadas_en',
       ]);
     });
 
-    it('no publica respuestas de una evaluación en borrador', async () => {
+    it.each([
+      ['una evaluación en borrador', { ...examenListo(), estado: 'borrador' }],
+      ['resultados aún sin publicar', { ...examenListo(), resultados_publicados_en: null }],
+      ['calificaciones aún sin revisar', { ...examenListo(), calificaciones_revisadas_en: null }],
+    ])('no publica respuestas con %s', async (_caso, examen) => {
       const qb = updateBuilderMock();
-      qb.execute.mockResolvedValue({ raw: [] });
       montaje.examen.createQueryBuilder.mockReturnValue(qb);
-      montaje.examen.findOne.mockResolvedValue({
-        examen_id: 5,
-        estado: 'borrador',
-        resultados_publicados_en: null,
-      });
+      montaje.examen.findOne.mockResolvedValue(examen);
 
       await expect(
         montaje.servicio.publicarRespuestas(5, 7),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(montaje.examen.findOne).toHaveBeenCalledWith({
         where: { examen_id: 5, docente_id: 7 },
-        select: {
-          examen_id: true,
-          estado: true,
-          resultados_publicados_en: true,
-        },
       });
+      expect(qb.execute).not.toHaveBeenCalled();
     });
 
     it('no publica respuestas de una evaluación ajena', async () => {
@@ -993,16 +1042,12 @@ describe('ExamenAccesoService', () => {
     });
 
     it('es idempotente si las respuestas ya estaban publicadas', async () => {
-      const fecha = new Date();
+      const fecha = new Date('2026-01-02T10:00:00.000Z');
 
       const qb = updateBuilderMock();
       qb.execute.mockResolvedValue({ raw: [] });
       montaje.examen.createQueryBuilder.mockReturnValue(qb);
-      montaje.examen.findOne.mockResolvedValue({
-        examen_id: 5,
-        estado: 'publicado',
-        resultados_publicados_en: fecha,
-      });
+      montaje.examen.findOne.mockResolvedValue(examenListo(fecha));
 
       const resultado = await montaje.servicio.publicarRespuestas(5, 7);
 
@@ -1016,19 +1061,15 @@ describe('ExamenAccesoService', () => {
 
       const qb = updateBuilderMock();
       // La primera solicitud gana el UPDATE; la segunda ya no coincide con
-      // "resultados_publicados_en IS NULL" y recibe la fecha existente.
+      // "respuestas_publicadas_en IS NULL" y recibe la fecha existente.
       qb.execute
         .mockResolvedValueOnce({
-          raw: [{ examen_id: 5, resultados_publicados_en: primeraFecha }],
+          raw: [{ examen_id: 5, respuestas_publicadas_en: primeraFecha }],
           affected: 1,
         })
         .mockResolvedValueOnce({ raw: [], affected: 0 });
       montaje.examen.createQueryBuilder.mockReturnValue(qb);
-      montaje.examen.findOne.mockResolvedValue({
-        examen_id: 5,
-        estado: 'publicado',
-        resultados_publicados_en: primeraFecha,
-      });
+      montaje.examen.findOne.mockResolvedValue(examenListo(primeraFecha));
 
       const [a, b] = await Promise.all([
         montaje.servicio.publicarRespuestas(5, 7),
@@ -1046,3 +1087,6 @@ describe('ExamenAccesoService', () => {
     });
   });
 });
+
+
+

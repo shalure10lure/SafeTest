@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 
 import Sidebar from '@/components/layout/Sidebar';
 import Topbar, { type Migaja } from '@/components/layout/Topbar';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import LinkButton from '@/components/ui/LinkButton';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import {
@@ -52,6 +53,9 @@ export default function AppShell({
     const { usuario, logout } = useAuth();
 
     const [menuAbierto, setMenuAbierto] = useState(false);
+    // Modal «¿Cerrar sesión?»: se abre desde el menú lateral y el icono del usuario.
+    const [confirmandoSalida, setConfirmandoSalida] = useState(false);
+    const [saliendo, setSaliendo] = useState(false);
 
     // Cerrar el menú móvil con Escape.
     useEffect(() => {
@@ -92,7 +96,15 @@ export default function AppShell({
 
     const primerNombre = usuario?.nombre.split(' ')[0] ?? nombreRol;
 
+    // Primero se pide confirmación (en móvil se cierra antes el cajón del menú).
+    function pedirConfirmacionSalida() {
+        setMenuAbierto(false);
+        setConfirmandoSalida(true);
+    }
+
+    // Se ejecuta solo cuando el usuario confirma en el modal.
     async function cerrarSesion() {
+        setSaliendo(true);
         try {
             await logout();
         } catch {
@@ -113,7 +125,7 @@ export default function AppShell({
                 usuario ? { nombre: usuario.nombre, correo: usuario.correo } : null
             }
             perfilHref={perfilHref}
-            onLogout={cerrarSesion}
+            onLogout={pedirConfirmacionSalida}
             onNavigate={() => setMenuAbierto(false)}
         />
     );
@@ -138,6 +150,21 @@ export default function AppShell({
                     </div>
                 </div>
             )}
+
+            {/* Confirmación de cierre de sesión (mismo modal del resto de la app) */}
+            <ConfirmDialog
+                abierto={confirmandoSalida}
+                titulo="¿Cerrar sesión?"
+                textoConfirmar="Cerrar sesión"
+                varianteConfirmar="destructiva"
+                procesando={saliendo}
+                cerrarAlHacerClickFuera
+                onCancelar={() => setConfirmandoSalida(false)}
+                onConfirmar={() => void cerrarSesion()}
+            >
+                <p>Serás redirigido a la pantalla de inicio de sesión.</p>
+                <p>Asegúrate de haber guardado cualquier trabajo en curso antes de salir.</p>
+            </ConfirmDialog>
 
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <Topbar
@@ -199,5 +226,8 @@ export default function AppShell({
         </div>
     );
 }
+
+
+
 
 

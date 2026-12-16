@@ -122,6 +122,9 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         tipoInicial(pregunta),
     );
     const [enunciado, setEnunciado] = useState(pregunta?.enunciado ?? '');
+    const [requiereProcedimiento, setRequiereProcedimiento] = useState(
+        pregunta?.requiere_procedimiento ?? false,
+    );
     const [dificultad, setDificultad] = useState<DificultadPregunta | ''>(
         pregunta?.dificultad ?? '',
     );
@@ -319,6 +322,7 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
             const datosTradicionales = () => ({
                 ...construirDto(datosFormulario),
                 ...(dificultad ? { dificultad } : {}),
+                requiere_procedimiento: requiereProcedimiento,
             });
             if (pregunta) {
                 if (tipo === 'codigo') await preguntasService.updateCodigo(pregunta.pregunta_id, guardarCodigo());
@@ -602,6 +606,26 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
                     </select>
                 </Campo>
 
+                {tipo !== 'codigo' && (
+                    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-muted/30 p-4">
+                        <input
+                            type="checkbox"
+                            checked={requiereProcedimiento}
+                            onChange={(evento) => setRequiereProcedimiento(evento.target.checked)}
+                            className="mt-0.5 size-4 accent-[var(--primary)]"
+                        />
+                        <span className="text-sm">
+                            <span className="font-medium text-foreground">
+                                Pedir foto del procedimiento
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                                El estudiante podrá adjuntar hasta 3 fotos de su resolución. Úsalo en
+                                ejercicios de cálculo o desarrollo; tú las verás al calificar.
+                            </span>
+                        </span>
+                    </label>
+                )}
+
                 <RecursosEditor
                     recursos={recursos}
                     enEdicion={esEdicion}
@@ -714,5 +738,3 @@ export default function PreguntaForm({ pregunta }: PreguntaFormProps) {
         </form>
     );
 }
-
-

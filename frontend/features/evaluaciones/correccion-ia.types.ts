@@ -1,3 +1,5 @@
+import type { AnalisisFotoIa } from './analisis-foto.types';
+
 /** Estados públicos de una propuesta de corrección IA (HU-45). */
 export type EstadoCorreccionIa =
   | 'pendiente'
@@ -28,6 +30,8 @@ export interface CorreccionIa {
   valoracion: string | null;
   explicacion: string | null;
   errores: ErrorCorreccionIa[] | null;
+  /** Solo si el estudiante adjuntó fotos del procedimiento. */
+  analisis_foto?: AnalisisFotoIa | null;
   confianza: string | null;
   criterio_fuente: string | null;
   criterio_hash: string | null;

@@ -145,6 +145,8 @@ function prepararServicio({
     paralelo_id: 7,
     estado: 'en_curso',
     fecha_inicio: new Date('2026-11-08T14:00:00.000Z'),
+    // HU-43: sin esta marca el servicio considera la rendición bloqueada.
+    bloqueada_seguridad_en: null,
   },
   asignacionesRendicion = [{ pregunta_id: 21, orden: 1 }],
   filasPreguntas = [
@@ -526,11 +528,16 @@ function prepararServicio({
       completa: false,
     }),
   };
+  const monitoreo = {
+    notificarCambio: jest.fn(),
+  };
+
 
   const service = new RendicionService(
     dataSource as unknown as DataSource,
     examenAccesoService as never,
     correccionRendicionService as never,
+    monitoreo as never,
   );
 
   return {
@@ -572,6 +579,8 @@ const RENDICION_NUEVA = {
   paralelo_id: 7,
   estado: 'en_curso',
   fecha_inicio: new Date('2026-11-08T14:00:00.000Z'),
+  // HU-43: una rendición normal no está bloqueada por seguridad.
+  bloqueada_seguridad_en: null,
 };
 
 /**
@@ -1312,7 +1321,12 @@ describe('RendicionService.iniciarORecuperar', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
 
       const cerrada = prepararServicio({
-        rendicionActiva: { estudiante_id: 9, examen_id: 5, estado: 'enviada' },
+        rendicionActiva: {
+          estudiante_id: 9,
+          examen_id: 5,
+          estado: 'enviada',
+          bloqueada_seguridad_en: null,
+        },
       });
       await expect(
         cerrada.service.guardarRespuesta(5, 9, 21, 'a', { opciones: [1] }),
@@ -2067,8 +2081,10 @@ describe('RendicionService.iniciarORecuperar', () => {
       await expect(
         montaje.service.verificarPreguntaDeRendicionActiva(5, 9, 21),
       ).resolves.toBeUndefined();
+      // El servicio bloquea la rendición para serializarse con finalizarSiVencida.
       expect(montaje.rendicionRepository.findOne).toHaveBeenCalledWith({
         where: { examen_id: 5, estudiante_id: 9 },
+        lock: { mode: 'pessimistic_write' },
       });
       expect(montaje.asignacionRepository.findOne).toHaveBeenCalledWith({
         where: { examen_id: 5, estudiante_id: 9, pregunta_id: 21 },
@@ -2594,3 +2610,6 @@ describe('RendicionService.iniciarORecuperar', () => {
     });
   });
 });
+
+
+

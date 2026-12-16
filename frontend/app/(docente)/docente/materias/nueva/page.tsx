@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 
+import PaginaFormulario, { PanelAyuda } from '@/components/layout/PaginaFormulario';
 import { useToast } from '@/components/ui/ToastProvider';
 import RoleGuard from '@/features/auth/components/RoleGuard';
 import { MateriasLoteForm } from '@/features/materias/components/MateriasLoteForm';
@@ -12,8 +13,21 @@ export default function NuevaMateriaPage() {
 
     return (
         <RoleGuard rolPermitido="docente">
-            <main className="mx-auto w-full min-w-0 max-w-[1400px] p-3 sm:p-6">
-                <h1 className="mb-4 text-xl font-semibold">Nuevas materias</h1>
+            <PaginaFormulario
+                titulo="Nuevas materias"
+                descripcion="Registra una o varias materias en un solo paso."
+                volverHref="/docente/materias"
+                volverTexto="Volver a materias"
+                panelLateral={
+                    <PanelAyuda
+                        items={[
+                            'Usa «Pegar varias a la vez» para traer una lista desde Excel.',
+                            'Si dejas el código vacío, se sugiere al salir del nombre.',
+                            'Si un código se repite, esa fila se marca en rojo y no se guarda ninguna hasta corregirla.',
+                        ]}
+                    />
+                }
+            >
                 <MateriasLoteForm
                     onGuardado={(cantidad) => {
                         toast.exito(
@@ -26,9 +40,7 @@ export default function NuevaMateriaPage() {
                     }}
                     onCancelar={() => router.push('/docente/materias')}
                 />
-            </main>
+            </PaginaFormulario>
         </RoleGuard>
     );
 }
-
-
