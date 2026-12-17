@@ -45,6 +45,7 @@ import {
 } from './dto/evaluacion-grupal.dto';
 import { EntregaTamanoFilter } from './entrega-tamano.filter';
 import { EquiposGrupalesService } from './equipos-grupales.service';
+import { PropuestasPreguntasService } from './propuestas-preguntas.service';
 import { EstudianteGrupalService } from './estudiante-grupal.service';
 import { EvaluacionGrupalService } from './evaluacion-grupal.service';
 
@@ -63,6 +64,7 @@ export class EvaluacionGrupalDocenteController {
     private readonly equipos: EquiposGrupalesService,
     private readonly calificaciones: CalificacionGrupalService,
     private readonly estudiantes: EstudianteGrupalService,
+    private readonly propuestas: PropuestasPreguntasService,
   ) {}
 
   private docenteId(req: Request): number {
@@ -109,6 +111,21 @@ export class EvaluacionGrupalDocenteController {
     @Req() req: Request,
   ) {
     return this.evaluaciones.duplicar(this.docenteId(req), id, dto);
+  }
+
+  @Post(':id/preguntas-ia')
+  @HttpCode(HttpStatus.OK)
+  generarPreguntas(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('cantidad', ParseIntPipe) cantidad: number,
+    @Req() req: Request,
+  ) {
+    return this.propuestas.generar(this.docenteId(req), id, Math.min(5, Math.max(1, cantidad)));
+  }
+
+  @Get(':id/banco-preguntas')
+  banco(@Param('id', ParseIntPipe) id: number, @Query('buscar') buscar: string | undefined, @Req() req: Request) {
+    return this.propuestas.banco(this.docenteId(req), id, String(buscar ?? ''));
   }
 
   @Post(':id/guia')
@@ -306,6 +323,26 @@ export class EvaluacionGrupalDocenteController {
     @Req() req: Request,
   ) {
     return this.calificaciones.descartarIa(this.docenteId(req), id, equipoId);
+  }
+
+  @Post(':id/estudiantes/:estudianteId/ia')
+  @HttpCode(HttpStatus.OK)
+  iaIndividual(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('estudianteId', ParseIntPipe) estudianteId: number,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.solicitarIaIndividual(this.docenteId(req), id, estudianteId);
+  }
+
+  @Post(':id/estudiantes/:estudianteId/ia/descartar')
+  @HttpCode(HttpStatus.OK)
+  descartarIaIndividual(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('estudianteId', ParseIntPipe) estudianteId: number,
+    @Req() req: Request,
+  ) {
+    return this.calificaciones.descartarIaIndividual(this.docenteId(req), id, estudianteId);
   }
 
   @Put(':id/estudiantes/:estudianteId/calificacion')

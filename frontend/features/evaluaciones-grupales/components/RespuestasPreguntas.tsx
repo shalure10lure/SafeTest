@@ -21,6 +21,7 @@ interface Props {
     bloqueadoEquipo: boolean;
     /** Respuestas individuales: bloqueadas tras la entrega individual o fuera de fecha. */
     bloqueadoIndividual: boolean;
+    onGuardada: (preguntaId: number, texto: string, version: number) => void;
 }
 
 interface Conflicto {
@@ -34,7 +35,9 @@ function PreguntaItem({
     colaborativa,
     soloLectura,
     indice,
+    onGuardada,
 }: {
+    onGuardada: (preguntaId: number, texto: string, version: number) => void;
     espacioId: number;
     pregunta: NonNullable<EspacioTrabajo['preguntas']>[number];
     colaborativa: boolean;
@@ -61,6 +64,7 @@ function PreguntaItem({
             if (texto !== guardado) setCalificacion({ puntaje: null, retroalimentacion: null });
             setVersion(r.version);
             setGuardado(r.texto);
+            onGuardada(pregunta.id, r.texto, r.version);
             setConflicto(null);
             toast.exito(`Respuesta ${indice + 1} guardada.`);
         } catch (error) {
@@ -160,7 +164,7 @@ function PreguntaItem({
     );
 }
 
-export default function RespuestasPreguntas({ espacio, bloqueadoEquipo, bloqueadoIndividual }: Props) {
+export default function RespuestasPreguntas({ espacio, bloqueadoEquipo, bloqueadoIndividual, onGuardada }: Props) {
     const preguntas = espacio.preguntas ?? [];
 
     return (
@@ -182,6 +186,7 @@ export default function RespuestasPreguntas({ espacio, bloqueadoEquipo, bloquead
                     colaborativa={pregunta.modo_respuesta === 'colaborativa'}
                     soloLectura={pregunta.modo_respuesta === 'colaborativa' ? bloqueadoEquipo : bloqueadoIndividual}
                     indice={indice}
+                    onGuardada={onGuardada}
                 />
             ))}
         </Card>

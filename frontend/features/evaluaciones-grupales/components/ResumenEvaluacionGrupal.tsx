@@ -16,12 +16,12 @@ import { evaluacionesGrupalesService as servicio } from '../services/evaluacione
 import type { DetalleEvaluacionGrupal } from '../types';
 import { useAccion } from '../useAccion';
 import PiePaso from './PiePaso';
+import ContenidoGuardado from './ContenidoGuardado';
 
 interface Props {
     evaluacion: DetalleEvaluacionGrupal;
     onCambio: (nueva: DetalleEvaluacionGrupal) => void;
 }
-
 /**
  * Último paso: revisar todo y publicar (igual que el «Resumen» de la evaluación
  * individual). Ya publicada, muestra el estado y lleva a Resultados.
@@ -113,6 +113,8 @@ export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props)
                 </ol>
             </Card>
 
+            <ContenidoGuardado evaluacion={evaluacion} />
+
             <Card className="space-y-2 p-5">
                 <CardHeader titulo="Así la verán los estudiantes" />
                 <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -125,9 +127,13 @@ export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props)
                     ) : (
                         <Fila etiqueta="Peso de las notas" valor={`${evaluacion.ponderacion_grupal}% equipo · ${100 - evaluacion.ponderacion_grupal}% individual`} />
                     )}
-                    <Fila etiqueta="Valoración entre compañeros" valor={evaluacion.evaluacion_pares ? 'Sí' : 'No'} />
+                    {evaluacion.modalidad !== 'documento' && (
+                        <Fila etiqueta="Valoración entre compañeros" valor={evaluacion.evaluacion_pares ? 'Sí' : 'No'} />
+                    )}
                     {evaluacion.modalidad !== 'documento' && <Fila etiqueta="Preguntas" valor={String(evaluacion.preguntas.length)} />}
-                    <Fila etiqueta="Documento guía" valor={evaluacion.guia?.nombre ?? 'Sin documento'} />
+                    {evaluacion.modalidad !== 'preguntas' && (
+                        <Fila etiqueta="Documento guía" valor={evaluacion.guia?.nombre ?? 'Sin documento'} />
+                    )}
                 </dl>
             </Card>
 

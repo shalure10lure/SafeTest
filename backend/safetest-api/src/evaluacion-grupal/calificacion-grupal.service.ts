@@ -20,7 +20,7 @@ import type {
 } from './dto/calificacion-grupal.dto';
 import { ActividadEquipo } from './entity/actividad-equipo.entity';
 import { CalificacionEquipo } from './entity/calificacion-equipo.entity';
-import { CalificacionIndividual } from './entity/calificacion-individual.entity';
+import { CalificacionIndividual, type PropuestaIndividual } from './entity/calificacion-individual.entity';
 import { EntregaGrupal } from './entity/entrega-grupal.entity';
 import { EquipoGrupal } from './entity/equipo-grupal.entity';
 import { EquipoIntegrante } from './entity/equipo-integrante.entity';
@@ -166,6 +166,7 @@ export class CalificacionGrupalService {
             evaluacion.modalidad === 'documento' ? null : aNumero(individual?.nota_individual),
           observaciones_individual:
             evaluacion.modalidad === 'documento' ? null : individual?.observaciones ?? null,
+          ia_propuesta: individual?.ia_propuesta ?? null,
           sugerencia_preguntas: preguntas.some((p) => p.modo_respuesta === 'individual')
             ? this.sugerenciaPreguntas(
                 preguntas.filter((p) => p.modo_respuesta === 'individual'),
@@ -279,6 +280,8 @@ export class CalificacionGrupalService {
         nota_individual: (Math.round(dto.nota_individual * 100) / 100).toFixed(2),
         observaciones: dto.observaciones?.trim() || null,
         calificada_en: new Date(),
+        // Al calificar, la propuesta queda resuelta y deja de estar pendiente.
+        ia_propuesta: null,
       },
       ['evaluacion_grupal_id', 'estudiante_id'],
     );
@@ -375,6 +378,10 @@ export class CalificacionGrupalService {
     if (!resultado.affected) {
       throw new ConflictException('Este estudiante no tiene entrega individual que reabrir.');
     }
+    // Las respuestas pueden cambiar: la propuesta anterior ya no sirve.
+    await this.dataSource
+      .getRepository(CalificacionIndividual)
+      .update({ evaluacion_grupal_id: evaluacionId, estudiante_id: estudianteId }, { ia_propuesta: null });
     await this.acceso.registrarActividad(equipo.equipo_grupal_id, null, 'entrega_reabierta', 'El docente reabrió la parte individual de un integrante');
 
     return this.seguimientoEquipo(docenteId, evaluacionId, equipo.equipo_grupal_id);
@@ -439,6 +446,97 @@ export class CalificacionGrupalService {
     void this.ejecutarIa(evaluacion, entrega, fila.calificacion_equipo_id, solicitadaEn);
 
     return this.seguimientoEquipo(docenteId, evaluacionId, equipoId);
+  }
+
+  /** Propone la nota de un estudiante usando solo sus propias respuestas. */
+  async solicitarIaIndividual(docenteId: number, evaluacionId: number, estudianteId: number) {
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    const equipo = await this.acceso.equipoDelEstudiante(evaluacionId, estudianteId);
+    if (!equipo) throw new NotFoundException('El estudiante no pertenece a ningún equipo de esta evaluación');
+
+    const preguntas = await this.dataSource.getRepository(PreguntaGrupal).find({
+      where: { evaluacion_grupal_id: evaluacionId, modo_respuesta: 'individual' },
+      order: { orden: 'ASC' },
+    });
+    if (preguntas.length === 0) throw new BadRequestException('Esta evaluación no tiene preguntas individuales.');
+
+    const integrante = await this.dataSource
+      .getRepository(EquipoIntegrante)
+      .findOneBy({ equipo_grupal_id: equipo.equipo_grupal_id, estudiante_id: estudianteId });
+    if (!integrante?.entregado_en && estadoVentana(evaluacion) !== 'cerrada') {
+      throw new ConflictException('Espera a que entregue su parte individual o a que cierre la fecha límite.');
+    }
+
+    const respuestas = await this.dataSource
+      .getRepository(RespuestaGrupal)
+      .findBy({ equipo_grupal_id: equipo.equipo_grupal_id, estudiante_id: estudianteId });
+    const texto = (id: number) => respuestas.find((r) => r.pregunta_grupal_id === id)?.texto?.trim() ?? '';
+    const sinResponder = preguntas.filter((p) => !texto(p.pregunta_grupal_id)).length;
+
+    let propuesta: PropuestaIndividual = {
+      nota: null,
+      observaciones: 'Requiere revisión docente: no hay respuestas individuales registradas para evaluar.',
+    };
+
+    if (sinResponder < preguntas.length) {
+      const enunciado = preguntas
+        .map((p, i) => `Pregunta ${i + 1} (${Number(p.puntaje)} puntos): ${p.enunciado}`)
+        .join('\n');
+      const rubrica = [
+        evaluacion.rubrica?.trim() || 'Valora corrección, comprensión y justificación.',
+        'Pondera cada pregunta según sus puntos; una sin respuesta vale 0.',
+        'En lenguaje sencillo indica qué hizo bien y, por cada error, por qué corregirlo, cómo mejorarlo y el criterio relacionado.',
+      ].join('\n');
+      const respuesta = preguntas
+        .map((p, i) => `Respuesta ${i + 1}: ${texto(p.pregunta_grupal_id) || '(sin respuesta)'}`)
+        .join('\n\n');
+      const limite = Math.floor((this.iaConfig.maxCaracteresTotales - enunciado.length - rubrica.length - 1500) * 0.8);
+      // Si no cabe todo, no se califica a partir de una parte.
+      if (respuesta.length > limite) {
+        throw new BadRequestException('Las respuestas son demasiado largas para la IA. Califica manualmente.');
+      }
+
+      try {
+        const r = await this.ia.corregirRespuesta({
+          enunciado,
+          tipo_respuesta: 'desarrollo',
+          respuesta_estudiante: respuesta,
+          criterio: { rubrica },
+          puntaje_max: 100,
+        });
+        propuesta = {
+          nota: Math.round(Math.min(100, Math.max(0, r.puntaje_sugerido)) * 100) / 100,
+          observaciones: [
+            r.valoracion,
+            r.explicacion,
+            ...r.errores.map((e) => `• ${e.descripcion}`),
+            sinResponder ? `Preguntas sin responder: ${sinResponder}.` : '',
+          ].filter(Boolean).join('\n'),
+        };
+      } catch (error) {
+        if (error instanceof ErrorGeneracionIa) throw new ConflictException(error.message);
+        throw error;
+      }
+    }
+
+    await this.dataSource.getRepository(CalificacionIndividual).upsert(
+      { evaluacion_grupal_id: evaluacionId, estudiante_id: estudianteId, ia_propuesta: propuesta },
+      ['evaluacion_grupal_id', 'estudiante_id'],
+    );
+    return this.seguimientoEquipo(docenteId, evaluacionId, equipo.equipo_grupal_id);
+  }
+
+  /** Rechaza la propuesta individual; la nota oficial no se toca. */
+  async descartarIaIndividual(docenteId: number, evaluacionId: number, estudianteId: number) {
+    await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    const equipo = await this.acceso.equipoDelEstudiante(evaluacionId, estudianteId);
+    if (!equipo) throw new NotFoundException('El estudiante no pertenece a ningún equipo de esta evaluación');
+
+    await this.dataSource
+      .getRepository(CalificacionIndividual)
+      .update({ evaluacion_grupal_id: evaluacionId, estudiante_id: estudianteId }, { ia_propuesta: null });
+
+    return this.seguimientoEquipo(docenteId, evaluacionId, equipo.equipo_grupal_id);
   }
 
   /** Copia la propuesta de la IA como nota (el docente la confirma al aceptar). */

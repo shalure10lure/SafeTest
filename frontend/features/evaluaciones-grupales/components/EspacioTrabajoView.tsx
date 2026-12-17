@@ -57,6 +57,29 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
     const usaPreguntas = evaluacion.modalidad !== 'documento';
     const usaDocumento = evaluacion.modalidad !== 'preguntas';
     const actualizar = (nuevo: EspacioTrabajo) => setLocal(nuevo);
+    const registrarRespuesta = (preguntaId: number, texto: string, version: number) =>
+        setLocal((previo) => {
+            const base = previo && previo.evaluacion.id === espacio.evaluacion.id ? previo : espacio;
+            return {
+                ...base,
+                preguntas: base.preguntas?.map((p) =>
+                    p.id === preguntaId
+                        ? {
+                              ...p,
+                              respuesta: {
+                                  actualizado_en: new Date().toISOString(),
+                                  actualizado_por: null,
+                                  puntaje: null,
+                                  retroalimentacion: null,
+                                  ...p.respuesta,
+                                  texto,
+                                  version,
+                              },
+                          }
+                        : p,
+                ),
+            };
+        });
 
     return (
         <div className="space-y-5">
@@ -116,7 +139,7 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                                 <p className="mt-1 whitespace-pre-line text-sm">{evaluacion.rubrica}</p>
                             </div>
                         )}
-                        {evaluacion.guia && (
+                        {usaDocumento && evaluacion.guia && (
                             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm">
                                 <span className="min-w-0 truncate font-medium">{evaluacion.guia.nombre}</span>
                                 <button
@@ -166,7 +189,7 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                     </Card>
 
                     <TareasEquipo espacio={espacio} soloLectura={soloLectura} onActualizar={actualizar} />
-                    {usaPreguntas && <RespuestasPreguntas espacio={espacio} bloqueadoEquipo={trabajoBloqueado} bloqueadoIndividual={individualBloqueado} />}
+                    {usaPreguntas && <RespuestasPreguntas espacio={espacio} bloqueadoEquipo={trabajoBloqueado} bloqueadoIndividual={individualBloqueado} onGuardada={registrarRespuesta} />}
                     {usaDocumento && <EntregaEquipo espacio={espacio} soloLectura={soloLectura} onActualizar={actualizar} />}
                     {!espacio.calificacion && <EntregaFinal espacio={espacio} fueraDeFecha={!abierta} onActualizar={actualizar} />}
                     {evaluacion.modalidad !== 'documento' && (

@@ -206,7 +206,15 @@ export default function FormularioEvaluacionGrupal({
                                         key={valor}
                                         type="button"
                                         aria-pressed={datos.modalidad === valor}
-                                        onClick={() => cambiar('modalidad', valor)}
+                                        onClick={() =>
+                                        setDatos((actual) => ({
+                                            ...actual,
+                                            modalidad: valor,
+                                            ...(actual.modalidad === 'documento' && valor !== 'documento'
+                                                ? { ponderacion_grupal: 70, evaluacion_pares: true }
+                                                : {}),
+                                        }))
+                                    }
                                         className={cn(
                                             'relative rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring',
                                             datos.modalidad === valor

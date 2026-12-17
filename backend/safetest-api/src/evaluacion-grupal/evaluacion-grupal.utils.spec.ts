@@ -12,6 +12,18 @@ import {
 
 describe('evaluacion-grupal.utils', () => {
   describe('calcularNotaFinal', () => {
+    it.each([
+      [90, null, 100, 90],
+      [null, 80, 0, 80],
+      [0, null, 100, 0],
+      [null, 0, 0, 0],
+      [90, 80, 70, 87],
+      [90, 80, 50, 85],
+      [90, null, 50, null],
+    ])('grupal %s, individual %s, peso %s', (g, i, peso, esperado) => {
+      expect(calcularNotaFinal(g, i, peso, 'mixta')).toBe(esperado);
+    });
+
     it('aplica la ponderación del ejemplo del alcance (90 grupal, 80 individual, 70/30 = 87)', () => {
       expect(calcularNotaFinal(90, 80, 70, 'mixta')).toBe(87);
     });

@@ -377,7 +377,7 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                 <Card className="space-y-4 p-5">
                     <CardHeader
                         titulo="Nota individual de cada integrante"
-                        descripcion="La decides tú. La IA no califica personas: el documento es del equipo y no sabe quién escribió qué."
+                        descripcion="La decides tú. La IA solo propone a partir de las respuestas propias de cada estudiante."
                     />
                     {datos.integrantes.map((integrante) => (
                         <FilaIntegrante
@@ -386,6 +386,22 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                             pares={evaluacion.evaluacion_pares}
                             ocupado={ocupado}
                             onReabrir={() => setReabrirIndividual({ id: integrante.estudiante_id, nombre: integrante.nombre_completo })}
+                            onProponer={async () => {
+                                const nuevo = await ejecutar(
+                                    () => servicio.proponerIndividual(evaluacionId, integrante.estudiante_id),
+                                    'No se pudo obtener la propuesta de la IA',
+                                    'Propuesta lista: revísala antes de guardar.',
+                                );
+                                if (nuevo) setDatos(nuevo);
+                            }}
+                            onDescartar={async () => {
+                                const nuevo = await ejecutar(
+                                    () => servicio.descartarIndividual(evaluacionId, integrante.estudiante_id),
+                                    'No se pudo descartar la propuesta',
+                                    'Propuesta descartada. La nota oficial no cambió.',
+                                );
+                                if (nuevo) setDatos(nuevo);
+                            }}
                             onGuardar={async (valor, observaciones) => {
                                 const nuevo = await ejecutar(
                                     () => servicio.calificarIndividual(evaluacionId, integrante.estudiante_id, valor, observaciones),
@@ -650,7 +666,11 @@ function FilaIntegrante({
     ocupado,
     onGuardar,
     onReabrir,
+    onProponer,
+    onDescartar,
 }: {
+    onProponer: () => void;
+    onDescartar: () => void;
     integrante: IntegranteSeguimiento;
     pares: boolean;
     ocupado: boolean;
@@ -712,6 +732,37 @@ function FilaIntegrante({
                         ))}
                     </ul>
                 </details>
+            )}
+
+            {integrante.sugerencia_preguntas !== null && (
+            <div className="space-y-1 text-xs">
+                <button type="button" disabled={ocupado} className="font-medium text-primary hover:underline disabled:opacity-50" onClick={onProponer}>
+                    {ocupado ? 'Procesando…' : 'Proponer nota con IA'}
+                </button>
+                {integrante.ia_propuesta && (
+                    <div className="rounded-md border border-dashed border-border p-2">
+                        <p className="font-semibold">
+                            Propuesta de IA (no oficial): {integrante.ia_propuesta.nota ?? 'sin nota'}
+                        </p>
+                        <p className="whitespace-pre-line text-muted-foreground">{integrante.ia_propuesta.observaciones}</p>
+                        {integrante.ia_propuesta.nota !== null && (
+                            <button
+                                type="button"
+                                className="font-medium text-primary hover:underline"
+                                onClick={() => {
+                                    setValor(String(integrante.ia_propuesta?.nota));
+                                    setObservaciones(integrante.ia_propuesta?.observaciones ?? '');
+                                }}
+                            >
+                                Aceptar y editar
+                            </button>
+                        )}
+                        <button type="button" disabled={ocupado} className="ml-3 font-medium text-destructive hover:underline disabled:opacity-50" onClick={onDescartar}>
+                            Rechazar
+                        </button>
+                    </div>
+                )}
+            </div>
             )}
 
             {sugerencia && (

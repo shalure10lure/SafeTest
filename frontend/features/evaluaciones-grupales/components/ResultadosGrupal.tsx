@@ -104,7 +104,7 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
                             <tr>
                                 <th scope="col" className="px-4 py-3">Equipo</th>
                                 <th scope="col" className="px-4 py-3">Entrega</th>
-                                <th scope="col" className="px-4 py-3">Propuesta IA</th>
+                                {evaluacion.modalidad !== 'preguntas' && <th scope="col" className="px-4 py-3">Propuesta IA</th>}
                                 <th scope="col" className="px-4 py-3 text-right">Nota equipo</th>
                                 {!soloGrupal && <th scope="col" className="px-4 py-3">Partes individuales</th>}
                                 <th scope="col" className="px-4 py-3 text-right">
@@ -128,31 +128,33 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
                                             <Badge tono="slate">En curso</Badge>
                                         )}
                                     </td>
-                                    <td className="px-4 py-3 align-middle text-xs">
-                                        <Badge
-                                            tono={
-                                                equipo.ia_estado === 'lista'
+                                    {evaluacion.modalidad !== 'preguntas' && (
+                                        <td className="px-4 py-3 align-middle text-xs">
+                                            <Badge
+                                                tono={
+                                                    equipo.ia_estado === 'lista'
+                                                        ? equipo.ia_resuelta
+                                                            ? 'emerald'
+                                                            : 'amber'
+                                                        : equipo.ia_estado === 'procesando'
+                                                          ? 'blue'
+                                                          : equipo.ia_estado === 'error'
+                                                            ? 'amber'
+                                                            : 'slate'
+                                                }
+                                            >
+                                                {equipo.ia_estado === 'lista'
                                                     ? equipo.ia_resuelta
-                                                        ? 'emerald'
-                                                        : 'amber'
+                                                        ? 'Resuelta'
+                                                        : 'Pendiente de revisar'
                                                     : equipo.ia_estado === 'procesando'
-                                                      ? 'blue'
+                                                      ? 'Revisando…'
                                                       : equipo.ia_estado === 'error'
-                                                        ? 'amber'
-                                                        : 'slate'
-                                            }
-                                        >
-                                            {equipo.ia_estado === 'lista'
-                                                ? equipo.ia_resuelta
-                                                    ? 'Resuelta'
-                                                    : 'Pendiente de revisar'
-                                                : equipo.ia_estado === 'procesando'
-                                                  ? 'Revisando…'
-                                                  : equipo.ia_estado === 'error'
-                                                    ? 'Con error'
-                                                    : 'No solicitada'}
-                                        </Badge>
-                                    </td>
+                                                        ? 'Con error'
+                                                        : 'No solicitada'}
+                                            </Badge>
+                                        </td>
+                                    )}
                                     <td className="px-4 py-3 text-right align-middle font-semibold tabular-nums">
                                         {equipo.nota_grupal === null ? <Badge tono="slate">Sin nota</Badge> : nota(equipo.nota_grupal)}
                                     </td>
@@ -173,7 +175,7 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
                             ))}
                             {tabla.equipos.length === 0 && (
                                 <tr>
-                                    <td colSpan={soloGrupal ? 5 : 6} className="px-4 py-8 text-center text-muted-foreground">
+                                    <td colSpan={evaluacion.modalidad === 'mixta' ? 6 : 5} className="px-4 py-8 text-center text-muted-foreground">
                                         Todavía no hay equipos. Fórmalos en el paso «Equipos».
                                     </td>
                                 </tr>

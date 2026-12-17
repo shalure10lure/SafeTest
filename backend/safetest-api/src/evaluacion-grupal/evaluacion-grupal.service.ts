@@ -575,7 +575,7 @@ export class EvaluacionGrupalService {
         titulo: 'Forma los equipos',
         detalle:
           equipos > 0
-            ? `${equipos} equipo(s) con ${integrantes} estudiante(s).`
+            ? `${equipos} equipo(s) con ${integrantes.length} estudiante(s).`
             : 'Manual o automáticamente, con los estudiantes del paralelo.',
         hecho: equipos > 0,
         ruta: 'equipos',

@@ -18,6 +18,7 @@ import { EvaluacionGrupal } from './entity/evaluacion-grupal.entity';
 import { PreguntaGrupal } from './entity/pregunta-grupal.entity';
 import { RespuestaGrupal } from './entity/respuesta-grupal.entity';
 import { TareaEquipo } from './entity/tarea-equipo.entity';
+import { PropuestasPreguntasService } from './propuestas-preguntas.service';
 import { ValoracionPar } from './entity/valoracion-par.entity';
 import { EquiposGrupalesService } from './equipos-grupales.service';
 import { EstudianteGrupalService } from './estudiante-grupal.service';
@@ -61,6 +62,7 @@ import { EvaluacionGrupalService } from './evaluacion-grupal.service';
     EquiposGrupalesService,
     CalificacionGrupalService,
     EstudianteGrupalService,
+    PropuestasPreguntasService,
   ],
 })
 export class EvaluacionGrupalModule {}

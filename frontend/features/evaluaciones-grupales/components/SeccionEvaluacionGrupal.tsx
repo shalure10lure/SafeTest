@@ -39,15 +39,13 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
                         return (
                             <div className="space-y-8">
                                 {borrador && <GuiaPaso paso="actividad" modalidad={evaluacion.modalidad} />}
-                                {evaluacion.modalidad !== 'preguntas' && (
-                                    <SeccionFormulario
-                                        evaluacion={evaluacion}
-                                        secciones={['actividad']}
-                                        textoBoton="Guardar instrucciones y rúbrica"
-                                        onCambio={actualizar}
-                                    />
-                                )}
-                                <GuiaDocumento evaluacion={evaluacion} onCambio={actualizar} />
+                                <SeccionFormulario
+                                    evaluacion={evaluacion}
+                                    secciones={['actividad']}
+                                    textoBoton={evaluacion.modalidad === 'preguntas' ? 'Guardar instrucciones' : 'Guardar instrucciones y rúbrica'}
+                                    onCambio={actualizar}
+                                />
+                                {evaluacion.modalidad !== 'preguntas' && <GuiaDocumento evaluacion={evaluacion} onCambio={actualizar} />}
                                 {evaluacion.modalidad !== 'documento' && (
                                     <section aria-label="Preguntas" className="space-y-3">
                                         <h2 className="text-base font-semibold">Preguntas</h2>

@@ -4,6 +4,11 @@ import type { Relation } from 'typeorm';
 import { Estudiante } from '../../estudiante/entity/estudiante.entity';
 import { EvaluacionGrupal } from './evaluacion-grupal.entity';
 
+export interface PropuestaIndividual {
+  nota: number | null;
+  observaciones: string;
+}
+
 @Entity('calificacion_individual')
 export class CalificacionIndividual {
   @PrimaryColumn({ name: 'evaluacion_grupal_id', type: 'int' })
@@ -20,6 +25,10 @@ export class CalificacionIndividual {
 
   @Column({ name: 'calificada_en', type: 'timestamptz', nullable: true })
   calificada_en: Date | null;
+
+  /** Propuesta de la IA: nunca es la nota oficial. */
+  @Column({ name: 'ia_propuesta', type: 'jsonb', nullable: true })
+  ia_propuesta: PropuestaIndividual | null;
 
   @ManyToOne(() => EvaluacionGrupal, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'evaluacion_grupal_id' })

@@ -131,6 +131,22 @@ class EvaluacionesGrupalesService extends BaseService {
         );
     }
 
+    generarPreguntas(id: number, cantidad: number) {
+        return this.post<{ enunciado: string; sin_evidencia: boolean }[], { cantidad: number }>(`/${id}/preguntas-ia`, { cantidad });
+    }
+
+    bancoPreguntas(id: number, buscar: string) {
+        return this.get<{ id: number; enunciado: string }[]>(`/${id}/banco-preguntas?buscar=${encodeURIComponent(buscar)}`);
+    }
+
+    proponerIndividual(id: number, estudianteId: number) {
+        return this.post<SeguimientoEquipo, Record<string, never>>(`/${id}/estudiantes/${estudianteId}/ia`, {});
+    }
+
+    descartarIndividual(id: number, estudianteId: number) {
+        return this.post<SeguimientoEquipo, Record<string, never>>(`/${id}/estudiantes/${estudianteId}/ia/descartar`, {});
+    }
+
     calificarRespuesta(id: number, respuestaId: number, puntaje: number, retroalimentacion: string) {
         return this.put<SeguimientoEquipo, { puntaje: number; retroalimentacion: string }>(
             `/${id}/respuestas/${respuestaId}/calificacion`,

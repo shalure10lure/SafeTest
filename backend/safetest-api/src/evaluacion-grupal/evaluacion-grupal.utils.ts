@@ -60,8 +60,11 @@ export function calcularNotaFinal(
   if (modalidad === 'documento') {
     return notaGrupal === null ? null : redondear2(notaGrupal);
   }
-  if (notaGrupal === null || notaIndividual === null) return null;
   const peso = Math.min(100, Math.max(0, ponderacionGrupal)) / 100;
+  // Un componente con peso cero no se exige (una nota 0 sí cuenta como nota).
+  if (peso === 1) return notaGrupal === null ? null : redondear2(notaGrupal);
+  if (peso === 0) return notaIndividual === null ? null : redondear2(notaIndividual);
+  if (notaGrupal === null || notaIndividual === null) return null;
   return redondear2(notaGrupal * peso + notaIndividual * (1 - peso));
 }
 

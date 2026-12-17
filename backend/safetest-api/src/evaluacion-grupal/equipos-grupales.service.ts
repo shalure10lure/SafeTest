@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, Not } from 'typeorm';
 
 import { AccesoGrupalService } from './acceso-grupal.service';
 import type {
@@ -12,6 +12,7 @@ import type {
   FormarEquiposDto,
 } from './dto/equipos-grupales.dto';
 import { ActividadEquipo } from './entity/actividad-equipo.entity';
+import { CalificacionEquipo } from './entity/calificacion-equipo.entity';
 import { EntregaGrupal } from './entity/entrega-grupal.entity';
 import { EquipoGrupal } from './entity/equipo-grupal.entity';
 import { EquipoIntegrante } from './entity/equipo-integrante.entity';
@@ -114,7 +115,7 @@ export class EquiposGrupalesService {
 
     if (await this.equipoTieneTrabajo(this.dataSource.manager, evaluacionId, equipoId)) {
       throw new ConflictException(
-        'Este equipo ya tiene trabajo registrado (entrega, respuestas o tareas) y no se puede eliminar.',
+        'Este equipo ya tiene trabajo registrado (entrega, respuestas, tareas o nota) y no se puede eliminar.',
       );
     }
 
@@ -257,7 +258,7 @@ export class EquiposGrupalesService {
       const ocupacion = await this.ocupacion(manager, evaluacionId);
       const conLugar = equipos
         .map((equipo) => ({ equipo, tamano: ocupacion.get(equipo.equipo_grupal_id) ?? 0 }))
-        .filter((e) => e.tamano < maximo)
+        .filter((e) => e.tamano < maximo && !e.equipo.entregado_en)
         .sort((a, b) => a.tamano - b.tamano);
 
       const nuevos: Pick<EquipoIntegrante, 'equipo_grupal_id' | 'estudiante_id' | 'evaluacion_grupal_id'>[] = [];
@@ -377,7 +378,7 @@ export class EquiposGrupalesService {
     evaluacionId: number,
     equipoId: number,
   ): Promise<boolean> {
-    const [entrega, tareas, actividad, respuestas] = await Promise.all([
+    const [entrega, tareas, actividad, respuestas, calificado] = await Promise.all([
       manager.existsBy(EntregaGrupal, { evaluacion_grupal_id: evaluacionId, equipo_grupal_id: equipoId }),
       manager.existsBy(TareaEquipo, { equipo_grupal_id: equipoId }),
       manager.existsBy(ActividadEquipo, { equipo_grupal_id: equipoId }),
@@ -387,9 +388,11 @@ export class EquiposGrupalesService {
         .where('r.equipo_grupal_id = :equipoId', { equipoId })
         .andWhere("r.texto <> ''")
         .getExists(),
+      // Un equipo calificado no se borra aunque no haya entregado: se perdería la nota.
+      manager.existsBy(CalificacionEquipo, { equipo_grupal_id: equipoId, nota_grupal: Not(IsNull()) }),
     ]);
 
-    return entrega || tareas || actividad || respuestas;
+    return entrega || tareas || actividad || respuestas || calificado;
   }
 
   /**

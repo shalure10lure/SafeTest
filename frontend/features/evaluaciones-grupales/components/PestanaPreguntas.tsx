@@ -9,6 +9,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FORM_INPUT, FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 
 import { nota } from '../formato';
+import PropuestasPreguntas from './PropuestasPreguntas';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
 import type { DetalleEvaluacionGrupal, ModoRespuesta, PreguntaEditable } from '../types';
 import { useAccion } from '../useAccion';
@@ -109,6 +110,18 @@ export default function PestanaPreguntas({ evaluacion, onCambio }: Props) {
                 </Alerta>
             )}
             {error && <Alerta tono="error" titulo={error} />}
+
+            <PropuestasPreguntas
+                evaluacionId={evaluacion.id}
+                lleno={preguntas.length >= 50}
+                onAgregar={(enunciado) =>
+                    setPreguntas((l) =>
+                        l.length >= 50 || l.some((p) => p.enunciado.trim() === enunciado.trim())
+                            ? l
+                            : [...l, { enunciado: enunciado.slice(0, 4000), puntaje: 1, modo_respuesta: evaluacion.modo_respuesta }],
+                    )
+                }
+            />
 
             {preguntas.length === 0 && (
                 <p className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">

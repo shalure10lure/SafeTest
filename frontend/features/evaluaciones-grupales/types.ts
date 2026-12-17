@@ -171,6 +171,7 @@ export interface IntegranteSeguimiento extends PersonaEquipo {
     nota_individual: number | null;
     observaciones_individual: string | null;
     sugerencia_preguntas: SugerenciaPreguntas | null;
+    ia_propuesta: { nota: number | null; observaciones: string } | null;
     /** Fecha en que entregó su parte individual; null si todavía no. */
     entrega_individual: string | null;
 }
