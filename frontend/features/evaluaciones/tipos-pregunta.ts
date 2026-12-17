@@ -11,6 +11,7 @@ const TIPOS: Record<string, InfoTipoPregunta> = {
     verdadero_falso: { label: 'Verdadero / Falso', tono: 'violet' },
     desarrollo: { label: 'Desarrollo', tono: 'emerald' },
     numerica: { label: 'Respuesta numérica', tono: 'amber' },
+    codigo: { label: 'Programación', tono: 'indigo' },
     texto_corto: { label: 'Texto corto', tono: 'slate' },
     mixto: { label: 'Varios incisos', tono: 'slate' },
 };

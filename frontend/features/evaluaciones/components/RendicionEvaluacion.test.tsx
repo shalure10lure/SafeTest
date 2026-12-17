@@ -17,6 +17,14 @@ import type {
 const mocks = vi.hoisted(() => ({
     replace: vi.fn(),
     finalizarRendicion: vi.fn(),
+    obtenerCodigo: vi.fn(),
+    guardarCodigo: vi.fn(),
+}));
+
+vi.mock('@/features/programacion/components/EditorCodigo', () => ({
+    default: ({ codigo, onCambiarCodigo, disabled }: { codigo: string; onCambiarCodigo: (codigo: string) => void; disabled?: boolean }) => (
+        <textarea aria-label="Código fuente simulado" value={codigo} disabled={disabled} onChange={e => onCambiarCodigo(e.target.value)} />
+    ),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -26,6 +34,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('../services/evaluaciones.service', () => ({
     evaluacionesService: {
         finalizarRendicion: mocks.finalizarRendicion,
+        obtenerCodigoRendicion: mocks.obtenerCodigo,
+        guardarCodigoRendicion: mocks.guardarCodigo,
     },
 }));
 
@@ -688,3 +698,47 @@ describe('RendicionEvaluacion', () => {
 });
 
 
+
+
+describe('Rendición con código', () => {
+    it('recupera, guarda y conserva el borrador al navegar; finaliza tras confirmar el guardado', async () => {
+        mocks.obtenerCodigo.mockReset().mockResolvedValue({
+            lenguajes_permitidos: ['python3'], codigo_inicial: { python3: '# inicio' },
+            casos_publicos: [], borrador: null,
+        });
+        mocks.guardarCodigo.mockReset().mockResolvedValue({ guardado_en: 'fecha' });
+        mockUsePreguntasRendicion.mockReturnValue(crearEstado({ preguntas: [
+            { ...preguntas[0], tipo_respuesta: 'codigo', incisos: [{ ...preguntas[0].incisos[0], tipo_respuesta: 'codigo', opciones: [] }] },
+            preguntas[1],
+        ] }));
+        render(<RendicionEvaluacion examenId={12} />);
+        const editor = await screen.findByRole('textbox', { name: 'Código fuente simulado' });
+        fireEvent.change(editor, { target: { value: 'print(8)' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+        await waitFor(() => expect(mocks.guardarCodigo).toHaveBeenCalledWith(12, 21, 'a', { lenguaje: 'python3', codigo: 'print(8)' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Anterior' }));
+        expect((await screen.findByRole('textbox', { name: 'Código fuente simulado' }) as HTMLTextAreaElement).value).toBe('print(8)');
+        expect(mocks.obtenerCodigo).toHaveBeenCalledTimes(1);
+        fireEvent.click(screen.getByRole('button', { name: 'Finalizar evaluación' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Sí, finalizar' }));
+        await waitFor(() => expect(mocks.finalizarRendicion).toHaveBeenCalledWith(12));
+        expect(mocks.finalizarRendicion).toHaveBeenCalledTimes(1);
+    });
+    it('espera el último PATCH de código antes de finalizar y no entrega si falla', async () => {
+        let rechazar!: (e: Error) => void;
+        mocks.obtenerCodigo.mockReset().mockResolvedValue({ lenguajes_permitidos: ['python3'], codigo_inicial: { python3: '' }, casos_publicos: [], borrador: null });
+        mocks.guardarCodigo.mockReset().mockImplementationOnce(() => new Promise((_, reject) => { rechazar = reject; }));
+        mockUsePreguntasRendicion.mockReturnValue(crearEstado({ preguntas: [
+            { ...preguntas[0], tipo_respuesta: 'codigo', incisos: [{ ...preguntas[0].incisos[0], tipo_respuesta: 'codigo', opciones: [] }] },
+        ] }));
+        render(<RendicionEvaluacion examenId={12} />);
+        fireEvent.change(await screen.findByRole('textbox', { name: 'Código fuente simulado' }), { target: { value: 'print(8)' } });
+        await waitFor(() => expect(mocks.guardarCodigo).toHaveBeenCalledTimes(1));
+        fireEvent.click(screen.getByRole('button', { name: 'Finalizar evaluación' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Sí, finalizar' }));
+        expect(mocks.finalizarRendicion).not.toHaveBeenCalled();
+        rechazar(new Error('red'));
+        await waitFor(() => expect(screen.getByText(/Hay respuestas que no se pudieron guardar/)).toBeTruthy());
+        expect(mocks.finalizarRendicion).not.toHaveBeenCalled();
+    });
+});

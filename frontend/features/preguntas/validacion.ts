@@ -2,14 +2,17 @@ import type {
     CrearPreguntaDto,
     ErroresConfiguracion,
     OpcionFormulario,
-    TipoRespuestaPregunta,
+    TipoFormularioBanco,
+    ConfiguracionCodigo,
 } from './types';
+import { errorConfiguracionCodigo } from './configuracion-codigo';
 
 export interface DatosFormularioPregunta {
     materiaId: string;
     temaId: string;
     temasDeMateria: { tema_id: number }[];
-    tipo: TipoRespuestaPregunta;
+    tipo: TipoFormularioBanco;
+    configuracionCodigo?: ConfiguracionCodigo;
     enunciado: string;
     opciones: OpcionFormulario[];
     respuestaBooleana: 'verdadero' | 'falso' | '';
@@ -54,6 +57,12 @@ export function validarFormulario(
     };
 
     const erroresConfiguracion: ErroresConfiguracion = {};
+    if (datos.tipo === 'codigo') {
+        erroresConfiguracion.codigo = errorConfiguracionCodigo(datos.configuracionCodigo);
+        if (datos.enunciado.trim().length > 4000) {
+            erroresGenerales.enunciado = 'El enunciado no puede superar 4000 caracteres.';
+        }
+    }
 
     if (
         datos.tipo === 'opcion_unica' ||
@@ -135,6 +144,9 @@ export function validarFormulario(
 export function construirDto(
     datos: DatosFormularioPregunta,
 ): CrearPreguntaDto {
+    if (datos.tipo === 'codigo') {
+        throw new Error('Utiliza el DTO específico de programación.');
+    }
     const dto: CrearPreguntaDto = {
         materia_id: Number(datos.materiaId),
         tema_id: Number(datos.temaId),

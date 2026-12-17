@@ -7,6 +7,7 @@ import {
   PrimaryColumn,
 } from 'typeorm';
 import type { Relation } from 'typeorm';
+import type { BorradorCodigo } from '../../programacion/borrador-codigo';
 
 import { Inciso } from '../../inciso/entity/inciso.entity';
 import { AsignacionPregunta } from '../../asignacionpregunta/entity/asignacionpregunta.entity';
@@ -30,6 +31,10 @@ export class RespuestaInciso {
   // CAMBIO: opcional (se puede guardar una respuesta vacía / parcial).
   @Column({ type: 'text', nullable: true })
   respuesta_texto: string | null;
+
+  // Borrador editable de programación; no equivale a una entrega definitiva.
+  @Column({ type: 'jsonb', nullable: true })
+  borrador_codigo: BorradorCodigo | null;
 
   // RESULTADO OFICIAL (lo fija el sistema o el docente).
   // CAMBIO: opcional hasta que se corrija.
