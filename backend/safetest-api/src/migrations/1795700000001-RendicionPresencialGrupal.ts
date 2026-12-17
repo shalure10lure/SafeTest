@@ -1,4 +1,4 @@
-import type { MigrationInterface, QueryRunner } from 'typeorm';
+﻿import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 /** Persistencia separada para rendiciones presenciales grupales. */
 export class RendicionPresencialGrupal1795700000001 implements MigrationInterface {
@@ -62,7 +62,7 @@ export class RendicionPresencialGrupal1795700000001 implements MigrationInterfac
 
     await q.query(`INSERT INTO "rendicion_presencial_grupal"
       ("evaluacion_grupal_id", "equipo_grupal_id", "estudiante_id", "alcance", "estado", "iniciada_en")
-      SELECT DISTINCT a."evaluacion_grupal_id", a."equipo_grupal_id", NULL, 'compartida', 'en_curso',
+      SELECT DISTINCT a."evaluacion_grupal_id", a."equipo_grupal_id", NULL::integer, 'compartida', 'en_curso',
         COALESCE(e."disponible_desde", now())
       FROM "asignacion_pregunta_grupal" a
       JOIN "evaluacion_grupal" e ON e."evaluacion_grupal_id" = a."evaluacion_grupal_id"
@@ -82,3 +82,4 @@ export class RendicionPresencialGrupal1795700000001 implements MigrationInterfac
     await q.query(`DROP TABLE "rendicion_presencial_grupal"`);
   }
 }
+
