@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Download, FileText, Trash2, Upload } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
@@ -9,18 +9,20 @@ import { FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 
 import { tamano } from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
-import type { DetalleEvaluacionGrupal } from '../types';
+import type { DetalleEvaluacionGrupal, GuardadoPaso } from '../types';
 import { useAccion } from '../useAccion';
 
 interface Props {
     evaluacion: DetalleEvaluacionGrupal;
     onCambio: (nueva: DetalleEvaluacionGrupal) => void;
+    /** En borrador, el «Siguiente» del paso sube el archivo elegido. */
+    ref?: Ref<GuardadoPaso>;
 }
 
 const MAX_MB = 10;
 
 /** Documento de apoyo del docente: enunciado, formato esperado, lecturas. */
-export default function GuiaDocumento({ evaluacion, onCambio }: Props) {
+export default function GuiaDocumento({ evaluacion, onCambio, ref }: Props) {
     const { ocupado, ejecutar } = useAccion();
     const entrada = useRef<HTMLInputElement>(null);
     const [archivo, setArchivo] = useState<File | null>(null);
@@ -42,7 +44,7 @@ export default function GuiaDocumento({ evaluacion, onCambio }: Props) {
     };
 
     const subir = async () => {
-        if (!archivo) return;
+        if (!archivo) return true;
         const nueva = await ejecutar(
             () => servicio.subirGuia(evaluacion.id, archivo),
             'No se pudo subir el documento',
@@ -53,7 +55,11 @@ export default function GuiaDocumento({ evaluacion, onCambio }: Props) {
             if (entrada.current) entrada.current.value = '';
             onCambio(nueva);
         }
+        return Boolean(nueva);
     };
+
+    // Con un archivo rechazado no se avanza; sin archivo no hay nada que subir.
+    useImperativeHandle(ref, () => ({ guardar: async () => (error ? false : subir()) }));
 
     const quitar = async () => {
         const nueva = await ejecutar(() => servicio.quitarGuia(evaluacion.id), 'No se pudo quitar el documento', 'Documento guía eliminado.');
@@ -109,9 +115,13 @@ export default function GuiaDocumento({ evaluacion, onCambio }: Props) {
                     />
                     <span className="mt-1 block text-xs font-normal text-muted-foreground">PDF, DOCX o TXT de hasta {MAX_MB} MB.</span>
                 </label>
-                <button type="button" className={FORM_PRIMARY} disabled={!archivo || ocupado} onClick={() => void subir()}>
-                    <Upload className="size-4" aria-hidden="true" /> {ocupado ? 'Subiendo…' : guia ? 'Reemplazar' : 'Subir documento'}
-                </button>
+                {publicada ? (
+                    <button type="button" className={FORM_PRIMARY} disabled={!archivo || ocupado} onClick={() => void subir()}>
+                        <Upload className="size-4" aria-hidden="true" /> {ocupado ? 'Subiendo…' : guia ? 'Reemplazar' : 'Subir documento'}
+                    </button>
+                ) : (
+                    archivo && <p className="text-sm text-muted-foreground">«{archivo.name}» se subirá al pulsar «Siguiente».</p>
+                )}
             </div>
         </Card>
     );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useImperativeHandle, useState, type FormEvent, type Ref } from 'react';
 import { Check, FileText, Layers, ListChecks } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
@@ -23,7 +23,10 @@ interface Props {
     secciones?: SeccionFormulario[];
     /** Tipo ya elegido en el asistente: se usa como valor inicial y no se vuelve a preguntar. */
     tipoElegido?: { modalidad: Modalidad; modo_respuesta: ModoRespuesta };
-    textoBoton: string;
+    /** Sin texto no hay botón propio: guarda el «Siguiente» del paso. */
+    textoBoton?: string;
+    /** Permite validar el formulario desde fuera. */
+    ref?: Ref<{ validar: () => DatosEvaluacionGrupal | null }>;
     ocupado: boolean;
     onGuardar: (datos: DatosEvaluacionGrupal, paraleloId: number | null) => void;
 }
@@ -71,6 +74,7 @@ export default function FormularioEvaluacionGrupal({
     textoBoton,
     ocupado,
     onGuardar,
+    ref,
 }: Props) {
     const editando = Boolean(inicial);
     const ver = (seccion: SeccionFormulario) => secciones.includes(seccion);
@@ -97,38 +101,47 @@ export default function FormularioEvaluacionGrupal({
     const soloGrupal = datos.modalidad === 'documento';
     const requiereInstrucciones = datos.modalidad === 'preguntas';
 
-    const enviar = (evento: FormEvent) => {
-        evento.preventDefault();
+    /** Devuelve los datos listos para guardar, o null si algo no es válido. */
+    const validar = (): DatosEvaluacionGrupal | null => {
         setError('');
+        const fallar = (mensaje: string) => {
+            setError(mensaje);
+            return null;
+        };
 
         if (ver('informacion')) {
-            if (!datos.titulo.trim()) return setError('Escribe un título para la evaluación.');
-            if (!editando && !paraleloId) return setError('Selecciona el paralelo al que va dirigida.');
+            if (!datos.titulo.trim()) return fallar('Escribe un título para la evaluación.');
+            if (!editando && !paraleloId) return fallar('Selecciona el paralelo al que va dirigida.');
             if (
                 !Number.isInteger(datos.integrantes_por_equipo) ||
                 datos.integrantes_por_equipo < 2 ||
                 datos.integrantes_por_equipo > 10
             ) {
-                return setError('Indica un máximo de entre 2 y 10 integrantes por equipo.');
+                return fallar('Indica un máximo de entre 2 y 10 integrantes por equipo.');
             }
         }
         if (ver('configuracion') && desde && hasta && new Date(hasta) <= new Date(desde)) {
-            return setError('La fecha límite debe ser posterior a la fecha de inicio.');
+            return fallar('La fecha límite debe ser posterior a la fecha de inicio.');
         }
         if (ver('actividad') && requiereInstrucciones && !datos.instrucciones?.trim()) {
-            return setError('Escribe las instrucciones generales obligatorias del examen grupal.');
+            return fallar('Escribe las instrucciones generales obligatorias del examen grupal.');
         }
 
-        onGuardar(
-            {
-                ...datos,
-                titulo: datos.titulo.trim(),
-                ...(soloGrupal ? { evaluacion_pares: false, ponderacion_grupal: 100 } : {}),
-                disponible_desde: ver('configuracion') ? desdeInputFecha(desde) : datos.disponible_desde,
-                disponible_hasta: ver('configuracion') ? desdeInputFecha(hasta) : datos.disponible_hasta,
-            },
-            editando ? null : Number(paraleloId),
-        );
+        return {
+            ...datos,
+            titulo: datos.titulo.trim(),
+            ...(soloGrupal ? { evaluacion_pares: false, ponderacion_grupal: 100 } : {}),
+            disponible_desde: ver('configuracion') ? desdeInputFecha(desde) : datos.disponible_desde,
+            disponible_hasta: ver('configuracion') ? desdeInputFecha(hasta) : datos.disponible_hasta,
+        };
+    };
+
+    useImperativeHandle(ref, () => ({ validar }));
+
+    const enviar = (evento: FormEvent) => {
+        evento.preventDefault();
+        const listos = validar();
+        if (listos) onGuardar(listos, editando ? null : Number(paraleloId));
     };
 
     return (
@@ -405,11 +418,13 @@ export default function FormularioEvaluacionGrupal({
                 </>
             )}
 
-            <div className="flex justify-end">
-                <button type="submit" className={FORM_PRIMARY} disabled={ocupado}>
-                    {ocupado ? 'Guardando…' : textoBoton}
-                </button>
-            </div>
+            {textoBoton && (
+                <div className="flex justify-end">
+                    <button type="submit" className={FORM_PRIMARY} disabled={ocupado}>
+                        {ocupado ? 'Guardando…' : textoBoton}
+                    </button>
+                </div>
+            )}
         </form>
     );
 }

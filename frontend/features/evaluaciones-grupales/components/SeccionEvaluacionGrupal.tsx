@@ -1,8 +1,8 @@
 'use client';
 
-import { ROUTES } from '@/constants/routes';
+import { useRef } from 'react';
 
-import type { SeccionGrupal } from '../types';
+import type { GuardadoPaso, SeccionGrupal } from '../types';
 import GuiaDocumento from './GuiaDocumento';
 import GuiaPaso from './GuiaPaso';
 import MarcoEvaluacionGrupal from './MarcoEvaluacionGrupal';
@@ -16,6 +16,19 @@ import Alerta from '@/components/ui/Alerta';
 
 /** Una página del flujo de evaluación grupal: el marco más el contenido de la sección. */
 export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; seccion: SeccionGrupal }) {
+    // Cada bloque con datos por guardar entrega su función «guardar» al pie del paso.
+    const formulario = useRef<GuardadoPaso>(null);
+    const preguntas = useRef<GuardadoPaso>(null);
+    const guia = useRef<GuardadoPaso>(null);
+
+    /** Guarda en orden y se detiene en el primer fallo. Los bloques ausentes se omiten. */
+    const guardarPaso = async () => {
+        for (const bloque of [formulario, preguntas, guia]) {
+            if (bloque.current && !(await bloque.current.guardar())) return false;
+        }
+        return true;
+    };
+
     return (
         <MarcoEvaluacionGrupal id={id} actual={seccion}>
             {(evaluacion, actualizar) => {
@@ -25,41 +38,41 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
                     case 'informacion':
                         return (
                             <div className="space-y-5">
-                                {borrador && <GuiaPaso paso="informacion" modalidad={evaluacion.modalidad} />}
                                 <SeccionFormulario
                                     evaluacion={evaluacion}
+                                    ref={formulario}
                                     secciones={['informacion']}
-                                    siguiente={ROUTES.docente.evaluacionGrupalSeccion(id, 'actividad')}
                                     onCambio={actualizar}
                                 />
+                                {borrador && <PiePaso id={id} siguiente="actividad" guardar={guardarPaso} />}
                             </div>
                         );
 
                     case 'actividad':
                         return (
                             <div className="space-y-8">
-                                {borrador && <GuiaPaso paso="actividad" modalidad={evaluacion.modalidad} />}
                                 <SeccionFormulario
                                     evaluacion={evaluacion}
+                                    ref={formulario}
                                     secciones={['actividad']}
                                     textoBoton={evaluacion.modalidad === 'preguntas' ? 'Guardar instrucciones' : 'Guardar instrucciones y rúbrica'}
                                     onCambio={actualizar}
                                 />
-                                {evaluacion.modalidad !== 'preguntas' && <GuiaDocumento evaluacion={evaluacion} onCambio={actualizar} />}
+                                {evaluacion.modalidad !== 'preguntas' && <GuiaDocumento ref={guia} evaluacion={evaluacion} onCambio={actualizar} />}
                                 {evaluacion.modalidad !== 'documento' && (
                                     <section aria-label="Preguntas" className="space-y-3">
                                         <h2 className="text-base font-semibold">Preguntas</h2>
-                                        <PestanaPreguntas evaluacion={evaluacion} onCambio={actualizar} />
+                                        <PestanaPreguntas ref={preguntas} evaluacion={evaluacion} onCambio={actualizar} />
                                     </section>
                                 )}
-                                {borrador && <PiePaso id={id} anterior="informacion" siguiente="equipos" />}
+                                {borrador && <PiePaso id={id} anterior="informacion" siguiente="equipos" guardar={guardarPaso} />}
                             </div>
                         );
 
                     case 'equipos':
                         return (
                             <div className="space-y-6">
-                                {borrador && <GuiaPaso paso="equipos" modalidad={evaluacion.modalidad} />}
+                                {borrador && <GuiaPaso />}
                                 <PestanaEquipos evaluacion={evaluacion} onCambio={actualizar} />
                                 {borrador && <PiePaso id={id} anterior="actividad" siguiente="configuracion" />}
                             </div>
@@ -68,14 +81,13 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
                     case 'configuracion':
                         return (
                             <div className="space-y-6">
-                                {borrador && <GuiaPaso paso="configuracion" modalidad={evaluacion.modalidad} />}
                                 <SeccionFormulario
                                     evaluacion={evaluacion}
+                                    ref={formulario}
                                     secciones={['configuracion']}
-                                    siguiente={ROUTES.docente.evaluacionGrupalSeccion(id, 'resumen')}
                                     onCambio={actualizar}
                                 />
-                                {borrador && <PiePaso id={id} anterior="equipos" siguiente="resumen" />}
+                                {borrador && <PiePaso id={id} anterior="equipos" siguiente="resumen" guardar={guardarPaso} />}
                             </div>
                         );
 

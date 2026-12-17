@@ -370,3 +370,9 @@ export interface RespuestaGuardada {
     version: number;
     actualizado_en: string;
 }
+
+/** Lo que cada bloque de un paso ofrece al botón «Siguiente». */
+export interface GuardadoPaso {
+    /** Valida y guarda. Devuelve false si no se pudo, para no avanzar. */
+    guardar: () => Promise<boolean>;
+}

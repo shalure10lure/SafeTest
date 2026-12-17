@@ -1,29 +1,30 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 
 import Alerta from '@/components/ui/Alerta';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FORM_INPUT } from '@/components/ui/form-styles';
 
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
-import type { DatosEvaluacionGrupal, DetalleEvaluacionGrupal } from '../types';
+import type { DatosEvaluacionGrupal, DetalleEvaluacionGrupal, GuardadoPaso } from '../types';
 import { useAccion } from '../useAccion';
 import FormularioEvaluacionGrupal, { type SeccionFormulario } from './FormularioEvaluacionGrupal';
 
 interface Props {
     evaluacion: DetalleEvaluacionGrupal;
     secciones: SeccionFormulario[];
-    /** Página a la que se pasa al guardar, si todavía es borrador (siguiente paso del asistente). */
-    siguiente?: string;
+    /** Texto del botón propio; solo se muestra si la evaluación ya está publicada. */
     textoBoton?: string;
+    /** En borrador, el «Siguiente» del paso guarda a través de esta referencia. */
+    ref?: Ref<GuardadoPaso>;
     onCambio: (nueva: DetalleEvaluacionGrupal) => void;
 }
 
 /** Guarda una parte de la configuración. Si ya está publicada, avisa a los estudiantes. */
-export default function SeccionFormulario({ evaluacion, secciones, siguiente, textoBoton, onCambio }: Props) {
-    const router = useRouter();
+export default function SeccionFormulario({ evaluacion, secciones, textoBoton, ref, onCambio }: Props) {
+    const formulario = useRef<{ validar: () => DatosEvaluacionGrupal | null }>(null);
+    const contenedor = useRef<HTMLDivElement>(null);
     const { ocupado, ejecutar } = useAccion();
     const [pendientes, setPendientes] = useState<DatosEvaluacionGrupal | null>(null);
     const [aviso, setAviso] = useState('');
@@ -36,20 +37,31 @@ export default function SeccionFormulario({ evaluacion, secciones, siguiente, te
             'No se pudieron guardar los cambios',
             publicada ? 'Cambios guardados. Los estudiantes verán un aviso.' : 'Cambios guardados.',
         );
-        if (!nueva) return;
+        if (!nueva) return false;
         onCambio(nueva);
         setAviso('');
-        if (!publicada && siguiente) router.push(siguiente);
+        return true;
     };
 
+    useImperativeHandle(ref, () => ({
+        guardar: async () => {
+            const datos = formulario.current?.validar();
+            if (datos) return guardar(datos);
+            // El error se muestra arriba del formulario: se lleva la vista hasta él.
+            contenedor.current?.scrollIntoView?.({ behavior: 'smooth' });
+            return false;
+        },
+    }));
+
     return (
-        <div className="space-y-5">
+        <div ref={contenedor} className="space-y-5">
             {publicada && (
                 <Alerta tono="aviso" titulo="Esta evaluación ya está publicada">
                     Puedes corregir detalles, pero los estudiantes verán un aviso con lo que cambió para que no se confundan.
                 </Alerta>
             )}
             <FormularioEvaluacionGrupal
+                ref={formulario}
                 key={JSON.stringify([evaluacion.modalidad, evaluacion.titulo, secciones])}
                 inicial={{
                     titulo: evaluacion.titulo,
@@ -66,7 +78,7 @@ export default function SeccionFormulario({ evaluacion, secciones, siguiente, te
                     disponible_hasta: evaluacion.disponible_hasta,
                 }}
                 secciones={secciones}
-                textoBoton={textoBoton ?? (publicada || !siguiente ? 'Guardar cambios' : 'Guardar y continuar')}
+                textoBoton={publicada ? (textoBoton ?? 'Guardar cambios') : undefined}
                 ocupado={ocupado}
                 onGuardar={(datos) => (publicada ? setPendientes(datos) : void guardar(datos))}
             />

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Copy, Plus } from 'lucide-react';
+import { Copy } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
 import { Badge } from '@/components/ui/Card';
@@ -15,8 +15,6 @@ import { evaluacionesGrupalesService as servicio } from '../services/evaluacione
 import type { DatosDuplicacionGrupal, ItemListaEvaluacionGrupal } from '../types';
 import { useAccion, useDuplicarEvaluacionGrupal } from '../useAccion';
 import DuplicarDialog from './DuplicarDialog';
-
-const RUTA_REUTILIZAR = `${ROUTES.docente.evaluacionGrupalNueva}?modo=reutilizar`;
 
 export default function ListaEvaluacionesGrupales() {
     const { ocupado, ejecutar } = useAccion();
@@ -42,30 +40,16 @@ export default function ListaEvaluacionesGrupales() {
     }
     if (!items) return <p className="text-sm text-muted-foreground" aria-live="polite">Cargando evaluaciones grupales…</p>;
 
-    const acciones = (
-        <div className="flex flex-wrap gap-2">
-            <Link href={ROUTES.docente.evaluacionGrupalNueva} className={FORM_PRIMARY}>
-                <Plus className="size-4" aria-hidden="true" /> Nueva evaluación grupal
-            </Link>
-            <Link href={RUTA_REUTILIZAR} className={FORM_SECONDARY}>
-                <Copy className="size-4" aria-hidden="true" /> Reutilizar una anterior
-            </Link>
-        </div>
-    );
-
     if (items.length === 0) {
         return (
             <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
                 <p className="text-sm text-muted-foreground">Aún no tienes evaluaciones grupales.</p>
-                <div className="mt-4 flex justify-center">{acciones}</div>
             </div>
         );
     }
 
     return (
         <div className="space-y-5">
-            {acciones}
-
             <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {items.map((e) => (
                     <li key={e.id} className="flex h-full flex-col rounded-xl border border-border bg-card shadow-sm">

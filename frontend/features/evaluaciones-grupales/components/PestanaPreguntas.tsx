@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
@@ -11,12 +11,14 @@ import { FORM_INPUT, FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-s
 import { nota } from '../formato';
 import PropuestasPreguntas from './PropuestasPreguntas';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
-import type { DetalleEvaluacionGrupal, ModoRespuesta, PreguntaEditable } from '../types';
+import type { DetalleEvaluacionGrupal, GuardadoPaso, ModoRespuesta, PreguntaEditable } from '../types';
 import { useAccion } from '../useAccion';
 
 interface Props {
     evaluacion: DetalleEvaluacionGrupal;
     onCambio: (nueva: DetalleEvaluacionGrupal) => void;
+    /** En borrador, el «Siguiente» del paso guarda a través de esta referencia. */
+    ref?: Ref<GuardadoPaso>;
 }
 
 const MODOS: { valor: ModoRespuesta; etiqueta: string }[] = [
@@ -24,7 +26,8 @@ const MODOS: { valor: ModoRespuesta; etiqueta: string }[] = [
     { valor: 'individual', etiqueta: 'Cada integrante responde' },
 ];
 
-export default function PestanaPreguntas({ evaluacion, onCambio }: Props) {
+export default function PestanaPreguntas({ evaluacion, onCambio, ref }: Props) {
+    const contenedor = useRef<HTMLDivElement>(null);
     const { ocupado, ejecutar } = useAccion();
     const [preguntas, setPreguntas] = useState<PreguntaEditable[]>(
         evaluacion.preguntas.map((p) => ({ id: p.id, enunciado: p.enunciado, puntaje: p.puntaje, modo_respuesta: p.modo_respuesta })),
@@ -34,14 +37,6 @@ export default function PestanaPreguntas({ evaluacion, onCambio }: Props) {
     const [preguntaAEliminar, setPreguntaAEliminar] = useState<number | null>(null);
     const [aviso, setAviso] = useState('');
     const publicada = evaluacion.estado === 'publicada';
-
-    if (evaluacion.modalidad === 'documento') {
-        return (
-            <Alerta tono="info" titulo="Esta evaluación es solo de documento">
-                Para agregar preguntas, cambia la modalidad a «Preguntas» o «Preguntas y documento» en la pestaña Configuración.
-            </Alerta>
-        );
-    }
 
     const total = preguntas.reduce((suma, p) => suma + (Number.isFinite(p.puntaje) ? p.puntaje : 0), 0);
 
@@ -90,7 +85,16 @@ export default function PestanaPreguntas({ evaluacion, onCambio }: Props) {
             setAviso('');
             setPreguntas(nueva.preguntas.map((p) => ({ id: p.id, enunciado: p.enunciado, puntaje: p.puntaje, modo_respuesta: p.modo_respuesta })));
         }
+        return Boolean(nueva);
     };
+
+    useImperativeHandle(ref, () => ({
+        guardar: async () => {
+            if (validar()) return guardar();
+            contenedor.current?.scrollIntoView?.({ behavior: 'smooth' });
+            return false;
+        },
+    }));
 
     const alGuardar = () => {
         if (!validar()) return;
@@ -98,12 +102,16 @@ export default function PestanaPreguntas({ evaluacion, onCambio }: Props) {
         else void guardar();
     };
 
-    return (
-        <div className="space-y-4">
-            <Alerta tono="info" titulo="Cómo funcionan las preguntas">
-                Son preguntas abiertas de esta actividad. <strong>En cada una</strong> eliges si responde el equipo (una sola respuesta,
-                escrita entre todos) o cada integrante (respuesta propia). Tú calificas cada respuesta.
+    if (evaluacion.modalidad === 'documento') {
+        return (
+            <Alerta tono="info" titulo="Esta evaluación es solo de documento">
+                Para agregar preguntas, cambia la modalidad a «Preguntas» o «Preguntas y documento» en la pestaña Configuración.
             </Alerta>
+        );
+    }
+
+    return (
+        <div ref={contenedor} className="space-y-4">
             {publicada && (
                 <Alerta tono="aviso" titulo="Evaluación publicada">
                     Si cambias preguntas, los estudiantes verán un aviso. No puedes cambiar quién responde una pregunta que ya tiene respuestas.
@@ -225,9 +233,11 @@ export default function PestanaPreguntas({ evaluacion, onCambio }: Props) {
                         <p className="text-xs text-muted-foreground">Preguntas: {preguntas.length}/50</p>
                         <p className="text-sm font-medium">Total: {nota(total)} puntos</p>
                     </div>
-                    <button type="button" className={FORM_PRIMARY} disabled={ocupado} onClick={alGuardar}>
-                        {ocupado ? 'Guardando…' : 'Guardar preguntas'}
-                    </button>
+                    {publicada && (
+                        <button type="button" className={FORM_PRIMARY} disabled={ocupado} onClick={alGuardar}>
+                            {ocupado ? 'Guardando…' : 'Guardar preguntas'}
+                        </button>
+                    )}
                 </div>
             </div>
 

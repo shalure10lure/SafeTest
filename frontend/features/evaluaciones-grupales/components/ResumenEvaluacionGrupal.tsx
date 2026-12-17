@@ -15,7 +15,6 @@ import { fechaHora, tipoEvaluacion } from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
 import type { DetalleEvaluacionGrupal } from '../types';
 import { useAccion } from '../useAccion';
-import PiePaso from './PiePaso';
 import ContenidoGuardado from './ContenidoGuardado';
 
 interface Props {
@@ -174,7 +173,16 @@ export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props)
                 )}
             </div>
 
-            {!publicada && <PiePaso id={evaluacion.id} anterior="configuracion" />}
+            {!publicada && (
+                <div className="border-t border-border pt-4">
+                    <Link
+                        href={ROUTES.docente.evaluacionGrupalSeccion(evaluacion.id, 'configuracion')}
+                        className={FORM_SECONDARY}
+                    >
+                        Paso anterior
+                    </Link>
+                </div>
+            )}
 
             <ConfirmDialog
                 abierto={confirmar}
