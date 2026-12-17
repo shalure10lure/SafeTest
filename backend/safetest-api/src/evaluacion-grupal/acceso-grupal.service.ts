@@ -69,10 +69,39 @@ export class AccesoGrupalService {
       )
       .where('e.evaluacion_grupal_id = :evaluacionId', { evaluacionId })
       .andWhere("e.estado = 'publicada'")
+      // La vista del estudiante para exámenes presenciales llega en otra fase.
+      .andWhere("e.formato <> 'presencial'")
       .getOne();
 
     if (!evaluacion) {
       throw new NotFoundException('La evaluación grupal no existe');
+    }
+
+    return evaluacion;
+  }
+
+  /** Examen presencial publicado, inscrito y sin exponer los snapshots del docente. */
+  async evaluacionPresencialVisibleParaEstudiante(
+    estudianteId: number,
+    evaluacionId: number,
+    manager: EntityManager = this.dataSource.manager,
+  ): Promise<EvaluacionGrupal> {
+    const evaluacion = await manager
+      .getRepository(EvaluacionGrupal)
+      .createQueryBuilder('e')
+      .innerJoin(
+        Inscripcion,
+        'i',
+        'i.paralelo_id = e.paralelo_id AND i.estudiante_id = :estudianteId',
+        { estudianteId },
+      )
+      .where('e.evaluacion_grupal_id = :evaluacionId', { evaluacionId })
+      .andWhere("e.estado = 'publicada'")
+      .andWhere("e.formato = 'presencial'")
+      .getOne();
+
+    if (!evaluacion) {
+      throw new NotFoundException('El examen presencial no existe o no está disponible');
     }
 
     return evaluacion;

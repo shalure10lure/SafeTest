@@ -86,6 +86,8 @@ export const ROUTES = {
         evaluacionesGrupales: '/estudiante/evaluaciones-grupales',
         evaluacionGrupal: (id: number | string) =>
             `/estudiante/evaluaciones-grupales/${id}`,
+        evaluacionPresencialGrupal: (id: number | string) =>
+            `/estudiante/evaluaciones-grupales/${id}/presencial`,
         instruccionesEvaluacion: (id: number) =>
             `/estudiante/evaluaciones/${id}/instrucciones`,
         rendicionEvaluacion: (id: number) =>

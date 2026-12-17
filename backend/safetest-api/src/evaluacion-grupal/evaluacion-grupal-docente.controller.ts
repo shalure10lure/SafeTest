@@ -49,6 +49,14 @@ import { EquiposGrupalesService } from './equipos-grupales.service';
 import { PropuestasPreguntasService } from './propuestas-preguntas.service';
 import { EstudianteGrupalService } from './estudiante-grupal.service';
 import { EvaluacionGrupalService } from './evaluacion-grupal.service';
+import { GuardarSeleccionPresencialDto } from './dto/seleccion-presencial.dto';
+import { SeleccionPresencialService } from './seleccion-presencial.service';
+import {
+  CalificarRespuestaPresencialDto,
+  RevisarPropuestaPresencialDto,
+  VersionPropuestaPresencialDto,
+} from './dto/rendicion-presencial.dto';
+import { RendicionPresencialService } from './rendicion-presencial.service';
 
 type Usuario = { id: number; tipo: 'docente' | 'estudiante' };
 
@@ -66,6 +74,8 @@ export class EvaluacionGrupalDocenteController {
     private readonly calificaciones: CalificacionGrupalService,
     private readonly estudiantes: EstudianteGrupalService,
     private readonly propuestas: PropuestasPreguntasService,
+    private readonly presencial: SeleccionPresencialService,
+    private readonly rendicionPresencial: RendicionPresencialService,
   ) {}
 
   private docenteId(req: Request): number {
@@ -191,6 +201,154 @@ export class EvaluacionGrupalDocenteController {
   }
 
   // ---- Equipos ----------------------------------------------------
+
+  // ---- Examen presencial ------------------------------------------
+
+  @Get(':id/seleccion')
+  obtenerSeleccion(@Req() req: Request, @Param('id', ParseIntPipe) id: number) {
+    return this.presencial.obtener(this.docenteId(req), id);
+  }
+
+  @Put(':id/seleccion')
+  guardarSeleccion(
+    @Req() req: Request,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: GuardarSeleccionPresencialDto,
+  ) {
+    return this.presencial.guardar(this.docenteId(req), id, dto);
+  }
+
+  @Get(':id/asignaciones')
+  asignaciones(@Req() req: Request, @Param('id', ParseIntPipe) id: number) {
+    return this.presencial.asignaciones(this.docenteId(req), id);
+  }
+
+  @Get(':id/presencial/seguimiento')
+  seguimientoPresencial(@Req() req: Request, @Param('id', ParseIntPipe) id: number) {
+    return this.rendicionPresencial.seguimientoDocente(this.docenteId(req), id);
+  }
+
+  @Get(':id/presencial/calificaciones')
+  calificacionesPresencial(@Req() req: Request, @Param('id', ParseIntPipe) id: number) {
+    return this.rendicionPresencial.tablaCalificacionesPresencial(this.docenteId(req), id);
+  }
+
+  @Post(':id/presencial/calificaciones/publicar')
+  @HttpCode(HttpStatus.OK)
+  publicarCalificacionesPresencial(
+    @Req() req: Request,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.rendicionPresencial.publicarCalificacionesPresencial(this.docenteId(req), id);
+  }
+
+  @Post(':id/presencial/calificaciones/ocultar')
+  @HttpCode(HttpStatus.OK)
+  ocultarCalificacionesPresencial(
+    @Req() req: Request,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.rendicionPresencial.ocultarCalificacionesPresencial(this.docenteId(req), id);
+  }
+
+  @Put(':id/presencial/respuestas/:respuestaId/calificacion')
+  calificarRespuestaPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('respuestaId', ParseIntPipe) respuestaId: number,
+    @Body() dto: CalificarRespuestaPresencialDto,
+    @Req() req: Request,
+  ) {
+    return this.rendicionPresencial.calificarRespuestaDocente(
+      this.docenteId(req),
+      id,
+      respuestaId,
+      dto,
+    );
+  }
+
+  @Post(':id/presencial/respuestas/:respuestaId/ia')
+  @HttpCode(HttpStatus.ACCEPTED)
+  solicitarCorreccionIaPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('respuestaId', ParseIntPipe) respuestaId: number,
+    @Req() req: Request,
+  ) {
+    return this.rendicionPresencial.solicitarCorreccionIaPresencial(
+      this.docenteId(req),
+      id,
+      respuestaId,
+    );
+  }
+
+  @Put(':id/presencial/respuestas/:respuestaId/ia')
+  editarPropuestaIaPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('respuestaId', ParseIntPipe) respuestaId: number,
+    @Body() dto: RevisarPropuestaPresencialDto,
+    @Req() req: Request,
+  ) {
+    return this.rendicionPresencial.editarPropuestaIaPresencial(
+      this.docenteId(req),
+      id,
+      respuestaId,
+      dto,
+    );
+  }
+
+  @Post(':id/presencial/respuestas/:respuestaId/ia/aceptar')
+  @HttpCode(HttpStatus.OK)
+  aceptarPropuestaIaPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('respuestaId', ParseIntPipe) respuestaId: number,
+    @Body() dto: RevisarPropuestaPresencialDto,
+    @Req() req: Request,
+  ) {
+    return this.rendicionPresencial.aceptarPropuestaIaPresencial(
+      this.docenteId(req),
+      id,
+      respuestaId,
+      dto,
+    );
+  }
+
+  @Post(':id/presencial/respuestas/:respuestaId/ia/descartar')
+  @HttpCode(HttpStatus.OK)
+  descartarPropuestaIaPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('respuestaId', ParseIntPipe) respuestaId: number,
+    @Body() dto: VersionPropuestaPresencialDto,
+    @Req() req: Request,
+  ) {
+    return this.rendicionPresencial.descartarPropuestaIaPresencial(
+      this.docenteId(req),
+      id,
+      respuestaId,
+      dto.version,
+    );
+  }
+
+  @Get(':id/presencial/respuestas/:respuestaId/fotos/:imagenId/archivo')
+  async descargarFotoPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('respuestaId', ParseIntPipe) respuestaId: number,
+    @Param('imagenId') imagenId: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const archivo = await this.rendicionPresencial.obtenerFotoDocente(
+      this.docenteId(req),
+      id,
+      respuestaId,
+      imagenId,
+    );
+    res.set({
+      'Content-Type': archivo.mime,
+      'Content-Disposition': 'inline',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-store',
+    });
+    return new StreamableFile(archivo.contenido);
+  }
 
   @Get(':id/equipos')
   listarEquipos(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {

@@ -11,6 +11,7 @@ export interface ResumenEvaluacionGrupal {
     id: number;
     titulo: string;
     modalidad: Modalidad;
+    formato?: FormatoEvaluacionGrupal;
     modo_respuesta: ModoRespuesta;
     estado: EstadoEvaluacionGrupal;
     estado_ventana: EstadoVentana;
@@ -110,6 +111,84 @@ export interface PreguntaEditable {
     enunciado: string;
     puntaje: number;
     modo_respuesta: ModoRespuesta;
+}
+
+export type FormatoEvaluacionGrupal = 'trabajo' | 'presencial';
+export type DistribucionPresencial = 'compartida' | 'individual' | 'mixta';
+export type ModoSeleccionPresencial = 'manual' | 'aleatorio';
+export type AlcanceCriterioPresencial = 'compartida' | 'individual';
+
+export interface CriterioPresencial {
+    criterio_grupal_id: number;
+    evaluacion_grupal_id: number;
+    alcance: AlcanceCriterioPresencial;
+    tema_id: number;
+    dificultad: string | null;
+    cantidad: number;
+    puntaje: string | null;
+}
+
+export interface PreguntaBancoPresencial {
+    pregunta_id: number;
+    tema_id: number;
+    dificultad: string | null;
+    enunciado: string;
+    puntaje: number;
+}
+
+export interface SeleccionPresencial {
+    formato: FormatoEvaluacionGrupal;
+    distribucion: DistribucionPresencial | null;
+    modo_seleccion: ModoSeleccionPresencial | null;
+    iniciado: boolean;
+    criterios: CriterioPresencial[];
+    preguntas: number[];
+    temas: { tema_id: number; nombre: string }[];
+    banco: PreguntaBancoPresencial[];
+}
+
+export interface GuardarSeleccionPresencial {
+    distribucion: DistribucionPresencial;
+    modo_seleccion: ModoSeleccionPresencial;
+    criterios: {
+        alcance: AlcanceCriterioPresencial;
+        tema_id: number;
+        dificultad: string | null;
+        cantidad: number;
+        puntaje: number | null;
+    }[];
+    preguntas?: number[];
+}
+
+export interface AsignacionPresencial {
+    asignacion_id: number;
+    evaluacion_grupal_id: number;
+    equipo_grupal_id: number;
+    estudiante_id: number | null;
+    snapshot_id: number;
+    orden: number;
+    puntaje: string;
+}
+
+export interface SnapshotPreguntaPresencial {
+    snapshot_id: number;
+    pregunta_id: number;
+    tema_id: number;
+    tema: string;
+    enunciado: string;
+    dificultad: string | null;
+    incisos?: {
+        letra: string;
+        enunciado: string;
+        tipo_respuesta: string;
+        puntaje_max: string | number;
+        opciones?: { nro_opcion: number; texto: string }[];
+    }[];
+}
+
+export interface DatosAsignacionesPresenciales {
+    asignaciones: AsignacionPresencial[];
+    preguntas: SnapshotPreguntaPresencial[];
 }
 
 export interface PersonaEquipo {
@@ -302,6 +381,7 @@ export interface ItemListaEstudiante {
     id: number;
     titulo: string;
     modalidad: Modalidad;
+    formato?: FormatoEvaluacionGrupal;
     materia: string | null;
     paralelo: string;
     disponible_desde: string | null;
@@ -311,6 +391,166 @@ export interface ItemListaEstudiante {
     entregado: boolean;
     calificaciones_publicadas: boolean;
     nota_final: number | null;
+}
+
+export interface RespuestaIncisoPresencial {
+    texto?: string;
+    seleccionadas?: number[];
+    numero?: number | null;
+}
+
+export interface PreguntaRendicionPresencial {
+    asignacion_id: number;
+    alcance: AlcanceCriterioPresencial;
+    orden: number;
+    puntaje_max: number;
+    pregunta: {
+        enunciado: string;
+        tema: string;
+        dificultad: string | null;
+        requiere_procedimiento: boolean;
+        incisos: {
+            letra: string;
+            enunciado: string;
+            tipo_respuesta: string;
+            puntaje_max: number;
+            opciones: { nro_opcion: number; texto: string }[];
+        }[];
+        recursos: {
+            tipo?: string;
+            contenido?: string | null;
+            mime_type?: string | null;
+            nombre_original?: string | null;
+            datos_base64?: string;
+        }[];
+    };
+    respuesta: {
+        contenido: Record<string, RespuestaIncisoPresencial>;
+        version: number;
+        actualizado_en: string | null;
+        fotos: FotoRespuestaPresencial[];
+        puntaje_obtenido?: string | null;
+        retroalimentacion?: string | null;
+    };
+}
+
+export interface FotoRespuestaPresencial {
+    imagen_id: string;
+    letra: string;
+    mime_type: string;
+    bytes: number;
+    creada_en: string;
+}
+
+export interface RendicionPresencialEstudiante {
+    evaluacion: {
+        id: number;
+        titulo: string;
+        descripcion: string | null;
+        modalidad: 'presencial';
+        distribucion: DistribucionPresencial | null;
+        disponible_desde: string;
+        disponible_hasta: string;
+        ponderacion_grupal: number;
+        calificaciones_publicadas: boolean;
+    };
+    equipo: { id: number; nombre: string };
+    server_now: string;
+    estado_ventana: EstadoVentana;
+    rendiciones: {
+        compartida: 'en_curso' | 'entregada' | 'cerrada' | null;
+        individual: 'en_curso' | 'entregada' | 'cerrada' | null;
+    };
+    calificacion: {
+        nota_compartida: number | null;
+        nota_individual: number | null;
+        nota_final: number | null;
+    } | null;
+    preguntas: PreguntaRendicionPresencial[];
+}
+
+export interface RespuestaRevisionPresencial {
+    respuesta_id: number;
+    contenido: Record<string, RespuestaIncisoPresencial>;
+    version: number;
+    puntaje_obtenido: string | null;
+    detalle_puntaje: Record<string, {
+        puntaje_obtenido: string | null;
+        puntaje_max: string;
+        estado: 'automatica' | 'revision';
+        motivo?: string;
+    }> | null;
+    retroalimentacion: string | null;
+    estado_correccion: string;
+    ia_propuesta: {
+        estado: string;
+        version: number;
+        puntaje_sugerido?: string;
+        retroalimentacion?: string | null;
+        items?: {
+            letra: string;
+            puntaje_sugerido: string;
+            puntaje_max: string;
+            valoracion?: string;
+            explicacion?: string;
+            errores?: { tipo: string; descripcion: string; ubicacion?: string }[];
+        }[];
+    } | null;
+    actualizada_en: string;
+    fotos: FotoRespuestaPresencial[];
+}
+
+export interface SeguimientoPresencialDocente {
+    evaluacion: {
+        id: number;
+        titulo: string;
+        distribucion: DistribucionPresencial | null;
+        ponderacion_grupal: number;
+        calificaciones_publicadas_en: string | null;
+    };
+    equipos: {
+        equipo_id: number;
+        nombre: string;
+        integrantes: { estudiante_id: number; nombre: string }[];
+        preguntas: {
+            asignacion_id: number;
+            alcance: AlcanceCriterioPresencial;
+            estudiante_id: number | null;
+            estudiante: string | null;
+            puntaje_max: number;
+            pregunta: {
+                enunciado?: string;
+                tema?: string;
+                incisos?: { letra: string; enunciado?: string }[];
+            };
+            respuesta: RespuestaRevisionPresencial | null;
+        }[];
+    }[];
+}
+
+export interface CalificacionesPresencial {
+    evaluacion: {
+        id: number;
+        titulo: string;
+        formato: 'presencial';
+        distribucion: DistribucionPresencial | null;
+        ponderacion_grupal: number;
+        calificaciones_publicadas_en: string | null;
+    };
+    filas: {
+        estudiante_id: number;
+        nombre_completo: string;
+        equipo_id: number | null;
+        equipo: string | null;
+        nota_compartida: number | null;
+        puntaje_compartido: number | null;
+        maximo_compartido: number;
+        nota_individual: number | null;
+        puntaje_individual: number | null;
+        maximo_individual: number;
+        nota_final: number | null;
+    }[];
+    resumen: { total: number; pendientes: number; pendientes_ia: number };
 }
 
 export interface EspacioTrabajo {

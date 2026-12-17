@@ -69,6 +69,7 @@ function prepararServicio(modoActual: 'individual' | 'colaborativa', extra: Reco
     acceso as unknown as AccesoGrupalService,
     {} as AlmacenEntregas,
     {} as ExtractorTextoService,
+    {} as never,
   );
   jest.spyOn(servicio, 'obtener').mockResolvedValue(null as never);
 
@@ -216,6 +217,9 @@ function prepararPublicacion({
   equipos = 1,
   integrantes = [{ estudiante_id: 1 }],
   estudiantes = [{ estudiante_id: 1 }],
+  formato = 'trabajo',
+  disponibleDesde = null,
+  disponibleHasta = null,
 }: {
   modalidad?: 'documento' | 'preguntas' | 'mixta';
   instrucciones?: string | null;
@@ -223,16 +227,21 @@ function prepararPublicacion({
   equipos?: number;
   integrantes?: { estudiante_id: number }[];
   estudiantes?: { estudiante_id: number }[];
+  formato?: 'trabajo' | 'presencial';
+  disponibleDesde?: Date | null;
+  disponibleHasta?: Date | null;
 } = {}) {
   const evaluacion = {
     evaluacion_grupal_id: 8,
     paralelo_id: 4,
     estado: 'borrador',
     modalidad,
+    formato,
     instrucciones,
     guia_clave: null,
     rubrica: null,
-    disponible_hasta: null,
+    disponible_desde: disponibleDesde,
+    disponible_hasta: disponibleHasta,
   } as unknown as EvaluacionGrupal;
   const repoPreguntas = { countBy: jest.fn().mockResolvedValue(preguntas) };
   const repoEquipos = { countBy: jest.fn().mockResolvedValue(equipos) };
@@ -253,15 +262,20 @@ function prepararPublicacion({
     evaluacionDelDocente: jest.fn().mockResolvedValue(evaluacion),
     estudiantesDelParalelo: jest.fn().mockResolvedValue(estudiantes),
   };
+  const presencial = {
+    problemas: jest.fn().mockResolvedValue([]),
+    publicar: jest.fn(),
+  };
   const servicio = new EvaluacionGrupalService(
     dataSource as unknown as DataSource,
     acceso as unknown as AccesoGrupalService,
     {} as AlmacenEntregas,
     {} as ExtractorTextoService,
+    presencial as never,
   );
   jest.spyOn(servicio, 'obtener').mockResolvedValue(null as never);
 
-  return { servicio, repoEvaluaciones, dataSource };
+  return { servicio, repoEvaluaciones, dataSource, presencial };
 }
 
 describe('EvaluacionGrupalService.publicar', () => {
@@ -313,6 +327,51 @@ describe('EvaluacionGrupalService.publicar', () => {
     });
     expect(contexto.repoEvaluaciones.update).not.toHaveBeenCalled();
   });
+
+  it('requiere una hora de cierre para publicar un examen presencial', async () => {
+    const contexto = prepararPublicacion({
+      formato: 'presencial',
+      disponibleDesde: new Date('2099-01-01T10:00:00.000Z'),
+    });
+
+    await expect(contexto.servicio.publicar(3, 8)).rejects.toMatchObject({
+      response: expect.objectContaining({
+        problemas: expect.arrayContaining(['Define la fecha y hora de cierre del examen.']),
+      }),
+    });
+    expect(contexto.presencial.publicar).not.toHaveBeenCalled();
+  });
+
+  it('requiere una hora de inicio para publicar un examen presencial', async () => {
+    const contexto = prepararPublicacion({
+      formato: 'presencial',
+      disponibleHasta: new Date('2099-01-01T11:00:00.000Z'),
+    });
+
+    await expect(contexto.servicio.publicar(3, 8)).rejects.toMatchObject({
+      response: expect.objectContaining({
+        problemas: expect.arrayContaining(['Define la fecha y hora de inicio del examen.']),
+      }),
+    });
+    expect(contexto.presencial.publicar).not.toHaveBeenCalled();
+  });
+
+  it('rechaza un cierre anterior o igual al inicio del examen presencial', async () => {
+    const contexto = prepararPublicacion({
+      formato: 'presencial',
+      disponibleDesde: new Date('2099-01-01T11:00:00.000Z'),
+      disponibleHasta: new Date('2099-01-01T11:00:00.000Z'),
+    });
+
+    await expect(contexto.servicio.publicar(3, 8)).rejects.toMatchObject({
+      response: expect.objectContaining({
+        problemas: expect.arrayContaining([
+          'La fecha y hora de cierre debe ser posterior al inicio.',
+        ]),
+      }),
+    });
+    expect(contexto.presencial.publicar).not.toHaveBeenCalled();
+  });
 });
 
 describe('EvaluacionGrupalService.crear', () => {
@@ -335,6 +394,7 @@ describe('EvaluacionGrupalService.crear', () => {
       {} as AccesoGrupalService,
       {} as AlmacenEntregas,
       {} as ExtractorTextoService,
+      {} as never,
     );
     return { servicio, repoParalelos, repoEvaluaciones };
   }
@@ -418,6 +478,7 @@ describe('EvaluacionGrupalService.actualizar en evaluaciones publicadas', () => 
       acceso as unknown as AccesoGrupalService,
       almacen as unknown as AlmacenEntregas,
       extractor as unknown as ExtractorTextoService,
+      {} as never,
     );
     jest.spyOn(servicio, 'obtener').mockResolvedValue(null as never);
     jest.spyOn(servicio as unknown as { tieneTrabajo: () => Promise<boolean> }, 'tieneTrabajo').mockResolvedValue(false);

@@ -3,11 +3,16 @@ import { BaseService } from '@/services/api/base.service';
 
 import type {
     CrearEvaluacionGrupalDto,
+    DatosAsignacionesPresenciales,
     DatosEvaluacionGrupal,
     DetalleEvaluacionGrupal,
+    GuardarSeleccionPresencial,
+    CalificacionesPresencial,
     ItemListaEvaluacionGrupal,
     ListadoEquipos,
     PreguntaEditable,
+    SeleccionPresencial,
+    SeguimientoPresencialDocente,
     SeguimientoEquipo,
     TablaCalificaciones,
 } from '../types';
@@ -138,6 +143,99 @@ class EvaluacionesGrupalesService extends BaseService {
 
     bancoPreguntas(id: number, buscar: string) {
         return this.get<{ id: number; enunciado: string }[]>(`/${id}/banco-preguntas?buscar=${encodeURIComponent(buscar)}`);
+    }
+
+    obtenerSeleccion(id: number) {
+        return this.get<SeleccionPresencial>(`/${id}/seleccion`);
+    }
+
+    guardarSeleccion(id: number, datos: GuardarSeleccionPresencial) {
+        return this.put<SeleccionPresencial, GuardarSeleccionPresencial>(`/${id}/seleccion`, datos);
+    }
+
+    asignaciones(id: number) {
+        return this.get<DatosAsignacionesPresenciales>(`/${id}/asignaciones`);
+    }
+
+    seguimientoPresencial(id: number) {
+        return this.get<SeguimientoPresencialDocente>(`/${id}/presencial/seguimiento`);
+    }
+
+    calificacionesPresencial(id: number) {
+        return this.get<CalificacionesPresencial>(`/${id}/presencial/calificaciones`);
+    }
+
+    calificarRespuestaPresencial(
+        id: number,
+        respuestaId: number,
+        datos: { version: number; puntaje: number; retroalimentacion?: string | null },
+    ) {
+        return this.put<SeguimientoPresencialDocente, typeof datos>(
+            `/${id}/presencial/respuestas/${respuestaId}/calificacion`,
+            datos,
+        );
+    }
+
+    solicitarCorreccionIaPresencial(id: number, respuestaId: number) {
+        return this.post<{ respuesta_id: number; estado_correccion: string }, Record<string, never>>(
+            `/${id}/presencial/respuestas/${respuestaId}/ia`,
+            {},
+        );
+    }
+
+    editarPropuestaIaPresencial(
+        id: number,
+        respuestaId: number,
+        datos: { version: number; puntaje: number; retroalimentacion?: string | null },
+    ) {
+        return this.put<SeguimientoPresencialDocente, typeof datos>(
+            `/${id}/presencial/respuestas/${respuestaId}/ia`,
+            datos,
+        );
+    }
+
+    aceptarPropuestaIaPresencial(
+        id: number,
+        respuestaId: number,
+        datos: { version: number; puntaje: number; retroalimentacion?: string | null },
+    ) {
+        return this.post<SeguimientoPresencialDocente, typeof datos>(
+            `/${id}/presencial/respuestas/${respuestaId}/ia/aceptar`,
+            datos,
+        );
+    }
+
+    descartarPropuestaIaPresencial(id: number, respuestaId: number, version: number) {
+        return this.post<SeguimientoPresencialDocente, { version: number }>(
+            `/${id}/presencial/respuestas/${respuestaId}/ia/descartar`,
+            { version },
+        );
+    }
+
+    async cargarFotoRespuestaPresencial(
+        id: number,
+        respuestaId: number,
+        imagenId: string,
+    ): Promise<string> {
+        const respuesta = await apiClient.get<Blob>(
+            `/evaluaciones-grupales/${id}/presencial/respuestas/${respuestaId}/fotos/${encodeURIComponent(imagenId)}/archivo`,
+            { responseType: 'blob' },
+        );
+        return URL.createObjectURL(respuesta.data);
+    }
+
+    publicarCalificacionesPresencial(id: number) {
+        return this.post<CalificacionesPresencial, Record<string, never>>(
+            `/${id}/presencial/calificaciones/publicar`,
+            {},
+        );
+    }
+
+    ocultarCalificacionesPresencial(id: number) {
+        return this.post<CalificacionesPresencial, Record<string, never>>(
+            `/${id}/presencial/calificaciones/ocultar`,
+            {},
+        );
     }
 
     proponerIndividual(id: number, estudianteId: number) {

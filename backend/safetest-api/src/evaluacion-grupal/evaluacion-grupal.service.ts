@@ -38,6 +38,8 @@ import {
   type CamposVisibles,
   corregirNombreArchivo,
 } from './evaluacion-grupal.utils';
+import { SeleccionPresencialService } from './seleccion-presencial.service';
+import { presencialIniciado } from './seleccion-presencial.utils';
 
 export interface PasoPreparacion {
   clave: 'actividad' | 'equipos' | 'configuracion' | 'publicar';
@@ -67,6 +69,7 @@ export class EvaluacionGrupalService {
     private readonly acceso: AccesoGrupalService,
     private readonly almacen: AlmacenEntregas,
     private readonly extractor: ExtractorTextoService,
+    private readonly presencial: SeleccionPresencialService,
   ) {}
 
   // ------------------------------------------------------------------
@@ -211,6 +214,7 @@ export class EvaluacionGrupalService {
         ? dto.disponible_hasta
         : evaluacion.disponible_hasta?.toISOString();
     this.validarFechas(desde, hasta);
+    if (evaluacion.formato === 'presencial') this.validarCambiosPresencial(evaluacion, dto);
 
     if (evaluacion.estado === 'publicada') {
       await this.validarCambiosEnPublicada(evaluacion, dto);
@@ -243,7 +247,10 @@ export class EvaluacionGrupalService {
       cambios,
       configuracionCalificacion(
         modalidad,
-        dto.evaluacion_pares ?? evaluacion.evaluacion_pares,
+        // Un examen presencial no tiene valoración entre compañeros.
+        evaluacion.formato === 'presencial'
+          ? false
+          : (dto.evaluacion_pares ?? evaluacion.evaluacion_pares),
         dto.ponderacion_grupal ?? evaluacion.ponderacion_grupal,
       ),
     );
@@ -294,7 +301,10 @@ export class EvaluacionGrupalService {
   }
 
   async eliminar(docenteId: number, evaluacionId: number): Promise<void> {
-    await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    if (evaluacion.formato === 'presencial' && presencialIniciado(evaluacion)) {
+      throw new ConflictException('El examen ya inició y no se puede eliminar.');
+    }
 
     if (await this.tieneTrabajo(evaluacionId)) {
       throw new ConflictException(
@@ -325,6 +335,9 @@ export class EvaluacionGrupalService {
       throw new BadRequestException('Cada pregunta debe tener un enunciado.');
     }
 
+    if (evaluacion.formato === 'presencial') {
+      throw new BadRequestException('Las preguntas de un examen presencial salen del banco.');
+    }
     if (evaluacion.modalidad === 'documento') {
       throw new BadRequestException(
         'Esta evaluación es solo de documento. Cambia la modalidad para agregar preguntas.',
@@ -467,15 +480,23 @@ export class EvaluacionGrupalService {
       });
     }
 
-    await this.dataSource
-      .getRepository(EvaluacionGrupal)
-      .update({ evaluacion_grupal_id: evaluacionId }, { estado: 'publicada' });
+    if (evaluacion.formato === 'presencial') {
+      await this.presencial.publicar(docenteId, evaluacionId);
+    } else {
+      await this.dataSource
+        .getRepository(EvaluacionGrupal)
+        .update({ evaluacion_grupal_id: evaluacionId }, { estado: 'publicada' });
+    }
 
     return this.obtener(docenteId, evaluacionId);
   }
 
   async despublicar(docenteId: number, evaluacionId: number) {
-    await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    if (evaluacion.formato === 'presencial') {
+      await this.presencial.despublicar(docenteId, evaluacionId);
+      return this.obtener(docenteId, evaluacionId);
+    }
 
     if (await this.tieneTrabajo(evaluacionId)) {
       throw new ConflictException(
@@ -530,6 +551,32 @@ export class EvaluacionGrupalService {
       .getExists();
   }
 
+  private validarCambiosPresencial(
+    evaluacion: EvaluacionGrupal,
+    dto: ActualizarEvaluacionGrupalDto,
+  ): void {
+    if (dto.modalidad !== undefined && dto.modalidad !== 'preguntas') {
+      throw new ConflictException('Un examen presencial no admite documentos.');
+    }
+    if (evaluacion.estado !== 'publicada') return;
+
+    const fecha = dto.disponible_desde;
+    const cambiaInicio =
+      fecha !== undefined &&
+      (fecha ? new Date(fecha).getTime() : null) !== (evaluacion.disponible_desde?.getTime() ?? null);
+    const cambiaEquipos =
+      dto.equipos_bloqueados === false ||
+      (dto.integrantes_por_equipo !== undefined &&
+        dto.integrantes_por_equipo !== evaluacion.integrantes_por_equipo);
+
+    // Mover el inicio permitiría "desiniciar" el examen y volver a repartir.
+    if (cambiaInicio || cambiaEquipos) {
+      throw new ConflictException(
+        'El examen está publicado: el inicio y los equipos no se pueden cambiar.',
+      );
+    }
+  }
+
   private async validarCambiosEnPublicada(
     evaluacion: EvaluacionGrupal,
     dto: ActualizarEvaluacionGrupalDto,
@@ -551,17 +598,38 @@ export class EvaluacionGrupalService {
   ): Promise<PreparacionEvaluacion> {
     const problemas: string[] = [];
     const advertencias: string[] = [];
+    const presencial = evaluacion.formato === 'presencial';
     const usaDocumento = evaluacion.modalidad !== 'preguntas';
     const usaPreguntas = evaluacion.modalidad !== 'documento';
+    // Ya publicado, el snapshot manda: los cambios del banco no afectan.
+    const deSeleccion =
+      presencial && evaluacion.estado !== 'publicada'
+        ? await this.presencial.problemas(evaluacion)
+        : [];
+    problemas.push(...deSeleccion);
     const tieneGuia = Boolean(evaluacion.guia_clave);
 
     if (usaDocumento && !evaluacion.instrucciones?.trim() && !tieneGuia) {
       problemas.push('Explica qué debe entregar el equipo: escribe las instrucciones o sube un documento guía.');
     }
-    if (evaluacion.modalidad === 'preguntas' && !evaluacion.instrucciones?.trim()) {
+    if (!presencial && evaluacion.modalidad === 'preguntas' && !evaluacion.instrucciones?.trim()) {
       problemas.push('Escribe las instrucciones generales del examen grupal.');
     }
-    if (usaPreguntas && totalPreguntas === 0) {
+    if (presencial && !evaluacion.disponible_desde) {
+      problemas.push('Define la fecha y hora de inicio del examen.');
+    }
+    if (presencial && !evaluacion.disponible_hasta) {
+      problemas.push('Define la fecha y hora de cierre del examen.');
+    }
+    if (
+      presencial &&
+      evaluacion.disponible_desde &&
+      evaluacion.disponible_hasta &&
+      evaluacion.disponible_hasta <= evaluacion.disponible_desde
+    ) {
+      problemas.push('La fecha y hora de cierre debe ser posterior al inicio.');
+    }
+    if (!presencial && usaPreguntas && totalPreguntas === 0) {
       problemas.push('Agrega al menos una pregunta.');
     }
     if (evaluacion.disponible_hasta && evaluacion.disponible_hasta < new Date()) {
@@ -599,11 +667,19 @@ export class EvaluacionGrupalService {
     }
 
     const publicada = evaluacion.estado === 'publicada';
-    const fechasOk = !(evaluacion.disponible_hasta && evaluacion.disponible_hasta < new Date());
+    const fechasOk = presencial
+      ? Boolean(
+          evaluacion.disponible_desde &&
+            evaluacion.disponible_hasta &&
+            evaluacion.disponible_hasta > evaluacion.disponible_desde &&
+            evaluacion.disponible_hasta >= new Date(),
+        )
+      : !(evaluacion.disponible_hasta && evaluacion.disponible_hasta < new Date());
     const instruccionesValidas = Boolean(evaluacion.instrucciones?.trim());
-    const actividadOk =
-      (usaDocumento ? instruccionesValidas || tieneGuia : instruccionesValidas) &&
-      (!usaPreguntas || totalPreguntas > 0);
+    const actividadOk = presencial
+      ? deSeleccion.length === 0
+      : (usaDocumento ? instruccionesValidas || tieneGuia : instruccionesValidas) &&
+        (!usaPreguntas || totalPreguntas > 0);
     const piezas = [
       usaDocumento ? 'instrucciones o documento guía' : 'instrucciones generales',
       usaPreguntas ? `preguntas${totalPreguntas > 0 ? ` (${totalPreguntas})` : ''}` : null,
@@ -613,7 +689,9 @@ export class EvaluacionGrupalService {
       {
         clave: 'actividad',
         titulo: 'Define la actividad',
-        detalle: `Qué deben hacer los equipos: ${piezas.join(' y ')}${usaDocumento ? ', rúbrica' : ''}.`,
+        detalle: presencial
+          ? 'Preguntas del banco por tema y dificultad.'
+          : `Qué deben hacer los equipos: ${piezas.join(' y ')}${usaDocumento ? ', rúbrica' : ''}.`,
         hecho: actividadOk,
         ruta: 'actividad',
       },
@@ -631,7 +709,9 @@ export class EvaluacionGrupalService {
         clave: 'configuracion',
         titulo: 'Configura fechas y notas',
         detalle:
-          evaluacion.modalidad === 'documento'
+          presencial
+            ? 'Define el inicio y cierre obligatorios del examen; la hora se controla en el servidor.'
+            : evaluacion.modalidad === 'documento'
             ? 'Define las fechas; la calificación del equipo se aplicará por igual a todos sus integrantes.'
             : 'Fecha de inicio y límite, peso de las notas y valoración entre compañeros.',
         hecho: fechasOk,
@@ -686,6 +766,9 @@ export class EvaluacionGrupalService {
             instrucciones: origen.instrucciones,
             rubrica: origen.rubrica,
             modalidad: origen.modalidad,
+            formato: origen.formato,
+            distribucion: origen.distribucion,
+            modo_seleccion: origen.modo_seleccion,
             modo_respuesta: origen.modo_respuesta,
             integrantes_por_equipo: origen.integrantes_por_equipo,
             ver_otros_equipos: origen.ver_otros_equipos,
@@ -701,6 +784,10 @@ export class EvaluacionGrupalService {
             guia_texto: origen.guia_texto,
           }),
         );
+
+        if (origen.formato === 'presencial') {
+          await this.presencial.copiarSeleccion(manager, evaluacionId, copia.evaluacion_grupal_id);
+        }
 
         const preguntas = await manager.find(PreguntaGrupal, {
           where: { evaluacion_grupal_id: evaluacionId },
@@ -740,6 +827,9 @@ export class EvaluacionGrupalService {
     motivoCorreccion?: string,
   ) {
     const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    if (evaluacion.formato === 'presencial') {
+      throw new ConflictException('Un examen presencial no usa documentos.');
+    }
     if (!archivo) {
       throw new BadRequestException('Adjunta el documento en el campo «archivo»');
     }

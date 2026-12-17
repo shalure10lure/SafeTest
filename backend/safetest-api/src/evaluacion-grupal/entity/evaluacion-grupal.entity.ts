@@ -75,6 +75,17 @@ export class EvaluacionGrupal {
   @Column({ name: 'modo_respuesta', type: 'varchar', length: 12, default: 'colaborativa' })
   modo_respuesta: ModoRespuesta;
 
+  /** trabajo: tareas y entregas. presencial: examen en aula, sin documentos. */
+  @Column({ type: 'varchar', length: 12, default: 'trabajo' })
+  formato: 'trabajo' | 'presencial';
+
+  /** Reparto de preguntas del examen presencial. Independiente de `modalidad`. */
+  @Column({ type: 'varchar', length: 12, nullable: true })
+  distribucion: 'compartida' | 'individual' | 'mixta' | null;
+
+  @Column({ name: 'modo_seleccion', type: 'varchar', length: 12, nullable: true })
+  modo_seleccion: 'manual' | 'aleatorio' | null;
+
   /** Máximo de integrantes por equipo. */
   @Column({ name: 'integrantes_por_equipo', type: 'int', default: 3 })
   integrantes_por_equipo: number;

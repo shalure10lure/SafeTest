@@ -5,7 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DetalleEvaluacionGrupal } from '../types';
 import SeccionEvaluacionGrupal from './SeccionEvaluacionGrupal';
 
-const mocks = vi.hoisted(() => ({ push: vi.fn(), actualizar: vi.fn(), guardarPreguntas: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+    push: vi.fn(),
+    actualizar: vi.fn(),
+    guardarPreguntas: vi.fn(),
+    obtenerSeleccion: vi.fn(),
+    guardarSeleccion: vi.fn(),
+}));
 
 const evaluacion = {
     id: 8,
@@ -27,7 +33,12 @@ vi.mock('../useAccion', () => ({
     }),
 }));
 vi.mock('../services/evaluaciones-grupales.service', () => ({
-    evaluacionesGrupalesService: { actualizar: mocks.actualizar, guardarPreguntas: mocks.guardarPreguntas },
+    evaluacionesGrupalesService: {
+        actualizar: mocks.actualizar,
+        guardarPreguntas: mocks.guardarPreguntas,
+        obtenerSeleccion: mocks.obtenerSeleccion,
+        guardarSeleccion: mocks.guardarSeleccion,
+    },
 }));
 // Se reemplazan las partes que no participan en el guardado del paso.
 vi.mock('./MarcoEvaluacionGrupal', () => ({
@@ -37,7 +48,19 @@ vi.mock('./PestanaEquipos', () => ({ default: () => null }));
 vi.mock('./ResultadosGrupal', () => ({ default: () => null }));
 vi.mock('./ResumenEvaluacionGrupal', () => ({ default: () => null }));
 
-beforeEach(() => Object.values(mocks).forEach((mock) => mock.mockReset()));
+beforeEach(() => {
+    Object.values(mocks).forEach((mock) => mock.mockReset());
+    mocks.obtenerSeleccion.mockResolvedValue({
+        formato: 'trabajo',
+        distribucion: null,
+        modo_seleccion: null,
+        iniciado: false,
+        criterios: [],
+        preguntas: [],
+        temas: [],
+        banco: [],
+    });
+});
 afterEach(cleanup);
 
 const siguiente = () => fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
@@ -63,6 +86,41 @@ describe('Paso «actividad» en borrador', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Guardar instrucciones y rúbrica' }));
         await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledTimes(1));
         await waitFor(() => expect(generar.disabled).toBe(false));
+    });
+
+    it('al guardar el formato presencial oculta el flujo de preguntas de trabajo', async () => {
+        const seleccionTrabajo = {
+            formato: 'trabajo',
+            distribucion: null,
+            modo_seleccion: null,
+            iniciado: false,
+            criterios: [],
+            preguntas: [],
+            temas: [{ tema_id: 7, nombre: 'Álgebra' }],
+            banco: [{
+                pregunta_id: 41,
+                tema_id: 7,
+                dificultad: 'media',
+                enunciado: 'Resuelve 2x = 8',
+                puntaje: 2,
+            }],
+        };
+        mocks.obtenerSeleccion.mockResolvedValue(seleccionTrabajo);
+        mocks.guardarSeleccion.mockResolvedValue({
+            ...seleccionTrabajo,
+            formato: 'presencial',
+            distribucion: 'compartida',
+            modo_seleccion: 'aleatorio',
+        });
+        render(<SeccionEvaluacionGrupal id={8} seccion="actividad" />);
+
+        expect(await screen.findByRole('heading', { name: 'Preguntas' })).toBeTruthy();
+        fireEvent.click(await screen.findByRole('button', { name: 'Configurar como examen presencial' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar selección' }));
+
+        await waitFor(() => expect(mocks.guardarSeleccion).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByRole('heading', { name: 'Preguntas' })).toBeNull());
+        expect(screen.getByRole('heading', { name: 'Selección del examen presencial' })).toBeTruthy();
     });
 
     it('guarda instrucciones y preguntas antes de avanzar', async () => {

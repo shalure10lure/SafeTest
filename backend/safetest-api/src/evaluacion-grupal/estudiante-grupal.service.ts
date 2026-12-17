@@ -31,6 +31,7 @@ import { EvaluacionGrupalService } from './evaluacion-grupal.service';
 import { PreguntaGrupal } from './entity/pregunta-grupal.entity';
 import { RespuestaGrupal } from './entity/respuesta-grupal.entity';
 import { TareaEquipo } from './entity/tarea-equipo.entity';
+import { RendicionPresencialGrupal } from './entity/rendicion-presencial.entity';
 import { ValoracionPar } from './entity/valoracion-par.entity';
 import {
   aNumero,
@@ -99,6 +100,20 @@ export class EstudianteGrupalService {
         .andWhere('c.estudiante_id = :estudianteId', { estudianteId })
         .getMany(),
     ]);
+    const equipoIds = [...new Set(integrantes.map((i) => i.equipo_grupal_id))];
+    const rendiciones =
+      equipoIds.length > 0
+        ? await this.dataSource
+            .getRepository(RendicionPresencialGrupal)
+            .createQueryBuilder('r')
+            .where('r.evaluacion_grupal_id IN (:...ids)', { ids })
+            .andWhere('r.equipo_grupal_id IN (:...equipoIds)', { equipoIds })
+            .andWhere(
+              "(r.alcance = 'compartida' AND r.estudiante_id IS NULL) OR (r.alcance = 'individual' AND r.estudiante_id = :estudianteId)",
+              { estudianteId },
+            )
+            .getMany()
+        : [];
 
     return evaluaciones.map((evaluacion) => {
       const mio = integrantes.find((i) => i.evaluacion_grupal_id === evaluacion.evaluacion_grupal_id);
@@ -115,20 +130,40 @@ export class EstudianteGrupalService {
         califIndividuales.find((c) => c.evaluacion_grupal_id === evaluacion.evaluacion_grupal_id)
           ?.nota_individual,
       );
+      const intentos = rendiciones.filter(
+        (r) =>
+          r.evaluacion_grupal_id === evaluacion.evaluacion_grupal_id &&
+          r.equipo_grupal_id === equipoId,
+      );
+      const alcancesRequeridos =
+        evaluacion.formato !== 'presencial'
+          ? []
+          : evaluacion.distribucion === 'mixta'
+            ? ['compartida', 'individual']
+            : evaluacion.distribucion
+              ? [evaluacion.distribucion]
+              : [];
 
       return {
         id: evaluacion.evaluacion_grupal_id,
         titulo: evaluacion.titulo,
         modalidad: evaluacion.modalidad,
+        formato: evaluacion.formato,
         materia: evaluacion.paralelo.materia?.nombre ?? null,
         paralelo: evaluacion.paralelo.nombre_paralelo,
         disponible_desde: evaluacion.disponible_desde,
         disponible_hasta: evaluacion.disponible_hasta,
         estado_ventana: estadoVentana(evaluacion),
         equipo: mio ? { id: mio.equipo_grupal_id, nombre: mio.equipo.nombre } : null,
-        entregado: mio?.equipo.entregado_en != null,
+        entregado:
+          evaluacion.formato === 'presencial'
+            ? alcancesRequeridos.length > 0 &&
+              alcancesRequeridos.every((alcance) =>
+                intentos.some((r) => r.alcance === alcance && r.estado !== 'en_curso'),
+              )
+            : mio?.equipo.entregado_en != null,
         calificaciones_publicadas: publicada,
-        nota_final: publicada
+        nota_final: publicada && evaluacion.formato !== 'presencial'
           ? calcularNotaFinal(grupal, individual, evaluacion.ponderacion_grupal, evaluacion.modalidad)
           : null,
       };

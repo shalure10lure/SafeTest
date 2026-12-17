@@ -8,6 +8,8 @@ import GuiaPaso from './GuiaPaso';
 import MarcoEvaluacionGrupal from './MarcoEvaluacionGrupal';
 import PestanaEquipos from './PestanaEquipos';
 import PestanaPreguntas from './PestanaPreguntas';
+import SeleccionPresencial from './SeleccionPresencial';
+import SeguimientoPresencialDocente from './SeguimientoPresencialDocente';
 import PiePaso from './PiePaso';
 import ResultadosGrupal from './ResultadosGrupal';
 import ResumenEvaluacionGrupal from './ResumenEvaluacionGrupal';
@@ -20,10 +22,15 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
     const formulario = useRef<GuardadoPaso>(null);
     const preguntas = useRef<GuardadoPaso>(null);
     const guia = useRef<GuardadoPaso>(null);
+    const seleccionPresencial = useRef<GuardadoPaso>(null);
     const [contenidoIaPendiente, setContenidoIaPendiente] = useState(false);
+    const [modoPresencial, setModoPresencial] = useState(false);
 
     /** Guarda en orden y se detiene en el primer fallo. Los bloques ausentes se omiten. */
     const guardarPaso = async () => {
+        if (modoPresencial) {
+            return seleccionPresencial.current ? seleccionPresencial.current.guardar() : true;
+        }
         for (const bloque of [formulario, preguntas, guia]) {
             if (bloque.current && !(await bloque.current.guardar())) return false;
         }
@@ -52,16 +59,27 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
                     case 'actividad':
                         return (
                             <div className="space-y-8">
-                                <SeccionFormulario
-                                    evaluacion={evaluacion}
-                                    ref={formulario}
-                                    secciones={['actividad']}
-                                    textoBoton="Guardar instrucciones y rúbrica"
-                                    onCambio={actualizar}
-                                    onContenidoIaPendiente={setContenidoIaPendiente}
-                                />
-                                {evaluacion.modalidad !== 'preguntas' && <GuiaDocumento ref={guia} evaluacion={evaluacion} onCambio={actualizar} />}
-                                {evaluacion.modalidad !== 'documento' && (
+                                {!modoPresencial && (
+                                    <SeccionFormulario
+                                        evaluacion={evaluacion}
+                                        ref={formulario}
+                                        secciones={['actividad']}
+                                        textoBoton="Guardar instrucciones y rúbrica"
+                                        onCambio={actualizar}
+                                        onContenidoIaPendiente={setContenidoIaPendiente}
+                                    />
+                                )}
+                                {!modoPresencial && evaluacion.modalidad !== 'preguntas' && (
+                                    <GuiaDocumento ref={guia} evaluacion={evaluacion} onCambio={actualizar} />
+                                )}
+                                {evaluacion.modalidad === 'preguntas' && (
+                                    <SeleccionPresencial
+                                        ref={seleccionPresencial}
+                                        evaluacion={evaluacion}
+                                        onFormatoPresencial={setModoPresencial}
+                                    />
+                                )}
+                                {!modoPresencial && evaluacion.modalidad !== 'documento' && (
                                     <section aria-label="Preguntas" className="space-y-3">
                                         <h2 className="text-base font-semibold">Preguntas</h2>
                                         <PestanaPreguntas
@@ -106,6 +124,8 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
                             <Alerta tono="info" titulo="Todavía no hay resultados">
                                 Publica la evaluación (paso «Resumen») para que los estudiantes trabajen y puedas revisar y calificar.
                             </Alerta>
+                        ) : evaluacion.formato === 'presencial' ? (
+                            <SeguimientoPresencialDocente evaluacionId={id} />
                         ) : (
                             <ResultadosGrupal evaluacion={evaluacion} />
                         );

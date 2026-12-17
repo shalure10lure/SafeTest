@@ -29,8 +29,13 @@ import {
   GuardarRespuestaGrupalDto,
   GuardarValoracionesDto,
 } from './dto/estudiante-grupal.dto';
+import {
+  EntregarPresencialDto,
+  GuardarRespuestaPresencialDto,
+} from './dto/rendicion-presencial.dto';
 import { EntregaTamanoFilter } from './entrega-tamano.filter';
 import { EstudianteGrupalService } from './estudiante-grupal.service';
+import { RendicionPresencialService } from './rendicion-presencial.service';
 
 type Usuario = { id: number; tipo: 'docente' | 'estudiante' };
 
@@ -39,7 +44,10 @@ type Usuario = { id: number; tipo: 'docente' | 'estudiante' };
 @UseGuards(JwtAuthGuard, EstudianteGuard)
 @UseFilters(EntregaTamanoFilter)
 export class EvaluacionGrupalEstudianteController {
-  constructor(private readonly servicio: EstudianteGrupalService) {}
+  constructor(
+    private readonly servicio: EstudianteGrupalService,
+    private readonly presencial: RendicionPresencialService,
+  ) {}
 
   private estudianteId(req: Request): number {
     return (req.user as Usuario).id;
@@ -53,6 +61,96 @@ export class EvaluacionGrupalEstudianteController {
   @Get(':id')
   obtener(@Param('id', ParseIntPipe) id: number, @Req() req: Request) {
     return this.servicio.obtener(this.estudianteId(req), id);
+  }
+
+  @Get(':id/presencial')
+  obtenerRendicionPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: Request,
+  ) {
+    return this.presencial.obtener(this.estudianteId(req), id);
+  }
+
+  @Put(':id/presencial/asignaciones/:asignacionId/respuesta')
+  guardarRespuestaPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('asignacionId', ParseIntPipe) asignacionId: number,
+    @Body() dto: GuardarRespuestaPresencialDto,
+    @Req() req: Request,
+  ) {
+    return this.presencial.guardarRespuesta(
+      this.estudianteId(req),
+      id,
+      asignacionId,
+      dto,
+    );
+  }
+
+  @Post(':id/presencial/entregar')
+  @HttpCode(HttpStatus.OK)
+  entregarPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: EntregarPresencialDto,
+    @Req() req: Request,
+  ) {
+    return this.presencial.entregar(this.estudianteId(req), id, dto);
+  }
+
+  @Post(':id/presencial/asignaciones/:asignacionId/incisos/:letra/fotos')
+  @UseInterceptors(FileInterceptor('archivo'))
+  subirFotoPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('asignacionId', ParseIntPipe) asignacionId: number,
+    @Param('letra') letra: string,
+    @UploadedFile() archivo: ArchivoSubido | undefined,
+    @Req() req: Request,
+  ) {
+    return this.presencial.subirFoto(
+      this.estudianteId(req),
+      id,
+      asignacionId,
+      letra,
+      archivo,
+    );
+  }
+
+  @Delete(':id/presencial/asignaciones/:asignacionId/fotos/:imagenId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async eliminarFotoPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('asignacionId', ParseIntPipe) asignacionId: number,
+    @Param('imagenId') imagenId: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    await this.presencial.eliminarFoto(
+      this.estudianteId(req),
+      id,
+      asignacionId,
+      imagenId,
+    );
+  }
+
+  @Get(':id/presencial/asignaciones/:asignacionId/fotos/:imagenId/archivo')
+  async descargarFotoPresencial(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('asignacionId', ParseIntPipe) asignacionId: number,
+    @Param('imagenId') imagenId: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const archivo = await this.presencial.obtenerArchivoFoto(
+      this.estudianteId(req),
+      id,
+      asignacionId,
+      imagenId,
+    );
+    res.set({
+      'Content-Type': archivo.mime,
+      'Content-Disposition': 'inline',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-store',
+    });
+    return new StreamableFile(archivo.contenido);
   }
 
   @Post(':id/tareas')

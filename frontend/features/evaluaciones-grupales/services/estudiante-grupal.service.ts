@@ -1,9 +1,11 @@
 import { BaseService } from '@/services/api/base.service';
+import apiClient from '@/lib/axios/client';
 
 import type {
     EspacioTrabajo,
     EstadoTarea,
     ItemListaEstudiante,
+    RendicionPresencialEstudiante,
     RespuestaGuardada,
 } from '../types';
 import { descargarArchivo } from './evaluaciones-grupales.service';
@@ -19,6 +21,51 @@ class EstudianteGrupalService extends BaseService {
 
     obtener(id: number) {
         return this.get<EspacioTrabajo>(`/${id}`);
+    }
+
+    obtenerRendicionPresencial(id: number) {
+        return this.get<RendicionPresencialEstudiante>(`/${id}/presencial`);
+    }
+
+    guardarRespuestaPresencial(
+        id: number,
+        asignacionId: number,
+        contenido: RendicionPresencialEstudiante['preguntas'][number]['respuesta']['contenido'],
+        version: number,
+    ) {
+        return this.put<{ asignacion_id: number; version: number; actualizado_en: string }, {
+            version: number;
+            contenido: typeof contenido;
+        }>(`/${id}/presencial/asignaciones/${asignacionId}/respuesta`, { version, contenido });
+    }
+
+    entregarPresencial(id: number, alcance: 'compartida' | 'individual') {
+        return this.post<{ estado: string }, { alcance: typeof alcance }>(
+            `/${id}/presencial/entregar`,
+            { alcance },
+        );
+    }
+
+    subirFotoPresencial(id: number, asignacionId: number, letra: string, archivo: File) {
+        const formulario = new FormData();
+        formulario.append('archivo', archivo);
+        return this.post<{ imagen_id: string; version: number }, FormData>(
+            `/${id}/presencial/asignaciones/${asignacionId}/incisos/${encodeURIComponent(letra)}/fotos`,
+            formulario,
+            { headers: { 'Content-Type': undefined }, timeout: 60000 },
+        );
+    }
+
+    eliminarFotoPresencial(id: number, asignacionId: number, imagenId: string) {
+        return this.delete<void>(`/${id}/presencial/asignaciones/${asignacionId}/fotos/${encodeURIComponent(imagenId)}`);
+    }
+
+    async cargarFotoPresencial(id: number, asignacionId: number, imagenId: string) {
+        const respuesta = await apiClient.get<Blob>(
+            `/estudiante/evaluaciones-grupales/${id}/presencial/asignaciones/${asignacionId}/fotos/${encodeURIComponent(imagenId)}/archivo`,
+            { responseType: 'blob' },
+        );
+        return URL.createObjectURL(respuesta.data);
     }
 
     crearTarea(id: number, titulo: string, asignada_a_id: number | null, descripcion: string | null = null) {

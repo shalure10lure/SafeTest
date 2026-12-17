@@ -16,7 +16,7 @@ import { CalificacionEquipo } from './entity/calificacion-equipo.entity';
 import { EntregaGrupal } from './entity/entrega-grupal.entity';
 import { EquipoGrupal } from './entity/equipo-grupal.entity';
 import { EquipoIntegrante } from './entity/equipo-integrante.entity';
-import type { EvaluacionGrupal } from './entity/evaluacion-grupal.entity';
+import { EvaluacionGrupal } from './entity/evaluacion-grupal.entity';
 import { RespuestaGrupal } from './entity/respuesta-grupal.entity';
 import { TareaEquipo } from './entity/tarea-equipo.entity';
 import { ValoracionPar } from './entity/valoracion-par.entity';
@@ -45,6 +45,7 @@ export class EquiposGrupalesService {
     this.exigirEquiposEditables(evaluacion);
 
     await this.dataSource.transaction(async (manager) => {
+      await this.bloquearSiRepartido(manager, evaluacionId);
       const existentes = await manager.find(EquipoGrupal, {
         where: { evaluacion_grupal_id: evaluacionId },
       });
@@ -119,9 +120,10 @@ export class EquiposGrupalesService {
       );
     }
 
-    await this.dataSource
-      .getRepository(EquipoGrupal)
-      .delete({ equipo_grupal_id: equipoId });
+    await this.dataSource.transaction(async (manager) => {
+      await this.bloquearSiRepartido(manager, evaluacionId);
+      await manager.delete(EquipoGrupal, { equipo_grupal_id: equipoId });
+    });
 
     return this.armarListado(evaluacion);
   }
@@ -137,6 +139,7 @@ export class EquiposGrupalesService {
     this.exigirEquiposEditables(evaluacion);
 
     await this.dataSource.transaction(async (manager) => {
+      await this.bloquearSiRepartido(manager, evaluacionId);
       const destino = await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId, manager);
       this.exigirEquipoSinEntrega(destino);
 
@@ -184,6 +187,7 @@ export class EquiposGrupalesService {
     this.exigirEquiposEditables(evaluacion);
 
     await this.dataSource.transaction(async (manager) => {
+      await this.bloquearSiRepartido(manager, evaluacionId);
       const origen = await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId, manager);
       this.exigirEquipoSinEntrega(origen);
       const pertenece = await manager.existsBy(EquipoIntegrante, {
@@ -214,6 +218,7 @@ export class EquiposGrupalesService {
     const advertencias: string[] = [];
 
     await this.dataSource.transaction(async (manager) => {
+      await this.bloquearSiRepartido(manager, evaluacionId);
       if (dto.rehacer) {
         const equipos = await manager.find(EquipoGrupal, {
           where: { evaluacion_grupal_id: evaluacionId },
@@ -320,6 +325,19 @@ export class EquiposGrupalesService {
     if (equipo.entregado_en) {
       throw new ConflictException(
         `«${equipo.nombre}» ya entregó su trabajo final: no se puede cambiar su composición.`,
+      );
+    }
+  }
+
+  /** Un examen presencial publicado ya tiene preguntas repartidas por equipo. */
+  private async bloquearSiRepartido(manager: EntityManager, evaluacionId: number): Promise<void> {
+    const actual = await manager.findOne(EvaluacionGrupal, {
+      where: { evaluacion_grupal_id: evaluacionId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (actual?.formato === 'presencial' && actual.estado === 'publicada') {
+      throw new ConflictException(
+        'El examen ya está publicado y repartido: los equipos no se pueden cambiar.',
       );
     }
   }

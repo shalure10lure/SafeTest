@@ -3,6 +3,20 @@ import { MulterModule } from '@nestjs/platform-express';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { IaModule } from '../ia/ia.module';
+import { AlmacenImagenesPregunta } from '../pregunta/recursos/almacen-imagenes-pregunta';
+import { RecursosConfigModule } from '../pregunta/recursos/recursos-config.module';
+import {
+  AsignacionPreguntaGrupal,
+  CriterioGrupal,
+  SeleccionPreguntaGrupal,
+  SnapshotPreguntaGrupal,
+} from './entity/examen-presencial.entity';
+import {
+  RendicionPresencialGrupal,
+  RespuestaPresencialGrupal,
+  RespuestaImagenPresencialGrupal,
+} from './entity/rendicion-presencial.entity';
+import { SeleccionPresencialService } from './seleccion-presencial.service';
 import { ExtractorTextoService } from '../materialacademico/extraccion/extractor-texto.service';
 import { AccesoGrupalService } from './acceso-grupal.service';
 import { AlmacenEntregas, maxBytesEntrega } from './almacen-entregas';
@@ -26,6 +40,9 @@ import { EstudianteGrupalService } from './estudiante-grupal.service';
 import { EvaluacionGrupalDocenteController } from './evaluacion-grupal-docente.controller';
 import { EvaluacionGrupalEstudianteController } from './evaluacion-grupal-estudiante.controller';
 import { EvaluacionGrupalService } from './evaluacion-grupal.service';
+import { RendicionPresencialService } from './rendicion-presencial.service';
+import { RendicionPresencialWorker } from './rendicion-presencial.worker';
+import { AlmacenImagenesRespuesta } from '../examen/almacen-imagenes-respuesta';
 
 /**
  * Evaluaciones grupales: equipos, trabajo colaborativo, entregas por equipo,
@@ -51,7 +68,15 @@ import { EvaluacionGrupalService } from './evaluacion-grupal.service';
       ValoracionPar,
       AvisoEvaluacionGrupal,
       CorreccionEvaluacionGrupal,
+      CriterioGrupal,
+      SeleccionPreguntaGrupal,
+      SnapshotPreguntaGrupal,
+      AsignacionPreguntaGrupal,
+      RendicionPresencialGrupal,
+      RespuestaPresencialGrupal,
+      RespuestaImagenPresencialGrupal,
     ]),
+    RecursosConfigModule,
     IaModule,
     MulterModule.register({ limits: { fileSize: maxBytesEntrega(), files: 1 } }),
   ],
@@ -65,6 +90,11 @@ import { EvaluacionGrupalService } from './evaluacion-grupal.service';
     CalificacionGrupalService,
     EstudianteGrupalService,
     PropuestasPreguntasService,
+    SeleccionPresencialService,
+    RendicionPresencialService,
+    RendicionPresencialWorker,
+    AlmacenImagenesRespuesta,
+    AlmacenImagenesPregunta,
   ],
 })
 export class EvaluacionGrupalModule {}

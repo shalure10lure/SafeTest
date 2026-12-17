@@ -50,7 +50,9 @@ export default function ListaEstudianteGrupal() {
                 return (
                     <li key={item.id}>
                         <Link
-                            href={ROUTES.estudiante.evaluacionGrupal(item.id)}
+                            href={item.formato === 'presencial'
+                                ? ROUTES.estudiante.evaluacionPresencialGrupal(item.id)
+                                : ROUTES.estudiante.evaluacionGrupal(item.id)}
                             className="block h-full space-y-3 rounded-xl border border-border bg-card p-5 shadow-sm transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
                         >
                             <div className="flex items-start justify-between gap-2">
