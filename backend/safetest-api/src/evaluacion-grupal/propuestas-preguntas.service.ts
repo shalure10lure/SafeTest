@@ -31,14 +31,24 @@ export class PropuestasPreguntasService {
   }
 
   async generar(docenteId: number, evaluacionId: number, cantidad: number) {
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 5) {
+      throw new BadRequestException('La cantidad debe ser un número entero entre 1 y 5.');
+    }
+
     const { evaluacion, materia } = await this.contexto(docenteId, evaluacionId);
+    const instrucciones = evaluacion.instrucciones?.trim();
+    const rubrica = evaluacion.rubrica?.trim();
+    if (!instrucciones || !rubrica) {
+      throw new BadRequestException(
+        'Guarda las instrucciones y la rúbrica antes de generar preguntas con IA.',
+      );
+    }
+
     const materiales = [
-      { titulo: 'Instrucciones del docente', texto: evaluacion.instrucciones?.trim() ?? '' },
+      { titulo: 'Instrucciones del docente', texto: instrucciones },
+      { titulo: 'Rúbrica o criterios de evaluación', texto: rubrica },
       { titulo: evaluacion.guia_nombre ?? 'Documento guía', texto: evaluacion.modalidad === 'preguntas' ? '' : (evaluacion.guia_texto?.trim().slice(0, 20000) ?? '') },
     ].filter((m) => m.texto);
-    if (materiales.length === 0) {
-      throw new BadRequestException('Escribe las instrucciones o adjunta un documento guía con texto legible.');
-    }
 
     try {
       const resultado = await this.ia.generarPreguntas({
@@ -49,12 +59,18 @@ export class PropuestasPreguntasService {
         dificultad: 'media',
         materiales,
       });
-      return filtrarPropuestasValidas(resultado.preguntas, 'desarrollo', 'media', cantidad)
+      const propuestas = filtrarPropuestasValidas(resultado.preguntas, 'desarrollo', 'media', cantidad)
         .filter((p) => !p.recursos?.length && !p.opciones?.length)
         .map((p) => ({
           enunciado: p.enunciado,
           sin_evidencia: p.verificacion?.evidencia_en_material === false,
         }));
+      if (propuestas.length !== cantidad) {
+        throw new ConflictException(
+          `La IA generó ${propuestas.length} de ${cantidad} preguntas válidas. Ajusta las instrucciones o la rúbrica e inténtalo de nuevo.`,
+        );
+      }
+      return propuestas;
     } catch (error) {
       if (error instanceof ErrorGeneracionIa) throw new ConflictException(error.message);
       throw error;

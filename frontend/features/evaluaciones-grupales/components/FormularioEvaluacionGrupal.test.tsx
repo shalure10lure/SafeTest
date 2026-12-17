@@ -22,6 +22,27 @@ const inicial: DatosEvaluacionGrupal = {
 afterEach(cleanup);
 
 describe('FormularioEvaluacionGrupal', () => {
+    it('incluye la rúbrica en modalidad preguntas y marca su edición para volver a guardar', () => {
+        const onGuardar = vi.fn();
+        const onContenidoIaEdicion = vi.fn();
+        render(
+            <FormularioEvaluacionGrupal
+                inicial={{ ...inicial, rubrica: 'Criterios iniciales' }}
+                secciones={['actividad']}
+                textoBoton="Guardar instrucciones y rúbrica"
+                ocupado={false}
+                onGuardar={onGuardar}
+                onContenidoIaEdicion={onContenidoIaEdicion}
+            />,
+        );
+
+        const rubrica = screen.getByRole('textbox', { name: /Rúbrica o criterios de evaluación/ });
+        fireEvent.change(rubrica, { target: { value: 'Criterios actualizados' } });
+
+        expect(onContenidoIaEdicion).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('button', { name: 'Guardar instrucciones y rúbrica' })).toBeTruthy();
+    });
+
     it('exige instrucciones generales con contenido antes de guardar un examen grupal', () => {
         const onGuardar = vi.fn();
         render(

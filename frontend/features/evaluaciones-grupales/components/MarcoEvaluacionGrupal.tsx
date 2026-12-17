@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Copy, Trash2 } from 'lucide-react';
@@ -29,7 +29,7 @@ export const pasosGrupal = (modalidad: DetalleEvaluacionGrupal['modalidad']): st
     'Configuración',
     'Resumen',
 ];
-const SECCION_DEL_PASO: SeccionGrupal[] = ['informacion', 'actividad', 'equipos', 'configuracion', 'resumen'];
+export const SECCION_DEL_PASO: SeccionGrupal[] = ['informacion', 'actividad', 'equipos', 'configuracion', 'resumen'];
 
 export const rutaPasoGrupal = (id: number, paso: number): string =>
     ROUTES.docente.evaluacionGrupalSeccion(id, SECCION_DEL_PASO[paso - 1] as SeccionGrupal);
@@ -65,6 +65,29 @@ export default function MarcoEvaluacionGrupal({ id, actual, children }: Props) {
     const [confirmarBorrado, setConfirmarBorrado] = useState(false);
     const [duplicando, setDuplicando] = useState(false);
     const evaluacion = local && local.id === id ? local : cargada;
+    const [indicadores, setIndicadores] = useState<{ equipos: number; entregas: number; calificados: number } | null>(null);
+    const publicadaCargada = evaluacion?.estado === 'publicada';
+
+    // Indicadores informativos: si fallan, la cabecera se muestra igual sin ellos.
+    useEffect(() => {
+        if (!publicadaCargada) return;
+        let activo = true;
+        servicio
+            .tabla(id)
+            .then((r) => {
+                if (!activo) return;
+                const lista = r.equipos ?? [];
+                setIndicadores({
+                    equipos: lista.length,
+                    entregas: lista.filter((e) => e.entregado_en).length,
+                    calificados: lista.filter((e) => e.nota_grupal !== null && e.nota_grupal !== undefined).length,
+                });
+            })
+            .catch(() => activo && setIndicadores(null));
+        return () => {
+            activo = false;
+        };
+    }, [id, publicadaCargada]);
 
     const eliminar = async () => {
         setConfirmarBorrado(false);
@@ -107,6 +130,13 @@ export default function MarcoEvaluacionGrupal({ id, actual, children }: Props) {
                         <Badge tono="blue">{tipoEvaluacion(evaluacion.modalidad)}</Badge>
                         <span className="text-muted-foreground">Límite: {fechaHora(evaluacion.disponible_hasta)}</span>
                     </div>
+                    {!esBorrador && indicadores && (
+                        <dl className="mt-3 flex flex-wrap gap-2 text-xs" aria-label="Indicadores de la evaluación">
+                            <Indicador etiqueta="Equipos" valor={indicadores.equipos} />
+                            <Indicador etiqueta="Entregas realizadas" valor={`${indicadores.entregas}/${indicadores.equipos}`} />
+                            <Indicador etiqueta="Equipos calificados" valor={`${indicadores.calificados}/${indicadores.equipos}`} />
+                        </dl>
+                    )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <button type="button" className={FORM_SECONDARY} disabled={ocupado} onClick={() => setDuplicando(true)}>
@@ -140,7 +170,7 @@ export default function MarcoEvaluacionGrupal({ id, actual, children }: Props) {
                         ))}
                     </div>
                     <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
-                        <span className="px-2 text-xs text-muted-foreground">Editar (los estudiantes verán un aviso):</span>
+                        <span className="px-2 text-xs text-muted-foreground">Administrar (corregir exige indicar el motivo y avisa a los estudiantes):</span>
                         {EDITAR_PUBLICADA.map((a) => (
                             <EnlaceSeccion key={a.seccion} id={id} seccion={a.seccion} etiqueta={a.etiqueta} activo={actual === a.seccion} pequeno />
                         ))}
@@ -200,5 +230,14 @@ function EnlaceSeccion({
         >
             {etiqueta}
         </Link>
+    );
+}
+
+function Indicador({ etiqueta, valor }: { etiqueta: string; valor: string | number }) {
+    return (
+        <div className="rounded-lg border border-border bg-card px-3 py-1.5">
+            <dt className="text-muted-foreground">{etiqueta}</dt>
+            <dd className="text-sm font-semibold">{valor}</dd>
+        </div>
     );
 }

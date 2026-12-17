@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CheckCircle2, Circle, Lock, Send } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
@@ -9,6 +9,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FORM_PRIMARY } from '@/components/ui/form-styles';
 
 import { fechaHora } from '../formato';
+import { descripcionEntregaFinal, partesEvaluacion } from '../mensajes';
 import { estudianteGrupalService as servicio } from '../services/estudiante-grupal.service';
 import type { EspacioTrabajo } from '../types';
 import { useAccion } from '../useAccion';
@@ -24,9 +25,12 @@ interface Props {
 export default function EntregaFinal({ espacio, fueraDeFecha, onActualizar }: Props) {
     const { ocupado, ejecutar } = useAccion();
     const [confirmar, setConfirmar] = useState(false);
+    // Evita dobles clics y entregas concurrentes desde esta pantalla.
+    const enCurso = useRef(false);
     const entregado = espacio.equipo?.entregado ?? null;
     const usaDocumento = espacio.evaluacion.modalidad !== 'preguntas';
     const usaPreguntas = espacio.evaluacion.modalidad !== 'documento';
+    const partes = partesEvaluacion(espacio);
 
     if (entregado) {
         return (
@@ -57,20 +61,33 @@ export default function EntregaFinal({ espacio, fueraDeFecha, onActualizar }: Pr
     ];
 
     const entregar = async () => {
-        setConfirmar(false);
-        const nuevo = await ejecutar(
-            () => servicio.entregarTrabajo(espacio.evaluacion.id),
-            'No se pudo entregar el trabajo',
-            'Trabajo entregado. Tu equipo ya no puede modificarlo.',
-        );
-        if (nuevo) onActualizar(nuevo);
+        if (enCurso.current) return;
+        enCurso.current = true;
+        try {
+            // El diálogo sigue abierto («Procesando…») hasta que el servidor responda.
+            const nuevo = await ejecutar(
+                () => servicio.entregarTrabajo(espacio.evaluacion.id),
+                'No se pudo entregar el trabajo',
+                'Trabajo entregado. Tu equipo ya no puede modificarlo.',
+            );
+            setConfirmar(false);
+            if (nuevo) {
+                onActualizar(nuevo);
+            } else {
+                // Si otro integrante ya entregó, se refleja el mismo estado sin recargar la página.
+                const actual = await servicio.obtener(espacio.evaluacion.id).catch(() => null);
+                if (actual) onActualizar(actual);
+            }
+        } finally {
+            enCurso.current = false;
+        }
     };
 
     return (
         <Card className="space-y-4 border-primary/40 p-5">
             <CardHeader
                 titulo="Entrega final del equipo"
-                descripcion="Cuando el trabajo del equipo esté listo, cualquier integrante lo entrega por todos. Es una sola vez. Tus respuestas individuales y tu valoración se entregan aparte."
+                descripcion={descripcionEntregaFinal(partes)}
             />
             <ul className="space-y-1.5">
                 {pasos.map((paso) => (
@@ -94,9 +111,15 @@ export default function EntregaFinal({ espacio, fueraDeFecha, onActualizar }: Pr
                 textoConfirmar="Sí, entregar"
                 procesando={ocupado}
                 onConfirmar={() => void entregar()}
-                onCancelar={() => setConfirmar(false)}
+                onCancelar={() => !ocupado && setConfirmar(false)}
             >
-                <p>Después de entregar, nadie de tu equipo podrá modificar las tareas, las respuestas ni el documento.</p>
+                <p>
+                    Esta entrega corresponde a <strong>todo el equipo{espacio.equipo ? ` (${espacio.equipo.nombre})` : ''}</strong>, no solo a ti.
+                </p>
+                <p>
+                    Una vez entregada <strong>no podrá modificarse</strong>: nadie del equipo podrá cambiar las tareas, las respuestas del equipo
+                    {usaDocumento ? ' ni el documento' : ''}. Si fue un error, solo tu docente puede reabrirla.
+                </p>
                 {sinResponder > 0 && (
                     <p className="mt-2 font-medium">Todavía hay {sinResponder} pregunta(s) sin responder.</p>
                 )}

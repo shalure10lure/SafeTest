@@ -21,17 +21,17 @@ class EstudianteGrupalService extends BaseService {
         return this.get<EspacioTrabajo>(`/${id}`);
     }
 
-    crearTarea(id: number, titulo: string, asignada_a_id: number | null) {
-        return this.post<EspacioTrabajo, { titulo: string; asignada_a_id: number | null }>(
+    crearTarea(id: number, titulo: string, asignada_a_id: number | null, descripcion: string | null = null) {
+        return this.post<EspacioTrabajo, { titulo: string; descripcion: string | null; asignada_a_id: number | null }>(
             `/${id}/tareas`,
-            { titulo, asignada_a_id },
+            { titulo, descripcion, asignada_a_id },
         );
     }
 
     actualizarTarea(
         id: number,
         tareaId: number,
-        cambios: { titulo?: string; estado?: EstadoTarea; asignada_a_id?: number | null },
+        cambios: { titulo?: string; descripcion?: string | null; estado?: EstadoTarea; asignada_a_id?: number | null },
     ) {
         return this.put<EspacioTrabajo, typeof cambios>(`/${id}/tareas/${tareaId}`, cambios);
     }

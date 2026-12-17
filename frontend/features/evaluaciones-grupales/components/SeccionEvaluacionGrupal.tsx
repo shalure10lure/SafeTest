@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 import type { GuardadoPaso, SeccionGrupal } from '../types';
 import GuiaDocumento from './GuiaDocumento';
@@ -20,6 +20,7 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
     const formulario = useRef<GuardadoPaso>(null);
     const preguntas = useRef<GuardadoPaso>(null);
     const guia = useRef<GuardadoPaso>(null);
+    const [contenidoIaPendiente, setContenidoIaPendiente] = useState(false);
 
     /** Guarda en orden y se detiene en el primer fallo. Los bloques ausentes se omiten. */
     const guardarPaso = async () => {
@@ -55,14 +56,20 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
                                     evaluacion={evaluacion}
                                     ref={formulario}
                                     secciones={['actividad']}
-                                    textoBoton={evaluacion.modalidad === 'preguntas' ? 'Guardar instrucciones' : 'Guardar instrucciones y rúbrica'}
+                                    textoBoton="Guardar instrucciones y rúbrica"
                                     onCambio={actualizar}
+                                    onContenidoIaPendiente={setContenidoIaPendiente}
                                 />
                                 {evaluacion.modalidad !== 'preguntas' && <GuiaDocumento ref={guia} evaluacion={evaluacion} onCambio={actualizar} />}
                                 {evaluacion.modalidad !== 'documento' && (
                                     <section aria-label="Preguntas" className="space-y-3">
                                         <h2 className="text-base font-semibold">Preguntas</h2>
-                                        <PestanaPreguntas ref={preguntas} evaluacion={evaluacion} onCambio={actualizar} />
+                                        <PestanaPreguntas
+                                            ref={preguntas}
+                                            evaluacion={evaluacion}
+                                            contenidoIaPendiente={contenidoIaPendiente}
+                                            onCambio={actualizar}
+                                        />
                                     </section>
                                 )}
                                 {borrador && <PiePaso id={id} anterior="informacion" siguiente="equipos" guardar={guardarPaso} />}

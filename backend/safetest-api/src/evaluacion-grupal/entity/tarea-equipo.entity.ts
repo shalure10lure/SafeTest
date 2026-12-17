@@ -18,6 +18,10 @@ export class TareaEquipo {
   @Column({ type: 'varchar', length: 200 })
   titulo: string;
 
+  /** Detalle de la tarea, separado del título. */
+  @Column({ type: 'text', nullable: true })
+  descripcion: string | null;
+
   @Column({ type: 'varchar', length: 12, default: 'pendiente' })
   estado: EstadoTarea;
 

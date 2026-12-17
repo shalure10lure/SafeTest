@@ -1,11 +1,13 @@
 import {
   calcularNotaFinal,
+  corregirNombreArchivo,
   describirCambios,
   estadoVentana,
   mezclar,
   nombreEquipo,
   promedio,
   recortarTexto,
+  separarTituloDescripcion,
   siguienteNumeroEquipo,
   tamanosDeEquipos,
 } from './evaluacion-grupal.utils';
@@ -125,6 +127,7 @@ describe('evaluacion-grupal.utils', () => {
       descripcion: null,
       instrucciones: 'Haz esto',
       rubrica: null,
+      ver_otros_equipos: false,
       ponderacion_grupal: 70,
       evaluacion_pares: true,
       disponible_desde: null,
@@ -150,6 +153,66 @@ describe('evaluacion-grupal.utils', () => {
 
     it('avisa cuando se quita la fecha límite', () => {
       expect(describirCambios(base, { ...base, disponible_hasta: null })).toEqual(['Se quitó la fecha límite.']);
+    });
+
+    it('describe el cambio de visibilidad de la composición de equipos', () => {
+      expect(describirCambios(base, { ...base, ver_otros_equipos: true })).toContain(
+        'Ahora podrás ver la composición de los demás equipos.',
+      );
+    });
+  });
+});
+
+describe('corregirNombreArchivo', () => {
+  const original = 'PROYECTO GRUPAL ANÁLISIS Y DISEÑO D.txt';
+  const comoLlegaDeMulter = Buffer.from(original, 'utf8').toString('latin1');
+
+  it('recupera tildes y Ñ decodificadas como latin1', () => {
+    expect(comoLlegaDeMulter).not.toBe(original);
+    expect(corregirNombreArchivo(comoLlegaDeMulter)).toBe(original);
+  });
+
+  it('no decodifica dos veces un nombre ya correcto', () => {
+    expect(corregirNombreArchivo(original)).toBe(original);
+    expect(corregirNombreArchivo(corregirNombreArchivo(comoLlegaDeMulter))).toBe(original);
+    expect(corregirNombreArchivo('canción año.pdf')).toBe('canción año.pdf');
+  });
+
+  it('respeta ASCII, vacío y nulos', () => {
+    expect(corregirNombreArchivo('informe.pdf')).toBe('informe.pdf');
+    expect(corregirNombreArchivo('')).toBe('');
+    expect(corregirNombreArchivo(null)).toBeNull();
+  });
+});
+
+describe('separarTituloDescripcion', () => {
+  it('separa las etiquetas pegadas en el título', () => {
+    expect(separarTituloDescripcion('Título: Investigar antecedentes Descripción: Buscar tres fuentes y resumirlas')).toEqual({
+      titulo: 'Investigar antecedentes',
+      descripcion: 'Buscar tres fuentes y resumirlas',
+    });
+    expect(separarTituloDescripcion('Titulo: Diagramas\nDescripcion: Clases y secuencia')).toEqual({
+      titulo: 'Diagramas',
+      descripcion: 'Clases y secuencia',
+    });
+  });
+
+  it('quita etiquetas sueltas y respeta campos ya separados', () => {
+    expect(separarTituloDescripcion('Título: Redactar conclusiones', 'Descripción: Una página')).toEqual({
+      titulo: 'Redactar conclusiones',
+      descripcion: 'Una página',
+    });
+    expect(separarTituloDescripcion('Revisar el informe', 'Ortografía y formato')).toEqual({
+      titulo: 'Revisar el informe',
+      descripcion: 'Ortografía y formato',
+    });
+    expect(separarTituloDescripcion('Solo título')).toEqual({ titulo: 'Solo título', descripcion: null });
+  });
+
+  it('pasa las líneas extra del título a la descripción', () => {
+    expect(separarTituloDescripcion('Preparar exposición\nCon diapositivas', null)).toEqual({
+      titulo: 'Preparar exposición',
+      descripcion: 'Con diapositivas',
     });
   });
 });

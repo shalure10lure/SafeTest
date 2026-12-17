@@ -16,6 +16,7 @@ import { evaluacionesGrupalesService as servicio } from '../services/evaluacione
 import type { DetalleEvaluacionGrupal } from '../types';
 import { useAccion } from '../useAccion';
 import ContenidoGuardado from './ContenidoGuardado';
+import { pasosGrupal, SECCION_DEL_PASO } from './MarcoEvaluacionGrupal';
 
 interface Props {
     evaluacion: DetalleEvaluacionGrupal;
@@ -31,7 +32,12 @@ export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props)
     const [confirmarBorrador, setConfirmarBorrador] = useState(false);
     const publicada = evaluacion.estado === 'publicada';
     const { pasos, problemas, advertencias } = evaluacion.preparacion;
-    const previos = pasos.filter((p) => p.clave !== 'publicar');
+    const titulosPasos = pasosGrupal(evaluacion.modalidad);
+    // Mismo orden, numeración y nombres que la barra de pasos de arriba.
+    const posicion = (ruta: string) => SECCION_DEL_PASO.indexOf(ruta as (typeof SECCION_DEL_PASO)[number]);
+    const previos = pasos
+        .filter((p) => p.clave !== 'publicar' && posicion(p.ruta) >= 0)
+        .sort((a, b) => posicion(a.ruta) - posicion(b.ruta));
     const indiceActual = previos.findIndex((p) => !p.hecho);
     const listaParaPublicar = indiceActual === -1 && problemas.length === 0;
 
@@ -95,7 +101,7 @@ export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props)
                                 )}
                                 <div className="min-w-0 flex-1">
                                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                                        {indice + 1}. {paso.titulo}
+                                        {posicion(paso.ruta) + 1}. {titulosPasos[posicion(paso.ruta)] ?? paso.titulo}
                                         {actual && <Badge tono="blue">Sigue este paso</Badge>}
                                     </p>
                                     <p className="text-xs text-muted-foreground">{paso.detalle}</p>

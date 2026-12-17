@@ -22,6 +22,11 @@ export class CrearTareaDto {
   titulo: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(2000, { message: 'La descripción es demasiado larga' })
+  descripcion?: string | null;
+
+  @IsOptional()
   @IsInt()
   @Min(1)
   asignada_a_id?: number | null;
@@ -33,6 +38,12 @@ export class ActualizarTareaDto {
   @IsNotEmpty()
   @MaxLength(200)
   titulo?: string;
+
+  /** null o vacío borra la descripción. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000, { message: 'La descripción es demasiado larga' })
+  descripcion?: string | null;
 
   @IsOptional()
   @IsIn(ESTADOS_TAREA, { message: 'Estado de tarea no válido' })

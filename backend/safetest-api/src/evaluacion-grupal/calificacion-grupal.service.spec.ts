@@ -31,6 +31,9 @@ function prepararServicio({
     evaluacion_grupal_id: 8,
     paralelo_id: 4,
     titulo: 'Evaluación grupal',
+    instrucciones: 'Instrucciones generales',
+    rubrica: 'Rúbrica inicial',
+    guia_texto: 'Guía inicial',
     modalidad,
     estado: 'publicada',
     ponderacion_grupal: ponderacion,
@@ -42,6 +45,17 @@ function prepararServicio({
     nombre_completo: `Estudiante ${indice + 1}`,
   }));
   const equipos = [{ equipo_grupal_id: 20, nombre: 'Equipo 1', entregado_en: null }];
+  const calificacion = {
+    calificacion_equipo_id: 30,
+    evaluacion_grupal_id: 8,
+    equipo_grupal_id: 20,
+    ia_estado: 'lista',
+    ia_puntaje: '88.00',
+    ia_resuelta: false,
+    ia_entrega_version: 1,
+    ia_detalle: null,
+    ia_solicitada_en: null,
+  } as unknown as CalificacionEquipo;
   const integrantes = estudiantes.map((estudiante) => ({
     estudiante_id: estudiante.estudiante_id,
     equipo_grupal_id: 20,
@@ -51,9 +65,16 @@ function prepararServicio({
   const repositorioEvaluaciones = { update: jest.fn().mockResolvedValue({ affected: 1 }) };
   repositorios.set(EquipoGrupal, { find: jest.fn().mockResolvedValue(equipos) });
   repositorios.set(EquipoIntegrante, { find: jest.fn().mockResolvedValue(integrantes) });
-  repositorios.set(CalificacionEquipo, {
+  const repoCalificacion = {
     find: jest.fn().mockResolvedValue([{ equipo_grupal_id: 20, nota_grupal: notaGrupal }]),
-  });
+    findOne: jest.fn().mockResolvedValue(calificacion),
+    update: jest.fn().mockResolvedValue({ affected: 1 }),
+  };
+  const repoEntrega = {
+    find: jest.fn().mockResolvedValue([]),
+    findOne: jest.fn().mockResolvedValue({ version: 1 }),
+  };
+  repositorios.set(CalificacionEquipo, repoCalificacion);
   repositorios.set(CalificacionIndividual, {
     find: jest.fn().mockResolvedValue(
       notaIndividual === null
@@ -62,7 +83,7 @@ function prepararServicio({
     ),
   });
   repositorios.set(ValoracionPar, { find: jest.fn().mockResolvedValue([]) });
-  repositorios.set(EntregaGrupal, { find: jest.fn().mockResolvedValue([]) });
+  repositorios.set(EntregaGrupal, repoEntrega);
   repositorios.set(EvaluacionGrupal, repositorioEvaluaciones);
 
   const dataSource = {
@@ -71,6 +92,7 @@ function prepararServicio({
   const acceso = {
     evaluacionDelDocente: jest.fn().mockResolvedValue(evaluacion),
     estudiantesDelParalelo: jest.fn().mockResolvedValue(estudiantes),
+    equipoDeEvaluacion: jest.fn().mockResolvedValue(equipos[0]),
   };
   const servicio = new CalificacionGrupalService(
     dataSource as unknown as DataSource,
@@ -79,7 +101,7 @@ function prepararServicio({
     {} as IaConfig,
   );
 
-  return { servicio, acceso, repositorioEvaluaciones };
+  return { servicio, acceso, evaluacion, calificacion, repoCalificacion, repoEntrega, repositorioEvaluaciones };
 }
 
 describe('CalificacionGrupalService', () => {
@@ -125,5 +147,107 @@ describe('CalificacionGrupalService', () => {
         nota_individual: 75,
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it.each([
+    ['rúbrica', 'rubrica', 'Rúbrica actualizada'],
+    ['instrucciones', 'instrucciones', 'Instrucciones actualizadas'],
+    ['guía', 'guia_texto', 'Guía actualizada'],
+  ])('impide aceptar una propuesta si cambió la %s usada para generarla', async (_nombre, campo, valor) => {
+    const contexto = prepararServicio({ modalidad: 'documento' });
+    const huella = (
+      contexto.servicio as unknown as {
+        huellaConfiguracionIa: (evaluacion: EvaluacionGrupal) => string;
+      }
+    ).huellaConfiguracionIa(contexto.evaluacion);
+    contexto.calificacion.ia_detalle = {
+      criterios: [],
+      advertencias: [],
+      puntos_por_verificar: 0,
+      desglose: false,
+      huella_configuracion: huella,
+    };
+    (contexto.evaluacion as unknown as Record<string, unknown>)[campo] = valor;
+
+    await expect(contexto.servicio.aceptarIa(3, 8, 20)).rejects.toThrow(/cambiaron después de esta revisión/);
+    expect(contexto.repoCalificacion.update).not.toHaveBeenCalled();
+  });
+
+  it('no permite aceptar una propuesta antigua que no guardó la huella de configuración', async () => {
+    const contexto = prepararServicio({ modalidad: 'documento' });
+    contexto.calificacion.ia_detalle = null;
+    await expect(contexto.servicio.aceptarIa(3, 8, 20)).rejects.toThrow(/cambiaron después de esta revisión/);
+    expect(contexto.repoCalificacion.update).not.toHaveBeenCalled();
+  });
+
+  it('permite aceptar la propuesta cuando la configuración sigue igual', async () => {
+    const contexto = prepararServicio({ modalidad: 'documento' });
+    const huella = (
+      contexto.servicio as unknown as {
+        huellaConfiguracionIa: (evaluacion: EvaluacionGrupal) => string;
+      }
+    ).huellaConfiguracionIa(contexto.evaluacion);
+    contexto.calificacion.ia_detalle = {
+      criterios: [],
+      advertencias: [],
+      puntos_por_verificar: 0,
+      desglose: false,
+      huella_configuracion: huella,
+    };
+    jest.spyOn(contexto.servicio, 'seguimientoEquipo').mockResolvedValue(null as never);
+
+    await contexto.servicio.aceptarIa(3, 8, 20);
+
+    expect(contexto.repoCalificacion.update).toHaveBeenCalledWith(
+      { calificacion_equipo_id: 30 },
+      expect.objectContaining({ nota_grupal: '88.00', ia_resuelta: true }),
+    );
+  });
+
+  it('limpia toda la propuesta anterior al solicitar una nueva revisión sin tocar la nota oficial', async () => {
+    const contexto = prepararServicio({ modalidad: 'documento' });
+    contexto.evaluacion.estado = 'publicada';
+    contexto.evaluacion.disponible_hasta = new Date('2000-01-01');
+    contexto.repoEntrega.findOne.mockResolvedValue({
+      version: 2,
+      texto_extraido: 'Documento actualizado',
+    } as EntregaGrupal);
+    contexto.calificacion.nota_grupal = '73.00';
+    contexto.calificacion.observaciones = 'Observación oficial';
+    contexto.calificacion.ia_puntaje = '88.00';
+    contexto.calificacion.ia_valoracion = 'Propuesta anterior';
+    contexto.calificacion.ia_explicacion = 'Análisis anterior';
+    contexto.calificacion.ia_errores = [{ tipo: 'contenido', descripcion: 'Error anterior' }];
+    contexto.calificacion.ia_detalle = { criterios: [{ nombre: 'Antiguo' }] };
+    contexto.calificacion.ia_confianza = 0.9;
+    contexto.calificacion.ia_proveedor = 'proveedor-anterior';
+    contexto.calificacion.ia_modelo = 'modelo-anterior';
+    contexto.calificacion.ia_entrega_version = 1;
+    const ejecutarIa = contexto.servicio as unknown as {
+      ejecutarIa: (evaluacion: EvaluacionGrupal, entrega: EntregaGrupal, calificacionId: number, solicitadaEn: Date) => Promise<void>;
+    };
+    jest.spyOn(ejecutarIa, 'ejecutarIa').mockResolvedValue(undefined);
+    jest.spyOn(contexto.servicio, 'seguimientoEquipo').mockResolvedValue(null as never);
+
+    await contexto.servicio.solicitarIa(3, 8, 20);
+
+    expect(contexto.repoCalificacion.update).toHaveBeenCalledWith(
+      { calificacion_equipo_id: 30 },
+      expect.objectContaining({
+        ia_estado: 'procesando',
+        ia_puntaje: null,
+        ia_valoracion: null,
+        ia_explicacion: null,
+        ia_errores: [],
+        ia_detalle: null,
+        ia_confianza: null,
+        ia_proveedor: null,
+        ia_modelo: null,
+        ia_entrega_version: null,
+        ia_resuelta: false,
+      }),
+    );
+    expect(contexto.repoCalificacion.update.mock.calls[0][1]).not.toHaveProperty('nota_grupal');
+    expect(contexto.repoCalificacion.update.mock.calls[0][1]).not.toHaveProperty('observaciones');
   });
 });

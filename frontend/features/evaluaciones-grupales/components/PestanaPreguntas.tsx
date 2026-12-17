@@ -9,13 +9,15 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FORM_INPUT, FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 
 import { nota } from '../formato';
-import PropuestasPreguntas from './PropuestasPreguntas';
+import PropuestasPreguntas, { normalizarEnunciadoPregunta } from './PropuestasPreguntas';
+import CampoMotivo, { MOTIVO_MINIMO } from './CampoMotivo';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
 import type { DetalleEvaluacionGrupal, GuardadoPaso, ModoRespuesta, PreguntaEditable } from '../types';
 import { useAccion } from '../useAccion';
 
 interface Props {
     evaluacion: DetalleEvaluacionGrupal;
+    contenidoIaPendiente?: boolean;
     onCambio: (nueva: DetalleEvaluacionGrupal) => void;
     /** En borrador, el «Siguiente» del paso guarda a través de esta referencia. */
     ref?: Ref<GuardadoPaso>;
@@ -26,7 +28,7 @@ const MODOS: { valor: ModoRespuesta; etiqueta: string }[] = [
     { valor: 'individual', etiqueta: 'Cada integrante responde' },
 ];
 
-export default function PestanaPreguntas({ evaluacion, onCambio, ref }: Props) {
+export default function PestanaPreguntas({ evaluacion, contenidoIaPendiente = false, onCambio, ref }: Props) {
     const contenedor = useRef<HTMLDivElement>(null);
     const { ocupado, ejecutar } = useAccion();
     const [preguntas, setPreguntas] = useState<PreguntaEditable[]>(
@@ -36,6 +38,7 @@ export default function PestanaPreguntas({ evaluacion, onCambio, ref }: Props) {
     const [pidiendoAviso, setPidiendoAviso] = useState(false);
     const [preguntaAEliminar, setPreguntaAEliminar] = useState<number | null>(null);
     const [aviso, setAviso] = useState('');
+    const [intento, setIntento] = useState(false);
     const publicada = evaluacion.estado === 'publicada';
 
     const total = preguntas.reduce((suma, p) => suma + (Number.isFinite(p.puntaje) ? p.puntaje : 0), 0);
@@ -75,6 +78,7 @@ export default function PestanaPreguntas({ evaluacion, onCambio, ref }: Props) {
 
     const guardar = async (notaAviso?: string) => {
         setPidiendoAviso(false);
+        setIntento(false);
         const nueva = await ejecutar(
             () => servicio.guardarPreguntas(evaluacion.id, preguntas, notaAviso?.trim() || undefined),
             'No se pudieron guardar las preguntas',
@@ -114,7 +118,7 @@ export default function PestanaPreguntas({ evaluacion, onCambio, ref }: Props) {
         <div ref={contenedor} className="space-y-4">
             {publicada && (
                 <Alerta tono="aviso" titulo="Evaluación publicada">
-                    Si cambias preguntas, los estudiantes verán un aviso. No puedes cambiar quién responde una pregunta que ya tiene respuestas.
+                    Si cambias preguntas debes indicar el motivo; los estudiantes verán un aviso. No puedes cambiar quién responde una pregunta que ya tiene respuestas.
                 </Alerta>
             )}
             {error && <Alerta tono="error" titulo={error} />}
@@ -122,9 +126,20 @@ export default function PestanaPreguntas({ evaluacion, onCambio, ref }: Props) {
             <PropuestasPreguntas
                 evaluacionId={evaluacion.id}
                 lleno={preguntas.length >= 50}
+                existentes={preguntas.map((pregunta) => pregunta.enunciado)}
+                puedeGenerar={
+                    !contenidoIaPendiente &&
+                    Boolean(evaluacion.instrucciones?.trim()) &&
+                    Boolean(evaluacion.rubrica?.trim())
+                }
                 onAgregar={(enunciado) =>
                     setPreguntas((l) =>
-                        l.length >= 50 || l.some((p) => p.enunciado.trim() === enunciado.trim())
+                        l.length >= 50 ||
+                        l.some(
+                            (p) =>
+                                normalizarEnunciadoPregunta(p.enunciado) ===
+                                normalizarEnunciadoPregunta(enunciado),
+                        )
                             ? l
                             : [...l, { enunciado: enunciado.slice(0, 4000), puntaje: 1, modo_respuesta: evaluacion.modo_respuesta }],
                     )
@@ -257,23 +272,17 @@ export default function PestanaPreguntas({ evaluacion, onCambio, ref }: Props) {
 
             <ConfirmDialog
                 abierto={pidiendoAviso}
-                titulo="Avisar a los estudiantes"
-                textoConfirmar="Guardar y avisar"
+                titulo="Corregir preguntas publicadas"
+                textoConfirmar="Confirmar corrección"
                 procesando={ocupado}
-                onConfirmar={() => void guardar(aviso)}
-                onCancelar={() => setPidiendoAviso(false)}
+                onConfirmar={() => (aviso.trim().length < MOTIVO_MINIMO ? setIntento(true) : void guardar(aviso))}
+                onCancelar={() => {
+                    setPidiendoAviso(false);
+                    setIntento(false);
+                }}
             >
-                <p>La evaluación ya está publicada. Los estudiantes verán el aviso «Se modificaron las preguntas».</p>
-                <label className="mt-3 block text-sm font-medium">
-                    Mensaje adicional <span className="font-normal text-muted-foreground">(opcional)</span>
-                    <textarea
-                        className={`${FORM_INPUT} mt-1 min-h-20`}
-                        maxLength={400}
-                        value={aviso}
-                        placeholder="Ej.: Agregué la pregunta 3, no afecta lo que ya respondieron."
-                        onChange={(e) => setAviso(e.target.value)}
-                    />
-                </label>
+                <p>La evaluación ya está publicada. Los estudiantes verán el aviso «Se modificaron las preguntas» con el motivo y la corrección quedará registrada.</p>
+                <CampoMotivo valor={aviso} onCambio={setAviso} mostrarError={intento} />
             </ConfirmDialog>
         </div>
     );

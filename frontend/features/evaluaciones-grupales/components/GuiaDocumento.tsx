@@ -11,6 +11,7 @@ import { tamano } from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
 import type { DetalleEvaluacionGrupal, GuardadoPaso } from '../types';
 import { useAccion } from '../useAccion';
+import CampoMotivo, { MOTIVO_MINIMO } from './CampoMotivo';
 
 interface Props {
     evaluacion: DetalleEvaluacionGrupal;
@@ -29,6 +30,9 @@ export default function GuiaDocumento({ evaluacion, onCambio, ref }: Props) {
     const [error, setError] = useState('');
     const guia = evaluacion.guia;
     const publicada = evaluacion.estado === 'publicada';
+    const [motivo, setMotivo] = useState('');
+    const [intento, setIntento] = useState(false);
+    const motivoValido = !publicada || motivo.trim().length >= MOTIVO_MINIMO;
 
     const elegir = (nuevo: File | null) => {
         setError('');
@@ -45,13 +49,19 @@ export default function GuiaDocumento({ evaluacion, onCambio, ref }: Props) {
 
     const subir = async () => {
         if (!archivo) return true;
+        if (!motivoValido) {
+            setIntento(true);
+            return false;
+        }
         const nueva = await ejecutar(
-            () => servicio.subirGuia(evaluacion.id, archivo),
+            () => servicio.subirGuia(evaluacion.id, archivo, publicada ? motivo.trim() : undefined),
             'No se pudo subir el documento',
             guia ? 'Documento guía reemplazado.' : 'Documento guía agregado.',
         );
         if (nueva) {
             setArchivo(null);
+            setMotivo('');
+            setIntento(false);
             if (entrada.current) entrada.current.value = '';
             onCambio(nueva);
         }
@@ -62,8 +72,13 @@ export default function GuiaDocumento({ evaluacion, onCambio, ref }: Props) {
     useImperativeHandle(ref, () => ({ guardar: async () => (error ? false : subir()) }));
 
     const quitar = async () => {
-        const nueva = await ejecutar(() => servicio.quitarGuia(evaluacion.id), 'No se pudo quitar el documento', 'Documento guía eliminado.');
-        if (nueva) onCambio(nueva);
+        if (!motivoValido) return setIntento(true);
+        const nueva = await ejecutar(() => servicio.quitarGuia(evaluacion.id, publicada ? motivo.trim() : undefined), 'No se pudo quitar el documento', 'Documento guía eliminado.');
+        if (nueva) {
+            setMotivo('');
+            setIntento(false);
+            onCambio(nueva);
+        }
     };
 
     return (
@@ -73,7 +88,12 @@ export default function GuiaDocumento({ evaluacion, onCambio, ref }: Props) {
                 descripcion="Sube el enunciado, el formato esperado o una lectura en PDF, DOCX o TXT. Los estudiantes lo descargan y la IA lo usa como contexto al corregir."
             />
             {publicada && (
-                <Alerta tono="aviso">Los estudiantes verán un aviso cuando agregues, reemplaces o quites el documento.</Alerta>
+                <>
+                    <Alerta tono="aviso">
+                        Para agregar, reemplazar o quitar el documento debes indicar el motivo. Los estudiantes verán un aviso y el cambio queda registrado.
+                    </Alerta>
+                    <CampoMotivo valor={motivo} onCambio={setMotivo} mostrarError={intento} />
+                </>
             )}
             {error && <Alerta tono="error" titulo={error} />}
 

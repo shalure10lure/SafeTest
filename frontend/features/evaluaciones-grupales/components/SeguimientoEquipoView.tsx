@@ -12,8 +12,10 @@ import { ROUTES } from '@/constants/routes';
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 
 import { fechaHora, nota, tamano } from '../formato';
+import HistorialActividad from './HistorialActividad';
+import ModalAviso from './ModalAviso';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
-import type { IntegranteSeguimiento, SeguimientoEquipo } from '../types';
+import type { EstadoEvidencia, IntegranteSeguimiento, SeguimientoEquipo } from '../types';
 import { useAccion } from '../useAccion';
 
 interface Props {
@@ -47,7 +49,18 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
         return () => clearInterval(temporizador);
     }, [iaProcesando, recargar]);
 
-    if (error && !datos) return <Alerta tono="error" titulo="No se pudo cargar el seguimiento">{error}</Alerta>;
+    if (error && !datos) {
+        return (
+            <Alerta tono="error" titulo="No se pudo cargar el seguimiento">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{error}</span>
+                    <button type="button" className={FORM_SECONDARY} onClick={() => void recargar()}>
+                        Reintentar
+                    </button>
+                </div>
+            </Alerta>
+        );
+    }
     if (!datos) return <p className="text-sm text-muted-foreground" aria-live="polite">Cargando equipo…</p>;
 
     const { evaluacion, calificacion, entrega } = datos;
@@ -217,8 +230,8 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                             {ia.estado === 'lista' && ia.puntaje !== null && (
                                 <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4">
                                     {ia.desactualizada && (
-                                        <Alerta tono="aviso" titulo="El equipo cambió su entrega después de esta revisión">
-                                            Pide una nueva revisión: esta propuesta ya no corresponde al documento actual.
+                                        <Alerta tono="aviso" titulo="La entrega o la configuración cambió después de esta revisión">
+                                            Pide una nueva revisión: la propuesta ya no corresponde a las instrucciones, rúbrica, guía o documento actuales.
                                         </Alerta>
                                     )}
                                     <p className="text-sm">
@@ -229,6 +242,7 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                                         )}
                                     </p>
                                     {ia.valoracion && <p className="text-sm font-medium">{ia.valoracion}</p>}
+                                    {ia.detalle && <CriteriosIa detalle={ia.detalle} />}
                                     {ia.errores.length > 0 && (
                                         <ul className="list-disc space-y-0.5 pl-5 text-sm">
                                             {ia.errores.slice(0, 3).map((e, i) => (
@@ -305,16 +319,16 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
 
             {/* ----------------- Nota del equipo ----------------- */}
             <NotaEquipo
-                key={`${calificacion.nota_grupal}-${calificacion.observaciones}`}
                 datos={datos}
                 ocupado={ocupado}
                 onGuardar={async (valor, observaciones) => {
+                    // El éxito se comunica solo después de que el servidor responde bien.
                     const nuevo = await ejecutar(
                         () => servicio.calificarEquipo(evaluacionId, equipoId, valor, observaciones),
                         'No se pudo guardar la nota del equipo',
-                        'Nota del equipo guardada.',
                     );
                     if (nuevo) setDatos(nuevo);
+                    return nuevo !== null;
                 }}
             />
 
@@ -424,8 +438,14 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                         {datos.tareas.map((t) => (
                             <li key={t.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                                 <span className="min-w-0">
-                                    {t.titulo}
+                                    <span className="break-words">{t.titulo}</span>
                                     <span className="block text-xs text-muted-foreground">{t.asignada_a ?? 'Sin responsable'}</span>
+                                    {t.descripcion && (
+                                        <details className="mt-1">
+                                            <summary className="cursor-pointer text-xs font-medium text-primary">Ver descripción</summary>
+                                            <span className="mt-1 block whitespace-pre-wrap break-words text-xs text-muted-foreground">{t.descripcion}</span>
+                                        </details>
+                                    )}
                                 </span>
                                 <Badge tono={t.estado === 'completada' ? 'emerald' : t.estado === 'en_proceso' ? 'blue' : 'slate'}>
                                     {ETIQUETA_TAREA[t.estado]}
@@ -434,22 +454,7 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                         ))}
                     </ul>
                 </details>
-                <details>
-                    <summary className="cursor-pointer text-sm font-semibold">Historial de actividad ({datos.actividad.length})</summary>
-                    <p className="mt-1 text-xs text-muted-foreground">Evidencia de participación, no una nota: más acciones no significa mejor trabajo.</p>
-                    {datos.actividad.length === 0 ? (
-                        <p className="mt-2 rounded-lg bg-muted/40 px-3 py-4 text-sm text-muted-foreground">Aún no hay actividad registrada.</p>
-                    ) : (
-                        <ul className="mt-2 max-h-96 divide-y divide-border overflow-y-auto">
-                            {datos.actividad.map((a) => (
-                                <li key={a.id} className="py-2 text-sm">
-                                    <span className="font-medium">{a.estudiante ?? 'Sistema'}</span> {a.detalle.charAt(0).toLowerCase() + a.detalle.slice(1)}
-                                    <span className="block text-xs text-muted-foreground">{fechaHora(a.fecha)}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </details>
+                <HistorialActividad actividad={datos.actividad} error={error} onReintentar={() => void recargar()} />
             </Card>
 
             <ConfirmDialog
@@ -516,21 +521,44 @@ function NotaEquipo({
 }: {
     datos: SeguimientoEquipo;
     ocupado: boolean;
-    onGuardar: (nota: number, observaciones: string) => void;
+    onGuardar: (nota: number, observaciones: string) => Promise<boolean>;
 }) {
     const { calificacion, evaluacion } = datos;
-    const [valor, setValor] = useState(calificacion.nota_grupal === null ? '' : String(calificacion.nota_grupal));
-    const [observaciones, setObservaciones] = useState(calificacion.observaciones ?? '');
+    // Último valor oficial guardado (lo que devuelve el servidor); lo escrito se compara contra esto.
+    const guardadoValor = calificacion.nota_grupal === null ? '' : String(calificacion.nota_grupal);
+    const guardadoObs = calificacion.observaciones ?? '';
+    const [valor, setValor] = useState(guardadoValor);
+    const [observaciones, setObservaciones] = useState(guardadoObs);
     const [error, setError] = useState('');
+    const [exito, setExito] = useState(false);
+    const guardando = useRef(false);
     const origen = { manual: 'puesta por ti', ia: 'aceptada de la IA', ia_editada: 'propuesta de la IA, editada por ti' } as const;
 
-    const guardar = () => {
+    // Si el servidor trae otra nota (aceptar propuesta, recarga), el formulario se alinea con ella.
+    const [base, setBase] = useState(`${guardadoValor}|${guardadoObs}`);
+    if (base !== `${guardadoValor}|${guardadoObs}`) {
+        setBase(`${guardadoValor}|${guardadoObs}`);
+        setValor(guardadoValor);
+        setObservaciones(guardadoObs);
+    }
+
+    const calificada = calificacion.nota_grupal !== null;
+    const hayCambios = valor.trim() !== guardadoValor || observaciones.trim() !== guardadoObs.trim();
+    const bloqueado = ocupado || (calificada && !hayCambios);
+
+    const guardar = async () => {
+        if (guardando.current) return;
         const numero = Number(valor);
         if (valor.trim() === '' || !Number.isFinite(numero) || numero < 0 || numero > 100) {
             return setError('Escribe una nota entre 0 y 100.');
         }
         setError('');
-        onGuardar(numero, observaciones);
+        guardando.current = true;
+        try {
+            if (await onGuardar(numero, observaciones)) setExito(true);
+        } finally {
+            guardando.current = false;
+        }
     };
 
     return (
@@ -567,16 +595,74 @@ function NotaEquipo({
                 </label>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground">
-                    {calificacion.nota_origen ? `Nota ${origen[calificacion.nota_origen]}.` : 'Aún sin calificar.'}
+                <p className="text-xs text-muted-foreground" aria-live="polite">
+                    {calificada ? (
+                        <>
+                            <Badge tono={hayCambios ? 'amber' : 'emerald'}>{hayCambios ? 'Cambios sin guardar' : 'Guardada'}</Badge>{' '}
+                            {calificacion.nota_origen ? `Nota oficial ${origen[calificacion.nota_origen]}` : 'Nota oficial'}
+                            {calificacion.calificada_en ? ` · ${fechaHora(calificacion.calificada_en)}` : ''}.
+                        </>
+                    ) : (
+                        'Aún sin calificar.'
+                    )}
                 </p>
-                <button type="button" className={FORM_PRIMARY} disabled={ocupado} onClick={guardar}>
-                    Guardar nota del equipo
+                <button type="button" className={FORM_PRIMARY} disabled={bloqueado} onClick={() => void guardar()}>
+                    {ocupado ? 'Guardando…' : 'Guardar nota del equipo'}
                 </button>
             </div>
+            <ModalAviso abierto={exito} titulo="Nota guardada correctamente" onCerrar={() => setExito(false)}>
+                La nota oficial del equipo quedó registrada. La propuesta de la IA no se modificó.
+            </ModalAviso>
         </Card>
     );
 }
+
+const ETIQUETA_EVIDENCIA: Record<EstadoEvidencia, { texto: string; tono: Tono }> = {
+    encontrada: { texto: 'Evidencia encontrada', tono: 'emerald' },
+    ausente: { texto: 'Evidencia ausente', tono: 'amber' },
+    no_verificable: { texto: 'No verificable', tono: 'slate' },
+};
+
+/** Desglose por criterio de la propuesta de la IA: cada puntaje con su evidencia. */
+function CriteriosIa({ detalle }: { detalle: NonNullable<SeguimientoEquipo['calificacion']['ia']['detalle']> }) {
+    return (
+        <div className="space-y-2">
+            {detalle.criterios.length > 0 && (
+                <details open className="text-sm">
+                    <summary className="cursor-pointer text-xs font-medium text-primary">Puntaje por criterio y evidencias</summary>
+                    <ul className="mt-2 space-y-2">
+                        {detalle.criterios.map((c, i) => (
+                            <li key={`${c.nombre}-${i}`} className="rounded-lg border border-border bg-card p-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="font-medium">{c.nombre}</span>
+                                    <span className="flex items-center gap-2">
+                                        <span className="tabular-nums">
+                                            {c.puntos === null ? `sin puntaje (máx. ${c.maximo})` : `${c.puntos}/${c.maximo}`}
+                                        </span>
+                                        <Badge tono={ETIQUETA_EVIDENCIA[c.estado].tono}>{ETIQUETA_EVIDENCIA[c.estado].texto}</Badge>
+                                    </span>
+                                </div>
+                                {c.justificacion && <p className="mt-1 text-xs text-muted-foreground">{c.justificacion}</p>}
+                                {c.cita && <p className="mt-1 break-words border-l-2 border-border pl-2 text-xs italic">«{c.cita}»</p>}
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            )}
+            {detalle.advertencias.length > 0 && (
+                <Alerta tono="aviso" titulo="A tener en cuenta">
+                    <ul className="list-disc space-y-0.5 pl-4">
+                        {detalle.advertencias.map((a, i) => (
+                            <li key={i}>{a}</li>
+                        ))}
+                    </ul>
+                </Alerta>
+            )}
+        </div>
+    );
+}
+
+/* ------------------------------------------------------------------ */
 
 function FilaRespuesta({
     respuesta,

@@ -158,6 +158,12 @@ export class ActualizarEvaluacionGrupalDto {
   @IsString()
   @MaxLength(400)
   aviso_docente?: string;
+
+  /** Obligatorio al corregir una evaluación publicada: queda registrado y los estudiantes lo ven. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  motivo_correccion?: string;
 }
 
 export class PreguntaGrupalDto {
@@ -196,6 +202,19 @@ export class GuardarPreguntasGrupalesDto {
   @IsString()
   @MaxLength(400)
   aviso_docente?: string;
+
+  /** Obligatorio al corregir una evaluación publicada: queda registrado y los estudiantes lo ven. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  motivo_correccion?: string;
+}
+
+export class GenerarPreguntasIaDto {
+  @IsInt()
+  @Min(1, { message: 'Genera al menos una pregunta' })
+  @Max(5, { message: 'Puedes generar como máximo 5 preguntas a la vez' })
+  cantidad: number;
 }
 
 export class DuplicarEvaluacionGrupalDto {

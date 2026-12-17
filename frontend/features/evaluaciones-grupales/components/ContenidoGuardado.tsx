@@ -5,6 +5,7 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { nota } from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
 import type { DetalleEvaluacionGrupal } from '../types';
+import TextoMarkdown from './TextoMarkdown';
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 
 /** Lo que está guardado en el servidor: textos, preguntas y equipos. */
@@ -28,7 +29,11 @@ export default function ContenidoGuardado({ evaluacion }: { evaluacion: DetalleE
                 texto ? (
                     <div key={etiqueta}>
                         <h3 className="text-sm font-semibold">{etiqueta}</h3>
-                        <p className="whitespace-pre-line text-sm text-muted-foreground">{texto}</p>
+                        {etiqueta === 'Instrucciones' || etiqueta === 'Rúbrica' ? (
+                            <TextoMarkdown texto={texto} className="text-muted-foreground" />
+                        ) : (
+                            <p className="whitespace-pre-line text-sm text-muted-foreground">{texto}</p>
+                        )}
                     </div>
                 ) : null,
             )}

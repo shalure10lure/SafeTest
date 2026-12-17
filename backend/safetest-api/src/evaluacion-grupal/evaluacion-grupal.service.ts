@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 
 import { Inscripcion } from '../inscripcion/entity/inscripcion.entity';
 import { Paralelo } from '../paralelo/entity/paralelo.entity';
@@ -22,6 +22,7 @@ import type {
   GuardarPreguntasGrupalesDto,
 } from './dto/evaluacion-grupal.dto';
 import { AvisoEvaluacionGrupal } from './entity/aviso-evaluacion-grupal.entity';
+import { CorreccionEvaluacionGrupal } from './entity/correccion-evaluacion-grupal.entity';
 import { ActividadEquipo } from './entity/actividad-equipo.entity';
 import { EntregaGrupal } from './entity/entrega-grupal.entity';
 import { EquipoGrupal } from './entity/equipo-grupal.entity';
@@ -35,6 +36,7 @@ import {
   describirCambios,
   estadoVentana,
   type CamposVisibles,
+  corregirNombreArchivo,
 } from './evaluacion-grupal.utils';
 
 export interface PasoPreparacion {
@@ -54,6 +56,9 @@ export interface PreparacionEvaluacion {
   /** Se puede publicar, pero conviene revisarlas. */
   advertencias: string[];
 }
+
+/** Campos de la ventana de fechas: lo único que se puede ajustar en una evaluación cerrada. */
+const CAMPOS_DE_FECHA = ['disponible_desde', 'disponible_hasta'];
 
 @Injectable()
 export class EvaluacionGrupalService {
@@ -249,21 +254,41 @@ export class EvaluacionGrupalService {
       cambios.disponible_hasta = dto.disponible_hasta ? new Date(dto.disponible_hasta) : null;
     }
 
-    if (Object.keys(cambios).length > 0) {
-      await this.dataSource
-        .getRepository(EvaluacionGrupal)
-        .update({ evaluacion_grupal_id: evaluacionId }, cambios);
+    // Publicada: solo se corrige con motivo (y cerrada, únicamente las fechas). Los bloqueos de
+    // equipos son gestión de equipos y no cuentan como corrección de la evaluación.
+    let motivo: string | null = null;
+    if (evaluacion.estado === 'publicada') {
+      const modificados = Object.entries(cambios)
+        .filter(([campo]) => campo !== 'equipos_bloqueados')
+        .filter(([campo, valor]) => !this.mismoValor((evaluacion as unknown as Record<string, unknown>)[campo], valor))
+        .map(([campo]) => campo);
+      if (modificados.length > 0) {
+        this.exigirVentanaEditable(evaluacion, modificados.every((campo) => CAMPOS_DE_FECHA.includes(campo)));
+        this.validarReapertura(evaluacion, cambios, modificados);
+        motivo = this.motivoObligatorio(dto.motivo_correccion);
+      }
     }
 
-    // Si ya estaba publicada, los estudiantes ven qué cambió para no confundirse.
-    if (evaluacion.estado === 'publicada') {
-      const despues = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
-      await this.registrarAviso(
-        evaluacionId,
-        describirCambios(this.camposVisibles(evaluacion), this.camposVisibles(despues)),
-        dto.aviso_docente,
-      );
-    }
+    await this.dataSource.transaction(async (manager) => {
+      if (Object.keys(cambios).length > 0) {
+        await manager
+          .getRepository(EvaluacionGrupal)
+          .update({ evaluacion_grupal_id: evaluacionId }, cambios);
+      }
+
+      if (motivo) {
+        const despues = { ...evaluacion, ...cambios };
+        const frases = describirCambios(this.camposVisibles(evaluacion), this.camposVisibles(despues));
+        await this.registrarCorreccion(
+          manager,
+          docenteId,
+          evaluacionId,
+          motivo,
+          frases.length ? frases : ['Se corrigió la configuración de la evaluación.'],
+          dto.aviso_docente,
+        );
+      }
+    });
 
     return this.obtener(docenteId, evaluacionId);
   }
@@ -305,6 +330,7 @@ export class EvaluacionGrupalService {
         'Esta evaluación es solo de documento. Cambia la modalidad para agregar preguntas.',
       );
     }
+    if (evaluacion.estado === 'publicada') this.exigirVentanaEditable(evaluacion, false);
 
     await this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(PreguntaGrupal);
@@ -350,8 +376,12 @@ export class EvaluacionGrupalService {
 
         if (pregunta.id !== undefined) {
           const actual = actuales.find((p) => p.pregunta_grupal_id === pregunta.id);
+          const cambiaEnunciado = actual?.enunciado !== datos.enunciado;
+          const cambiaPuntaje = actual !== undefined && Number(actual.puntaje) !== pregunta.puntaje;
+          const cambiaModo = actual?.modo_respuesta !== datos.modo_respuesta;
+
           // Cambiar quién responde una pregunta ya respondida dejaría respuestas huérfanas.
-          if (actual && actual.modo_respuesta !== datos.modo_respuesta) {
+          if (actual && cambiaModo) {
             const respondida = await manager
               .getRepository(RespuestaGrupal)
               .createQueryBuilder('r')
@@ -364,6 +394,24 @@ export class EvaluacionGrupalService {
               );
             }
           }
+
+          if (actual && cambiaModo) {
+            await manager
+              .getRepository(RespuestaGrupal)
+              .delete({ pregunta_grupal_id: pregunta.id });
+          } else if (actual && (cambiaEnunciado || cambiaPuntaje)) {
+            await manager.getRepository(RespuestaGrupal).update(
+              { pregunta_grupal_id: pregunta.id },
+              {
+                ...(cambiaEnunciado ? { texto: '', actualizado_por_id: null } : {}),
+                version: () => '"version" + 1',
+                actualizado_en: () => 'now()',
+                puntaje: null,
+                retroalimentacion: null,
+              },
+            );
+          }
+
           await repo.update({ pregunta_grupal_id: pregunta.id }, datos);
         } else {
           await repo.insert({ ...datos, evaluacion_grupal_id: evaluacionId });
@@ -384,10 +432,9 @@ export class EvaluacionGrupalService {
             );
           });
         if (cambio) {
-          await manager.insert(AvisoEvaluacionGrupal, {
-            evaluacion_grupal_id: evaluacionId,
-            mensaje: this.armarAviso(['Se modificaron las preguntas. Revisa tus respuestas.'], dto.aviso_docente),
-          });
+          // Si falta el motivo se lanza dentro de la transacción y no se guarda nada.
+          const motivo = this.motivoObligatorio(dto.motivo_correccion);
+          await this.registrarCorreccion(manager, docenteId, evaluacionId, motivo, ['Se modificaron las preguntas. Revisa tus respuestas.'], dto.aviso_docente);
         }
       }
     });
@@ -685,17 +732,28 @@ export class EvaluacionGrupalService {
   // Documento guía del docente
   // ------------------------------------------------------------------
 
-  async subirGuia(docenteId: number, evaluacionId: number, archivo: ArchivoSubido | undefined, avisoDocente?: string) {
+  async subirGuia(
+    docenteId: number,
+    evaluacionId: number,
+    archivo: ArchivoSubido | undefined,
+    avisoDocente?: string,
+    motivoCorreccion?: string,
+  ) {
     const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
     if (!archivo) {
       throw new BadRequestException('Adjunta el documento en el campo «archivo»');
+    }
+    let motivo: string | null = null;
+    if (evaluacion.estado === 'publicada') {
+      this.exigirVentanaEditable(evaluacion, false);
+      motivo = this.motivoObligatorio(motivoCorreccion);
     }
 
     let validado: ReturnType<typeof validarArchivo>;
     let texto: string | null = null;
     try {
       validado = validarArchivo({
-        nombreOriginal: archivo.originalname,
+        nombreOriginal: corregirNombreArchivo(archivo.originalname),
         mimeDeclarado: archivo.mimetype,
         contenido: archivo.buffer,
         maxBytes: maxBytesEntrega(),
@@ -715,16 +773,29 @@ export class EvaluacionGrupalService {
     await this.almacen.guardar(clave, archivo.buffer);
 
     try {
-      await this.dataSource.getRepository(EvaluacionGrupal).update(
-        { evaluacion_grupal_id: evaluacionId },
-        {
-          guia_nombre: validado.nombreArchivo,
-          guia_clave: clave,
-          guia_mime: validado.mime,
-          guia_tamano: archivo.buffer.length,
-          guia_texto: texto,
-        },
-      );
+      await this.dataSource.transaction(async (manager) => {
+        await manager.getRepository(EvaluacionGrupal).update(
+          { evaluacion_grupal_id: evaluacionId },
+          {
+            guia_nombre: validado.nombreArchivo,
+            guia_clave: clave,
+            guia_mime: validado.mime,
+            guia_tamano: archivo.buffer.length,
+            guia_texto: texto,
+          },
+        );
+
+        if (motivo) {
+          await this.registrarCorreccion(
+            manager,
+            docenteId,
+            evaluacionId,
+            motivo,
+            [`Se ${evaluacion.guia_clave ? 'reemplazó' : 'agregó'} el documento guía «${validado.nombreArchivo}».`],
+            avisoDocente,
+          );
+        }
+      });
     } catch (error) {
       await this.almacen.eliminar(clave);
       throw error;
@@ -732,28 +803,38 @@ export class EvaluacionGrupalService {
 
     if (evaluacion.guia_clave) await this.almacen.eliminar(evaluacion.guia_clave);
 
-    if (evaluacion.estado === 'publicada') {
-      await this.registrarAviso(evaluacionId, [`Se ${evaluacion.guia_clave ? 'reemplazó' : 'agregó'} el documento guía «${validado.nombreArchivo}».`], avisoDocente);
-    }
-
     return this.obtener(docenteId, evaluacionId);
   }
 
-  async quitarGuia(docenteId: number, evaluacionId: number, avisoDocente?: string) {
+  async quitarGuia(docenteId: number, evaluacionId: number, avisoDocente?: string, motivoCorreccion?: string) {
     const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
     if (!evaluacion.guia_clave) {
       throw new ConflictException('Esta evaluación no tiene documento guía.');
     }
-
-    await this.dataSource.getRepository(EvaluacionGrupal).update(
-      { evaluacion_grupal_id: evaluacionId },
-      { guia_nombre: null, guia_clave: null, guia_mime: null, guia_tamano: null, guia_texto: null },
-    );
-    await this.almacen.eliminar(evaluacion.guia_clave);
-
+    let motivo: string | null = null;
     if (evaluacion.estado === 'publicada') {
-      await this.registrarAviso(evaluacionId, ['Se quitó el documento guía.'], avisoDocente);
+      this.exigirVentanaEditable(evaluacion, false);
+      motivo = this.motivoObligatorio(motivoCorreccion);
     }
+
+    await this.dataSource.transaction(async (manager) => {
+      await manager.getRepository(EvaluacionGrupal).update(
+        { evaluacion_grupal_id: evaluacionId },
+        { guia_nombre: null, guia_clave: null, guia_mime: null, guia_tamano: null, guia_texto: null },
+      );
+
+      if (motivo) {
+        await this.registrarCorreccion(
+          manager,
+          docenteId,
+          evaluacionId,
+          motivo,
+          ['Se quitó el documento guía.'],
+          avisoDocente,
+        );
+      }
+    });
+    await this.almacen.eliminar(evaluacion.guia_clave);
 
     return this.obtener(docenteId, evaluacionId);
   }
@@ -770,7 +851,7 @@ export class EvaluacionGrupalService {
     }
     return {
       contenido: await this.almacen.leer(evaluacion.guia_clave),
-      nombre: evaluacion.guia_nombre,
+      nombre: corregirNombreArchivo(evaluacion.guia_nombre),
       mime: evaluacion.guia_mime,
     };
   }
@@ -786,6 +867,78 @@ export class EvaluacionGrupalService {
       take: 10,
     });
     return avisos.map((a) => ({ id: a.aviso_id, mensaje: a.mensaje, fecha: a.creado_en }));
+  }
+
+  /** Una corrección de una evaluación publicada exige un motivo claro: lo ven los estudiantes y queda registrado. */
+  private motivoObligatorio(motivo?: string): string {
+    const limpio = motivo?.trim() ?? '';
+    if (limpio.length < 10) {
+      throw new BadRequestException(
+        'La evaluación ya está publicada: para corregirla indica el motivo (al menos 10 caracteres). Los estudiantes lo verán en un aviso.',
+      );
+    }
+    return limpio.slice(0, 400);
+  }
+
+  /**
+   * Una evaluación cerrada (fecha límite vencida) no admite correcciones ordinarias; solo se puede
+   * ampliar la fecha para reabrirla. Una fecha límite vacía NO significa cerrada.
+   */
+  private exigirVentanaEditable(evaluacion: EvaluacionGrupal, soloFechas: boolean): void {
+    if (estadoVentana(evaluacion) === 'cerrada' && !soloFechas) {
+      throw new ConflictException(
+        'La evaluación está cerrada: no admite correcciones. Si necesitas reabrirla, amplía la fecha límite.',
+      );
+    }
+  }
+
+  private validarReapertura(
+    evaluacion: EvaluacionGrupal,
+    cambios: Partial<EvaluacionGrupal>,
+    modificados: string[],
+  ): void {
+    if (estadoVentana(evaluacion) !== 'cerrada') return;
+
+    const nuevaFechaLimite = cambios.disponible_hasta;
+    const fechaLimiteActual = evaluacion.disponible_hasta;
+    if (
+      modificados.length !== 1 ||
+      modificados[0] !== 'disponible_hasta' ||
+      !(nuevaFechaLimite instanceof Date) ||
+      !fechaLimiteActual ||
+      nuevaFechaLimite <= fechaLimiteActual ||
+      nuevaFechaLimite <= new Date()
+    ) {
+      throw new ConflictException(
+        'La evaluación está cerrada: para reabrirla, solo puedes ampliar la fecha límite a una fecha futura.',
+      );
+    }
+  }
+
+  private mismoValor(actual: unknown, nuevo: unknown): boolean {
+    const normal = (v: unknown) => (v instanceof Date ? v.getTime() : v === undefined || v === null || v === '' ? null : String(v));
+    return normal(actual) === normal(nuevo);
+  }
+
+  /** Aviso a los estudiantes + registro de la corrección, en la misma operación. */
+  private async registrarCorreccion(
+    manager: EntityManager,
+    docenteId: number,
+    evaluacionId: number,
+    motivo: string,
+    cambios: string[],
+    notaDocente?: string,
+  ): Promise<void> {
+    await manager.insert(CorreccionEvaluacionGrupal, {
+      evaluacion_grupal_id: evaluacionId,
+      docente_id: docenteId,
+      motivo,
+      cambios,
+    });
+    await manager.insert(AvisoEvaluacionGrupal, {
+      evaluacion_grupal_id: evaluacionId,
+      mensaje: this.armarAviso([...cambios, `Motivo de la corrección: ${motivo}.`], notaDocente),
+    });
   }
 
   private armarAviso(frases: string[], notaDocente?: string): string {
@@ -807,6 +960,7 @@ export class EvaluacionGrupalService {
       descripcion: e.descripcion,
       instrucciones: e.instrucciones,
       rubrica: e.rubrica,
+      ver_otros_equipos: e.ver_otros_equipos,
       ponderacion_grupal: e.ponderacion_grupal,
       evaluacion_pares: e.evaluacion_pares,
       disponible_desde: e.disponible_desde,
@@ -815,7 +969,7 @@ export class EvaluacionGrupalService {
   }
 
   private aGuia(e: EvaluacionGrupal) {
-    return e.guia_clave && e.guia_nombre ? { nombre: e.guia_nombre, tamano_bytes: e.guia_tamano ?? 0 } : null;
+    return e.guia_clave && e.guia_nombre ? { nombre: corregirNombreArchivo(e.guia_nombre), tamano_bytes: e.guia_tamano ?? 0 } : null;
   }
 
   private async cargarConParalelo(docenteId: number, evaluacionId: number) {

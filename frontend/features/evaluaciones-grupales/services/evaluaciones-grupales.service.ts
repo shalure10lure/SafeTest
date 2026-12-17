@@ -29,7 +29,7 @@ class EvaluacionesGrupalesService extends BaseService {
         return this.get<DetalleEvaluacionGrupal>(`/${id}`);
     }
 
-    actualizar(id: number, datos: Partial<DatosEvaluacionGrupal> & { equipos_bloqueados?: boolean; aviso_docente?: string }) {
+    actualizar(id: number, datos: Partial<DatosEvaluacionGrupal> & { equipos_bloqueados?: boolean; aviso_docente?: string; motivo_correccion?: string }) {
         return this.put<DetalleEvaluacionGrupal, typeof datos>(`/${id}`, datos);
     }
 
@@ -37,10 +37,10 @@ class EvaluacionesGrupalesService extends BaseService {
         return this.delete<void>(`/${id}`);
     }
 
-    guardarPreguntas(id: number, preguntas: PreguntaEditable[], aviso_docente?: string) {
-        return this.put<DetalleEvaluacionGrupal, { preguntas: PreguntaEditable[]; aviso_docente?: string }>(
+    guardarPreguntas(id: number, preguntas: PreguntaEditable[], motivo_correccion?: string) {
+        return this.put<DetalleEvaluacionGrupal, { preguntas: PreguntaEditable[]; motivo_correccion?: string }>(
             `/${id}/preguntas`,
-            { preguntas, aviso_docente },
+            { preguntas, motivo_correccion },
         );
     }
 
@@ -48,9 +48,10 @@ class EvaluacionesGrupalesService extends BaseService {
         return this.post<{ evaluacion_grupal_id: number }, typeof datos>(`/${id}/duplicar`, datos);
     }
 
-    subirGuia(id: number, archivo: File) {
+    subirGuia(id: number, archivo: File, motivo_correccion?: string) {
         const formulario = new FormData();
         formulario.append('archivo', archivo);
+        if (motivo_correccion) formulario.append('motivo_correccion', motivo_correccion);
 
         return this.post<DetalleEvaluacionGrupal, FormData>(`/${id}/guia`, formulario, {
             headers: { 'Content-Type': undefined },
@@ -58,8 +59,8 @@ class EvaluacionesGrupalesService extends BaseService {
         });
     }
 
-    quitarGuia(id: number) {
-        return this.delete<DetalleEvaluacionGrupal>(`/${id}/guia`);
+    quitarGuia(id: number, motivo_correccion?: string) {
+        return this.delete<DetalleEvaluacionGrupal>(`/${id}/guia`, motivo_correccion ? { params: { motivo_correccion } } : undefined);
     }
 
     descargarGuia(id: number, nombre: string) {

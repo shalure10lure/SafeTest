@@ -40,6 +40,7 @@ import {
   ActualizarEvaluacionGrupalDto,
   CrearEvaluacionGrupalDto,
   DuplicarEvaluacionGrupalDto,
+  GenerarPreguntasIaDto,
   GuardarPreguntasGrupalesDto,
   PublicarCalificacionesDto,
 } from './dto/evaluacion-grupal.dto';
@@ -117,10 +118,10 @@ export class EvaluacionGrupalDocenteController {
   @HttpCode(HttpStatus.OK)
   generarPreguntas(
     @Param('id', ParseIntPipe) id: number,
-    @Body('cantidad', ParseIntPipe) cantidad: number,
+    @Body() dto: GenerarPreguntasIaDto,
     @Req() req: Request,
   ) {
-    return this.propuestas.generar(this.docenteId(req), id, Math.min(5, Math.max(1, cantidad)));
+    return this.propuestas.generar(this.docenteId(req), id, dto.cantidad);
   }
 
   @Get(':id/banco-preguntas')
@@ -135,18 +136,20 @@ export class EvaluacionGrupalDocenteController {
     @Param('id', ParseIntPipe) id: number,
     @UploadedFile() archivo: ArchivoSubido | undefined,
     @Body('aviso_docente') avisoDocente: string | undefined,
+    @Body('motivo_correccion') motivo: string | undefined,
     @Req() req: Request,
   ) {
-    return this.evaluaciones.subirGuia(this.docenteId(req), id, archivo, avisoDocente);
+    return this.evaluaciones.subirGuia(this.docenteId(req), id, archivo, avisoDocente, motivo);
   }
 
   @Delete(':id/guia')
   quitarGuia(
     @Param('id', ParseIntPipe) id: number,
     @Query('aviso_docente') avisoDocente: string | undefined,
+    @Query('motivo_correccion') motivo: string | undefined,
     @Req() req: Request,
   ) {
-    return this.evaluaciones.quitarGuia(this.docenteId(req), id, avisoDocente);
+    return this.evaluaciones.quitarGuia(this.docenteId(req), id, avisoDocente, motivo);
   }
 
   @Get(':id/guia/archivo')

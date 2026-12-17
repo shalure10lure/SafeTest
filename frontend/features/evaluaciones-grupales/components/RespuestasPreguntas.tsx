@@ -12,6 +12,7 @@ import { describirError } from '@/lib/mensajes';
 import { Badge } from '@/components/ui/Card';
 
 import { nota } from '../formato';
+import { descripcionPreguntas, partesEvaluacion } from '../mensajes';
 import { estudianteGrupalService as servicio } from '../services/estudiante-grupal.service';
 import type { EspacioTrabajo } from '../types';
 
@@ -171,7 +172,7 @@ export default function RespuestasPreguntas({ espacio, bloqueadoEquipo, bloquead
         <Card className="space-y-4 p-5">
             <CardHeader
                 titulo="Preguntas"
-                descripcion="En las preguntas del equipo, lo que guarde un integrante lo ve todo el equipo. En las individuales, solo tú y tu docente ven tu respuesta."
+                descripcion={descripcionPreguntas(partesEvaluacion(espacio))}
             />
             {preguntas.length === 0 && (
                 <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center text-sm text-muted-foreground">

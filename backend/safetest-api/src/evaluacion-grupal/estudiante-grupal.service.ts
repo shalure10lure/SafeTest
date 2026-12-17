@@ -37,6 +37,8 @@ import {
   calcularNotaFinal,
   configuracionCalificacion,
   estadoVentana,
+  corregirNombreArchivo,
+  separarTituloDescripcion,
 } from './evaluacion-grupal.utils';
 
 const CODIGO_UNICO_DUPLICADO = '23505';
@@ -161,7 +163,7 @@ export class EstudianteGrupalService {
       estado_ventana: estadoVentana(evaluacion),
       materia: paralelo.paralelo.materia?.nombre ?? null,
       paralelo: paralelo.paralelo.nombre_paralelo,
-      guia: evaluacion.guia_clave && evaluacion.guia_nombre ? { nombre: evaluacion.guia_nombre, tamano_bytes: evaluacion.guia_tamano ?? 0 } : null,
+      guia: evaluacion.guia_clave && evaluacion.guia_nombre ? { nombre: corregirNombreArchivo(evaluacion.guia_nombre), tamano_bytes: evaluacion.guia_tamano ?? 0 } : null,
     };
     const avisos = await this.evaluaciones.listarAvisos(evaluacionId);
 
@@ -246,7 +248,7 @@ export class EstudianteGrupalService {
         : [],
       tareas: tareas.map((t) => ({
         id: t.tarea_equipo_id,
-        titulo: t.titulo,
+        ...separarTituloDescripcion(t.titulo, t.descripcion),
         estado: t.estado,
         asignada_a_id: t.asignada_a_id,
         asignada_a: t.asignada_a_id ? (nombres.get(t.asignada_a_id) ?? null) : null,
@@ -291,7 +293,7 @@ export class EstudianteGrupalService {
             }),
       entrega: entrega
         ? {
-            nombre_archivo: entrega.nombre_archivo,
+            nombre_archivo: corregirNombreArchivo(entrega.nombre_archivo),
             tamano_bytes: entrega.tamano_bytes,
             entregado_en: entrega.entregado_en,
             entregado_por: entrega.entregado_por_id ? (nombres.get(entrega.entregado_por_id) ?? null) : null,
@@ -337,9 +339,13 @@ export class EstudianteGrupalService {
     const { equipo } = await this.exigirParticipacion(estudianteId, evaluacionId, { editaTrabajo: true });
     await this.validarResponsable(equipo.equipo_grupal_id, dto.asignada_a_id);
 
+    const { titulo, descripcion } = separarTituloDescripcion(dto.titulo, dto.descripcion);
+    this.validarTituloTarea(titulo);
+
     await this.dataSource.getRepository(TareaEquipo).insert({
       equipo_grupal_id: equipo.equipo_grupal_id,
-      titulo: dto.titulo.trim(),
+      titulo,
+      descripcion,
       asignada_a_id: dto.asignada_a_id ?? null,
       creada_por_id: estudianteId,
     });
@@ -347,7 +353,7 @@ export class EstudianteGrupalService {
       equipo.equipo_grupal_id,
       estudianteId,
       'tarea_creada',
-      `Creó la tarea «${dto.titulo.trim()}»`,
+      `Creó la tarea «${titulo}»`,
     );
 
     return this.obtener(estudianteId, evaluacionId);
@@ -371,10 +377,18 @@ export class EstudianteGrupalService {
       await this.validarResponsable(equipo.equipo_grupal_id, dto.asignada_a_id);
     }
 
-    const cambios: Pick<Partial<TareaEquipo>, 'titulo' | 'estado' | 'asignada_a_id' | 'actualizada_en'> = {
+    const cambios: Pick<Partial<TareaEquipo>, 'titulo' | 'descripcion' | 'estado' | 'asignada_a_id' | 'actualizada_en'> = {
       actualizada_en: new Date(),
     };
-    if (dto.titulo !== undefined) cambios.titulo = dto.titulo.trim();
+    if (dto.titulo !== undefined || dto.descripcion !== undefined) {
+      const separado = separarTituloDescripcion(
+        dto.titulo ?? tarea.titulo,
+        dto.descripcion === undefined ? tarea.descripcion : dto.descripcion,
+      );
+      this.validarTituloTarea(separado.titulo);
+      cambios.titulo = separado.titulo;
+      cambios.descripcion = separado.descripcion;
+    }
     if (dto.estado !== undefined) cambios.estado = dto.estado;
     if (dto.asignada_a_id !== undefined) cambios.asignada_a_id = dto.asignada_a_id;
 
@@ -382,8 +396,8 @@ export class EstudianteGrupalService {
 
     const detalle =
       dto.estado !== undefined && dto.estado !== tarea.estado
-        ? `Marcó «${tarea.titulo}» como ${dto.estado.replace('_', ' ')}`
-        : `Actualizó la tarea «${cambios.titulo ?? tarea.titulo}»`;
+        ? `Marcó «${separarTituloDescripcion(tarea.titulo).titulo}» como ${dto.estado.replace('_', ' ')}`
+        : `Actualizó la tarea «${cambios.titulo ?? separarTituloDescripcion(tarea.titulo).titulo}»`;
     await this.acceso.registrarActividad(
       equipo.equipo_grupal_id,
       estudianteId,
@@ -392,6 +406,13 @@ export class EstudianteGrupalService {
     );
 
     return this.obtener(estudianteId, evaluacionId);
+  }
+
+  private validarTituloTarea(titulo: string): void {
+    if (!titulo) throw new BadRequestException('Escribe qué hay que hacer');
+    if (titulo.length > 200) {
+      throw new BadRequestException('El título de la tarea admite hasta 200 caracteres; usa la descripción para el detalle.');
+    }
   }
 
   async eliminarTarea(estudianteId: number, evaluacionId: number, tareaId: number) {
@@ -520,7 +541,7 @@ export class EstudianteGrupalService {
 
     try {
       validado = validarArchivo({
-        nombreOriginal: archivo.originalname,
+        nombreOriginal: corregirNombreArchivo(archivo.originalname),
         mimeDeclarado: archivo.mimetype,
         contenido: archivo.buffer,
         maxBytes: maxBytesEntrega(),
@@ -782,7 +803,7 @@ export class EstudianteGrupalService {
 
     return {
       contenido: await this.almacen.leer(entrega.clave_archivo),
-      nombre: entrega.nombre_archivo,
+      nombre: corregirNombreArchivo(entrega.nombre_archivo),
       mime: entrega.mime,
     };
   }

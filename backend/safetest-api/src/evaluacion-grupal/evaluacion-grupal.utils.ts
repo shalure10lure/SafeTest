@@ -130,6 +130,7 @@ export interface CamposVisibles {
   descripcion: string | null;
   instrucciones: string | null;
   rubrica: string | null;
+  ver_otros_equipos: boolean;
   ponderacion_grupal: number;
   evaluacion_pares: boolean;
   disponible_desde: Date | null;
@@ -149,6 +150,13 @@ export function describirCambios(antes: CamposVisibles, despues: CamposVisibles)
   if ((antes.descripcion ?? '') !== (despues.descripcion ?? '')) frases.push('Se actualizó la descripción.');
   if ((antes.instrucciones ?? '') !== (despues.instrucciones ?? '')) frases.push('Se actualizaron las instrucciones.');
   if ((antes.rubrica ?? '') !== (despues.rubrica ?? '')) frases.push('Se actualizó la rúbrica de evaluación.');
+  if (antes.ver_otros_equipos !== despues.ver_otros_equipos) {
+    frases.push(
+      despues.ver_otros_equipos
+        ? 'Ahora podrás ver la composición de los demás equipos.'
+        : 'La composición de los demás equipos dejó de estar visible.',
+    );
+  }
   if (!mismaFecha(antes.disponible_desde, despues.disponible_desde)) {
     frases.push(
       despues.disponible_desde
@@ -174,4 +182,51 @@ export function describirCambios(antes: CamposVisibles, despues: CamposVisibles)
     );
   }
   return frases;
+}
+
+/**
+ * multer/busboy decodifica los nombres de archivo multipart como latin1, así que
+ * «ANÁLISIS» llega como «ANÃ\u0081LISIS». Si el texto cabe entero en latin1 y, leído como
+ * UTF-8, es válido, se recupera el nombre original. Un nombre ya correcto (con «Á»/«Ñ»)
+ * no es UTF-8 válido al reinterpretarlo, por lo que nunca se decodifica dos veces.
+ */
+export function corregirNombreArchivo<T extends string | null | undefined>(nombre: T): T {
+  if (!nombre) return nombre;
+  if (/[^\u0000-\u00ff]/.test(nombre) || !/[\u0080-\u00ff]/.test(nombre)) return nombre;
+  const decodificado = Buffer.from(nombre, 'latin1').toString('utf8');
+  return (decodificado.includes('\uFFFD') ? nombre : decodificado) as T;
+}
+
+const ETIQUETA_TITULO = /^\s*t[ií]tulo\s*[:\-–]\s*/i;
+const ETIQUETA_DESCRIPCION = /^\s*descripci[oó]n\s*[:\-–]\s*/i;
+const TITULO_Y_DESCRIPCION = /^\s*t[ií]tulo\s*[:\-–]\s*([\s\S]*?)\s*(?:\r?\n|\s)\s*descripci[oó]n\s*[:\-–]\s*([\s\S]*)$/i;
+
+/**
+ * Título y descripción de una tarea del equipo. Si el texto trae las etiquetas
+ * «Título:» y «Descripción:» pegadas en un solo campo, se separan; nunca se guardan
+ * las etiquetas dentro del título. Un título con varias líneas pasa su resto a la descripción.
+ */
+export function separarTituloDescripcion(
+  titulo: string,
+  descripcion?: string | null,
+): { titulo: string; descripcion: string | null } {
+  let t = titulo.trim();
+  let d = descripcion?.trim() || null;
+
+  const mezcla = TITULO_Y_DESCRIPCION.exec(t);
+  if (mezcla) {
+    t = mezcla[1].trim();
+    d = mezcla[2].trim() || d;
+  } else {
+    t = t.replace(ETIQUETA_TITULO, '').trim();
+    const [primera, ...resto] = t.split(/\r?\n/);
+    const sobrante = resto.join('\n').trim();
+    if (sobrante) {
+      t = primera.trim();
+      d = d ? `${sobrante}\n${d}` : sobrante;
+    }
+  }
+
+  if (d) d = d.replace(ETIQUETA_DESCRIPCION, '').trim() || null;
+  return { titulo: t, descripcion: d };
 }

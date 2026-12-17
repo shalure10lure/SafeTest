@@ -6,6 +6,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 
@@ -30,12 +31,21 @@ import { RespuestaGrupal } from './entity/respuesta-grupal.entity';
 import { TareaEquipo } from './entity/tarea-equipo.entity';
 import { ValoracionPar } from './entity/valoracion-par.entity';
 import {
+  etiquetaEstado,
+  limpiarEscapesMarkdown,
+  REGLAS_EVIDENCIA,
+  refinarPropuesta,
+  resumirColaboracion,
+} from './ia-evidencias';
+import {
   aNumero,
   calcularNotaFinal,
   configuracionCalificacion,
   estadoVentana,
   promedio,
   recortarTexto,
+  corregirNombreArchivo,
+  separarTituloDescripcion,
 } from './evaluacion-grupal.utils';
 
 /** Si una corrección lleva más de esto «procesando», se considera perdida. */
@@ -178,7 +188,7 @@ export class CalificacionGrupalService {
       }),
       tareas: tareas.map((t) => ({
         id: t.tarea_equipo_id,
-        titulo: t.titulo,
+        ...separarTituloDescripcion(t.titulo, t.descripcion),
         estado: t.estado,
         asignada_a_id: t.asignada_a_id,
         asignada_a: t.asignada_a_id ? (nombres.get(t.asignada_a_id) ?? null) : null,
@@ -221,7 +231,7 @@ export class CalificacionGrupalService {
         : null,
       total_puntos_preguntas: totalPuntos,
       entrega: entrega ? this.aEntregaDto(entrega, nombres) : null,
-      calificacion: this.aCalificacionDto(calificacion, entrega),
+      calificacion: this.aCalificacionDto(calificacion, entrega, this.huellaConfiguracionIa(evaluacion)),
     };
   }
 
@@ -435,8 +445,16 @@ export class CalificacionGrupalService {
       {
         ia_estado: 'procesando',
         ia_solicitada_en: solicitadaEn,
+        ia_puntaje: null,
+        ia_valoracion: null,
+        ia_explicacion: null,
+        ia_errores: [],
+        ia_detalle: null,
+        ia_confianza: null,
+        ia_proveedor: null,
+        ia_modelo: null,
+        ia_entrega_version: null,
         ia_mensaje_error: null,
-        // Una revisión nueva es una propuesta nueva: queda pendiente de resolver.
         ia_resuelta: false,
       },
     );
@@ -446,6 +464,39 @@ export class CalificacionGrupalService {
     void this.ejecutarIa(evaluacion, entrega, fila.calificacion_equipo_id, solicitadaEn);
 
     return this.seguimientoEquipo(docenteId, evaluacionId, equipoId);
+  }
+
+  /**
+   * Registro objetivo de participación del equipo para que la IA no tenga que deducir la
+   * colaboración de la portada. Va sin nombres («Integrante 1»…); los nombres solo se usan aquí
+   * para descartar «evidencias» que son únicamente nombres.
+   */
+  private async datosColaboracion(entrega: EntregaGrupal): Promise<{ resumen: string; nombres: string[] }> {
+    const equipoId = entrega.equipo_grupal_id;
+    const integrantes = [...(await this.acceso.integrantesDelEquipo(equipoId))].sort((a, b) => a.estudiante_id - b.estudiante_id);
+    const [actividad, tareas, respuestas] = await Promise.all([
+      this.dataSource.getRepository(ActividadEquipo).find({ where: { equipo_grupal_id: equipoId } }),
+      this.dataSource.getRepository(TareaEquipo).find({ where: { equipo_grupal_id: equipoId } }),
+      this.dataSource.getRepository(RespuestaGrupal).find({ where: { equipo_grupal_id: equipoId } }),
+    ]);
+
+    return {
+      nombres: integrantes.map((i) => i.nombre_completo),
+      resumen: resumirColaboracion({
+        integrantes: integrantes.map((i) => {
+          const propias = tareas.filter((t) => t.asignada_a_id === i.estudiante_id);
+          return {
+            acciones: actividad.filter((a) => a.estudiante_id === i.estudiante_id).length,
+            tareasAsignadas: propias.length,
+            tareasCompletadas: propias.filter((t) => t.estado === 'completada').length,
+            respuestas: respuestas.filter(
+              (r) => (r.estudiante_id ?? r.actualizado_por_id) === i.estudiante_id && r.texto.trim() !== '',
+            ).length,
+            subioDocumento: entrega.entregado_por_id === i.estudiante_id,
+          };
+        }),
+      }),
+    };
   }
 
   /** Propone la nota de un estudiante usando solo sus propias respuestas. */
@@ -541,7 +592,7 @@ export class CalificacionGrupalService {
 
   /** Copia la propuesta de la IA como nota (el docente la confirma al aceptar). */
   async aceptarIa(docenteId: number, evaluacionId: number, equipoId: number) {
-    await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
     await this.acceso.equipoDeEvaluacion(evaluacionId, equipoId);
     const fila = await this.obtenerOCrearCalificacion(evaluacionId, equipoId);
 
@@ -552,6 +603,12 @@ export class CalificacionGrupalService {
     if (fila.ia_resuelta) {
       throw new ConflictException(
         'Esta propuesta ya fue resuelta. Para cambiar la nota edítala, o pide una nueva revisión.',
+      );
+    }
+
+    if (fila.ia_detalle?.huella_configuracion !== this.huellaConfiguracionIa(evaluacion)) {
+      throw new ConflictException(
+        'La rúbrica, las instrucciones o el documento guía cambiaron después de esta revisión. Solicita una nueva revisión antes de aceptar.',
       );
     }
 
@@ -569,6 +626,9 @@ export class CalificacionGrupalService {
       [
         fila.ia_valoracion,
         fila.ia_explicacion,
+        ...(fila.ia_detalle?.criterios ?? []).map(
+          (c) => `• ${c.nombre}: ${c.puntos === null ? 'sin puntaje automático' : `${c.puntos}/${c.maximo}`} (${etiquetaEstado(c.estado)})`,
+        ),
         ...(fila.ia_errores ?? []).map((e) => `• ${e.descripcion}`),
       ]
         .filter(Boolean)
@@ -610,6 +670,7 @@ export class CalificacionGrupalService {
         ia_valoracion: null,
         ia_explicacion: null,
         ia_errores: [],
+        ia_detalle: null,
         ia_confianza: null,
         ia_proveedor: null,
         ia_modelo: null,
@@ -632,15 +693,9 @@ export class CalificacionGrupalService {
     const repo = this.dataSource.getRepository(CalificacionEquipo);
 
     try {
-      const guia = evaluacion.guia_texto?.trim();
-      const enunciado = [
-        evaluacion.instrucciones?.trim() || evaluacion.titulo,
-        guia ? `Documento guía del docente:\n${guia.slice(0, 4000)}` : null,
-      ]
-        .filter(Boolean)
-        .join('\n\n')
-        .slice(0, 8000);
-      const rubrica = (evaluacion.rubrica?.trim() || RUBRICA_GENERAL).slice(0, 6000);
+      const { enunciado, rubrica: rubricaBase } = this.contextoIa(evaluacion);
+      const colaboracion = await this.datosColaboracion(entrega);
+      const rubrica = [rubricaBase, REGLAS_EVIDENCIA, colaboracion.resumen].join('\n\n');
       // El prompt escapa símbolos (&, <, >) y añade encabezados: se deja margen.
       const presupuesto = Math.floor(
         (this.iaConfig.maxCaracteresTotales - enunciado.length - rubrica.length - 1500) * 0.8,
@@ -658,21 +713,32 @@ export class CalificacionGrupalService {
         criterio: { rubrica },
         puntaje_max: 100,
       });
+      // Se comprueba lo que dijo la IA: citas reales, colaboración sin portada y suma de criterios.
+      const propuesta = refinarPropuesta({
+        resultado,
+        documento: texto,
+        actividad: colaboracion.resumen,
+        nombresIntegrantes: colaboracion.nombres,
+      });
 
       const explicacion = recortado
-        ? `${resultado.explicacion}\n\nNota: el documento era muy extenso y la IA analizó solo el inicio.`
-        : resultado.explicacion;
+        ? `${propuesta.explicacion}\n\nNota: el documento era muy extenso y la IA analizó solo el inicio.`
+        : propuesta.explicacion;
 
       await repo
         .createQueryBuilder()
         .update()
         .set({
           ia_estado: 'lista',
-          ia_puntaje: (Math.round(resultado.puntaje_sugerido * 100) / 100).toFixed(2),
-          ia_valoracion: resultado.valoracion,
+          ia_puntaje: propuesta.puntaje.toFixed(2),
+          ia_valoracion: propuesta.valoracion,
           ia_explicacion: explicacion,
-          ia_errores: resultado.errores,
-          ia_confianza: resultado.confianza === null ? null : resultado.confianza.toFixed(3),
+          ia_errores: propuesta.errores,
+          ia_detalle: {
+            ...propuesta.detalle,
+            huella_configuracion: this.huellaConfiguracionIa(evaluacion),
+          },
+          ia_confianza: propuesta.confianza === null ? null : propuesta.confianza.toFixed(3),
           ia_proveedor: resultado.proveedor,
           ia_modelo: resultado.modelo,
           ia_entrega_version: entrega.version,
@@ -894,7 +960,7 @@ export class CalificacionGrupalService {
 
   private aEntregaDto(entrega: EntregaGrupal, nombres: Map<number, string>) {
     return {
-      nombre_archivo: entrega.nombre_archivo,
+      nombre_archivo: corregirNombreArchivo(entrega.nombre_archivo),
       tamano_bytes: entrega.tamano_bytes,
       entregado_en: entrega.entregado_en,
       entregado_por: entrega.entregado_por_id ? (nombres.get(entrega.entregado_por_id) ?? null) : null,
@@ -903,22 +969,55 @@ export class CalificacionGrupalService {
     };
   }
 
-  private aCalificacionDto(fila: CalificacionEquipo | null, entrega: EntregaGrupal | null) {
+  private contextoIa(evaluacion: EvaluacionGrupal) {
+    const guia = evaluacion.guia_texto?.trim();
+    return {
+      enunciado: [
+        evaluacion.instrucciones?.trim() || evaluacion.titulo,
+        guia ? `Documento guía del docente:\n${guia.slice(0, 4000)}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n\n')
+        .slice(0, 8000),
+      rubrica: limpiarEscapesMarkdown((evaluacion.rubrica?.trim() || RUBRICA_GENERAL).slice(0, 6000)),
+    };
+  }
+
+  private huellaConfiguracionIa(evaluacion: EvaluacionGrupal): string {
+    const contexto = this.contextoIa(evaluacion);
+    return createHash('sha256').update(JSON.stringify(contexto)).digest('hex');
+  }
+
+  private aCalificacionDto(
+    fila: CalificacionEquipo | null,
+    entrega: EntregaGrupal | null,
+    huellaConfiguracion: string,
+  ) {
     const vencida =
       fila?.ia_estado === 'procesando' &&
       fila.ia_solicitada_en !== null &&
       Date.now() - fila.ia_solicitada_en.getTime() >= VENCIMIENTO_IA_MS;
+    const detalle = fila?.ia_detalle;
 
     return {
       nota_grupal: aNumero(fila?.nota_grupal),
       observaciones: fila?.observaciones ?? null,
       nota_origen: fila?.nota_origen ?? null,
+      calificada_en: fila?.calificada_en ?? null,
       ia: {
         estado: vencida ? 'error' : (fila?.ia_estado ?? 'sin_solicitar'),
         puntaje: aNumero(fila?.ia_puntaje),
         valoracion: fila?.ia_valoracion ?? null,
         explicacion: fila?.ia_explicacion ?? null,
         errores: fila?.ia_errores ?? [],
+        detalle: detalle
+          ? {
+              criterios: detalle.criterios,
+              advertencias: detalle.advertencias,
+              puntos_por_verificar: detalle.puntos_por_verificar,
+              desglose: detalle.desglose,
+            }
+          : null,
         confianza: aNumero(fila?.ia_confianza),
         modelo: fila?.ia_modelo ?? null,
         mensaje_error: vencida
@@ -928,9 +1027,10 @@ export class CalificacionGrupalService {
         resuelta: fila?.ia_resuelta ?? false,
         desactualizada:
           fila?.ia_estado === 'lista' &&
-          entrega !== null &&
-          fila.ia_entrega_version !== null &&
-          fila.ia_entrega_version !== entrega.version,
+          ((entrega !== null &&
+            fila.ia_entrega_version !== null &&
+            fila.ia_entrega_version !== entrega.version) ||
+            fila.ia_detalle?.huella_configuracion !== huellaConfiguracion),
       },
     };
   }

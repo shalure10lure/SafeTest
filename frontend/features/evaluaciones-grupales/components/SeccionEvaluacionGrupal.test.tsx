@@ -15,6 +15,7 @@ const evaluacion = {
     estado: 'borrador',
     integrantes_por_equipo: 3,
     instrucciones: 'Responder todo',
+    rubrica: 'Criterios de respuesta',
     preguntas: [{ id: 1, enunciado: '¿Qué es TDD?', puntaje: 1, modo_respuesta: 'colaborativa' }],
 } as unknown as DetalleEvaluacionGrupal;
 
@@ -32,7 +33,6 @@ vi.mock('../services/evaluaciones-grupales.service', () => ({
 vi.mock('./MarcoEvaluacionGrupal', () => ({
     default: ({ children }: { children: (e: DetalleEvaluacionGrupal, a: () => void) => ReactNode }) => children(evaluacion, () => {}),
 }));
-vi.mock('./PropuestasPreguntas', () => ({ default: () => null }));
 vi.mock('./PestanaEquipos', () => ({ default: () => null }));
 vi.mock('./ResultadosGrupal', () => ({ default: () => null }));
 vi.mock('./ResumenEvaluacionGrupal', () => ({ default: () => null }));
@@ -43,10 +43,26 @@ afterEach(cleanup);
 const siguiente = () => fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
 
 describe('Paso «actividad» en borrador', () => {
-    it('muestra un solo botón de guardado', () => {
+    it('muestra el guardado explícito y la navegación del paso', () => {
         render(<SeccionEvaluacionGrupal id={8} seccion="actividad" />);
-        expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Guardar instrucciones y rúbrica' })).toBeTruthy();
         expect(screen.getAllByRole('button', { name: 'Siguiente' })).toHaveLength(1);
+    });
+
+    it('bloquea la generación al editar instrucciones y la habilita tras confirmación del servidor', async () => {
+        mocks.actualizar.mockResolvedValue(evaluacion);
+        render(<SeccionEvaluacionGrupal id={8} seccion="actividad" />);
+
+        const generar = screen.getByRole('button', { name: 'Generar preguntas con IA' }) as HTMLButtonElement;
+        expect(generar.disabled).toBe(false);
+        fireEvent.change(screen.getByRole('textbox', { name: /Rúbrica o criterios de evaluación/ }), {
+            target: { value: 'Criterios no guardados' },
+        });
+        expect(generar.disabled).toBe(true);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar instrucciones y rúbrica' }));
+        await waitFor(() => expect(mocks.actualizar).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(generar.disabled).toBe(false));
     });
 
     it('guarda instrucciones y preguntas antes de avanzar', async () => {

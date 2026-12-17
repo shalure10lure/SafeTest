@@ -1,6 +1,7 @@
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import type { Relation } from 'typeorm';
 
+import type { DetalleIa } from '../ia-evidencias';
 import { EquipoGrupal } from './equipo-grupal.entity';
 import { EvaluacionGrupal } from './evaluacion-grupal.entity';
 
@@ -81,6 +82,10 @@ export class CalificacionEquipo {
    * puso su propia nota a partir de ella). Una propuesta resuelta no se puede
    * volver a aceptar ni descartar; solo se puede pedir una revisión nueva.
    */
+  /** Desglose por criterio de la propuesta: evidencias encontradas, ausentes y no verificables. */
+  @Column({ name: 'ia_detalle', type: 'jsonb', nullable: true })
+  ia_detalle: DetalleIa | null;
+
   @Column({ name: 'ia_resuelta', type: 'boolean', default: false })
   ia_resuelta: boolean;
 

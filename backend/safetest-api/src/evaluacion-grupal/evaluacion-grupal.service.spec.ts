@@ -7,6 +7,7 @@ import { AlmacenEntregas } from './almacen-entregas';
 import type { CrearEvaluacionGrupalDto } from './dto/evaluacion-grupal.dto';
 import { EvaluacionGrupalService } from './evaluacion-grupal.service';
 import { AvisoEvaluacionGrupal } from './entity/aviso-evaluacion-grupal.entity';
+import { CorreccionEvaluacionGrupal } from './entity/correccion-evaluacion-grupal.entity';
 import { EquipoGrupal } from './entity/equipo-grupal.entity';
 import { EquipoIntegrante } from './entity/equipo-integrante.entity';
 import { EvaluacionGrupal } from './entity/evaluacion-grupal.entity';
@@ -15,12 +16,13 @@ import { RespuestaGrupal } from './entity/respuesta-grupal.entity';
 import { Inscripcion } from '../inscripcion/entity/inscripcion.entity';
 import { Paralelo } from '../paralelo/entity/paralelo.entity';
 
-function prepararServicio(modoActual: 'individual' | 'colaborativa') {
+function prepararServicio(modoActual: 'individual' | 'colaborativa', extra: Record<string, unknown> = {}) {
   const evaluacion = {
     evaluacion_grupal_id: 8,
     estado: 'publicada',
     modalidad: 'preguntas',
     modo_respuesta: 'colaborativa',
+    ...extra,
   } as unknown as EvaluacionGrupal;
   const pregunta = {
     pregunta_grupal_id: 12,
@@ -41,6 +43,8 @@ function prepararServicio(modoActual: 'individual' | 'colaborativa') {
   };
   const repoRespuestas = {
     createQueryBuilder: jest.fn().mockReturnValue(consultaRespuestas),
+    update: jest.fn().mockResolvedValue({ affected: 1 }),
+    delete: jest.fn().mockResolvedValue({ affected: 1 }),
   };
   const insertarAviso = jest.fn().mockResolvedValue(undefined);
   const manager = {
@@ -68,11 +72,11 @@ function prepararServicio(modoActual: 'individual' | 'colaborativa') {
   );
   jest.spyOn(servicio, 'obtener').mockResolvedValue(null as never);
 
-  return { servicio, insertarAviso, consultaRespuestas };
+  return { servicio, insertarAviso, consultaRespuestas, repoRespuestas };
 }
 
 describe('EvaluacionGrupalService.guardarPreguntas', () => {
-  it('registra un aviso cuando cambia el modo de respuesta de una evaluación publicada', async () => {
+  it('registra la corrección y el aviso con el motivo cuando cambia una evaluación publicada', async () => {
     const contexto = prepararServicio('colaborativa');
 
     await contexto.servicio.guardarPreguntas(3, 8, {
@@ -84,16 +88,58 @@ describe('EvaluacionGrupalService.guardarPreguntas', () => {
           modo_respuesta: 'individual',
         },
       ],
+      motivo_correccion: 'La pregunta debía responderse por separado',
     });
 
+    expect(contexto.insertarAviso).toHaveBeenCalledWith(
+      CorreccionEvaluacionGrupal,
+      expect.objectContaining({
+        evaluacion_grupal_id: 8,
+        docente_id: 3,
+        motivo: 'La pregunta debía responderse por separado',
+      }),
+    );
     expect(contexto.insertarAviso).toHaveBeenCalledWith(
       AvisoEvaluacionGrupal,
       expect.objectContaining({
         evaluacion_grupal_id: 8,
-        mensaje: 'Se modificaron las preguntas. Revisa tus respuestas.',
+        mensaje: expect.stringContaining('Se modificaron las preguntas. Revisa tus respuestas.') as unknown as string,
       }),
     );
     expect(contexto.consultaRespuestas.getExists).toHaveBeenCalled();
+  });
+
+  it('rechaza cambiar una evaluación publicada sin motivo', async () => {
+    const contexto = prepararServicio('colaborativa');
+
+    await expect(
+      contexto.servicio.guardarPreguntas(3, 8, {
+        preguntas: [{ id: 12, enunciado: 'Otro enunciado', puntaje: 10, modo_respuesta: 'colaborativa' }],
+        motivo_correccion: 'corto',
+      }),
+    ).rejects.toThrow(/motivo/);
+    expect(contexto.insertarAviso).not.toHaveBeenCalled();
+  });
+
+  it('no permite corregir preguntas de una evaluación cerrada', async () => {
+    const contexto = prepararServicio('colaborativa', { disponible_hasta: new Date('2020-01-01T00:00:00Z') });
+
+    await expect(
+      contexto.servicio.guardarPreguntas(3, 8, {
+        preguntas: [{ id: 12, enunciado: 'Otro enunciado', puntaje: 10, modo_respuesta: 'colaborativa' }],
+        motivo_correccion: 'Corrección de un error de redacción',
+      }),
+    ).rejects.toThrow(/cerrada/);
+  });
+
+  it('una fecha límite vacía no cuenta como evaluación cerrada', async () => {
+    const contexto = prepararServicio('colaborativa', { disponible_hasta: null });
+
+    await contexto.servicio.guardarPreguntas(3, 8, {
+      preguntas: [{ id: 12, enunciado: 'Otro enunciado', puntaje: 10, modo_respuesta: 'colaborativa' }],
+      motivo_correccion: 'Corrección de un error de redacción',
+    });
+    expect(contexto.insertarAviso).toHaveBeenCalledWith(CorreccionEvaluacionGrupal, expect.anything());
   });
 
   it('no registra un aviso si no cambió el modo ni el resto de la pregunta', async () => {
@@ -112,6 +158,54 @@ describe('EvaluacionGrupalService.guardarPreguntas', () => {
 
     expect(contexto.insertarAviso).not.toHaveBeenCalled();
     expect(contexto.consultaRespuestas.getExists).not.toHaveBeenCalled();
+  });
+
+  it('borra respuestas, puntajes y retroalimentación cuando cambia el enunciado', async () => {
+    const contexto = prepararServicio('colaborativa');
+
+    await contexto.servicio.guardarPreguntas(3, 8, {
+      preguntas: [{ id: 12, enunciado: 'Una pregunta nueva', puntaje: 10, modo_respuesta: 'colaborativa' }],
+      motivo_correccion: 'Se corrigió el enunciado',
+    });
+
+    expect(contexto.repoRespuestas.update).toHaveBeenCalledWith(
+      { pregunta_grupal_id: 12 },
+      expect.objectContaining({
+        texto: '',
+        actualizado_por_id: null,
+        puntaje: null,
+        retroalimentacion: null,
+        version: expect.any(Function),
+      }),
+    );
+  });
+
+  it('conserva el texto de la respuesta pero invalida su nota al cambiar el puntaje máximo', async () => {
+    const contexto = prepararServicio('colaborativa');
+
+    await contexto.servicio.guardarPreguntas(3, 8, {
+      preguntas: [{ id: 12, enunciado: 'Explica tu respuesta', puntaje: 5, modo_respuesta: 'colaborativa' }],
+      motivo_correccion: 'Se ajustó el puntaje máximo',
+    });
+
+    const actualizacion = contexto.repoRespuestas.update.mock.calls[0][1] as Record<string, unknown>;
+    expect(actualizacion).toMatchObject({
+      puntaje: null,
+      retroalimentacion: null,
+      version: expect.any(Function),
+    });
+    expect(actualizacion).not.toHaveProperty('texto');
+  });
+
+  it('elimina respuestas vacías al cambiar la modalidad de respuesta', async () => {
+    const contexto = prepararServicio('colaborativa');
+
+    await contexto.servicio.guardarPreguntas(3, 8, {
+      preguntas: [{ id: 12, enunciado: 'Explica tu respuesta', puntaje: 10, modo_respuesta: 'individual' }],
+      motivo_correccion: 'Se cambió el tipo de respuesta',
+    });
+
+    expect(contexto.repoRespuestas.delete).toHaveBeenCalledWith({ pregunta_grupal_id: 12 });
   });
 });
 
@@ -272,5 +366,224 @@ describe('EvaluacionGrupalService.crear', () => {
         ponderacion_grupal: 100,
       }),
     );
+  });
+});
+
+describe('EvaluacionGrupalService.actualizar en evaluaciones publicadas', () => {
+  function preparar(extra: Record<string, unknown> = {}) {
+    const evaluacion = {
+      evaluacion_grupal_id: 8,
+      estado: 'publicada',
+      titulo: 'Proyecto',
+      descripcion: null,
+      instrucciones: 'Instrucciones',
+      rubrica: null,
+      modalidad: 'mixta',
+      modo_respuesta: 'colaborativa',
+      integrantes_por_equipo: 3,
+      ver_otros_equipos: false,
+      equipos_bloqueados: false,
+      evaluacion_pares: true,
+      ponderacion_grupal: 70,
+      disponible_desde: null,
+      disponible_hasta: null,
+      ...extra,
+    } as unknown as EvaluacionGrupal;
+    const actualizar = jest.fn().mockResolvedValue({ affected: 1 });
+    const insertar = jest.fn().mockResolvedValue(undefined);
+    const repositorioEvaluaciones = { update: actualizar };
+    const manager = {
+      getRepository: jest.fn((entidad: unknown) => {
+        if (entidad === EvaluacionGrupal) return repositorioEvaluaciones;
+        throw new Error('Repositorio inesperado');
+      }),
+      insert: insertar,
+    };
+    const transaction = jest.fn(
+      (operacion: (manager: EntityManager) => Promise<unknown>) =>
+        operacion(manager as unknown as EntityManager),
+    );
+    const almacen = {
+      eliminar: jest.fn().mockResolvedValue(undefined),
+      generarClaveGuia: jest.fn().mockReturnValue('guias/8/guia-00000000-0000-4000-8000-000000000001.txt'),
+      guardar: jest.fn().mockResolvedValue(undefined),
+    };
+    const extractor = { extraer: jest.fn().mockResolvedValue('Texto extraído') };
+    const dataSource = {
+      transaction,
+    };
+    const acceso = { evaluacionDelDocente: jest.fn().mockResolvedValue(evaluacion) };
+    const servicio = new EvaluacionGrupalService(
+      dataSource as unknown as DataSource,
+      acceso as unknown as AccesoGrupalService,
+      almacen as unknown as AlmacenEntregas,
+      extractor as unknown as ExtractorTextoService,
+    );
+    jest.spyOn(servicio, 'obtener').mockResolvedValue(null as never);
+    jest.spyOn(servicio as unknown as { tieneTrabajo: () => Promise<boolean> }, 'tieneTrabajo').mockResolvedValue(false);
+    return { servicio, actualizar, insertar, transaction, almacen };
+  }
+
+  it('exige motivo para corregir la configuración académica', async () => {
+    const { servicio, actualizar } = preparar();
+    await expect(servicio.actualizar(3, 8, { titulo: 'Proyecto corregido' })).rejects.toThrow(/motivo/);
+    expect(actualizar).not.toHaveBeenCalled();
+  });
+
+  it('con motivo guarda, registra la corrección y avisa a los estudiantes', async () => {
+    const { servicio, actualizar, insertar } = preparar();
+    await servicio.actualizar(3, 8, { titulo: 'Proyecto corregido', motivo_correccion: 'Había un error de ortografía en el título' });
+    expect(actualizar).toHaveBeenCalled();
+    expect(insertar).toHaveBeenCalledWith(CorreccionEvaluacionGrupal, expect.objectContaining({ motivo: 'Había un error de ortografía en el título' }));
+    expect(insertar).toHaveBeenCalledWith(AvisoEvaluacionGrupal, expect.anything());
+  });
+
+  it('bloquear equipos es gestión de equipos y no pide motivo', async () => {
+    const { servicio, actualizar, insertar } = preparar();
+    await servicio.actualizar(3, 8, { equipos_bloqueados: true });
+    expect(actualizar).toHaveBeenCalled();
+    expect(insertar).not.toHaveBeenCalled();
+  });
+
+  it('guarda y registra el cambio de visibilidad de otros equipos', async () => {
+    const { servicio, actualizar, insertar } = preparar();
+
+    await servicio.actualizar(3, 8, {
+      ver_otros_equipos: true,
+      motivo_correccion: 'Se habilita compartir la composición de los equipos',
+    });
+
+    expect(actualizar).toHaveBeenCalledWith(
+      { evaluacion_grupal_id: 8 },
+      expect.objectContaining({ ver_otros_equipos: true }),
+    );
+    expect(insertar).toHaveBeenCalledWith(
+      AvisoEvaluacionGrupal,
+      expect.objectContaining({
+        mensaje: expect.stringContaining('Ahora podrás ver la composición de los demás equipos.'),
+      }),
+    );
+  });
+
+  it('en una evaluación cerrada solo se puede ampliar la fecha límite', async () => {
+    const { servicio } = preparar({ disponible_hasta: new Date('2020-01-01T00:00:00Z') });
+    await expect(servicio.actualizar(3, 8, { titulo: 'Otro', motivo_correccion: 'Intento de cambio de título' })).rejects.toThrow(/cerrada/);
+  });
+
+  it('ampliar la fecha límite a una fecha futura es posible con motivo', async () => {
+    const { servicio, insertar, transaction } = preparar({ disponible_hasta: new Date('2020-01-01T00:00:00Z') });
+    await servicio.actualizar(3, 8, { disponible_hasta: '2099-01-01T00:00:00.000Z', motivo_correccion: 'Se amplía el plazo por un feriado' });
+    expect(insertar).toHaveBeenCalledWith(CorreccionEvaluacionGrupal, expect.anything());
+    expect(transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('no permite cambiar la fecha de inicio de una evaluación cerrada', async () => {
+    const { servicio, actualizar } = preparar({ disponible_hasta: new Date('2020-01-01T00:00:00Z') });
+    await expect(
+      servicio.actualizar(3, 8, {
+        disponible_desde: '2019-12-31T00:00:00.000Z',
+        motivo_correccion: 'Se intenta mover el inicio',
+      }),
+    ).rejects.toThrow(/solo puedes ampliar la fecha límite/);
+    expect(actualizar).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['acortarla', '2020-06-01T00:00:00.000Z'],
+    ['quitarla', null],
+    ['extenderla sin reabrir', '2021-01-01T00:00:00.000Z'],
+  ])('no permite %s en una evaluación cerrada', async (_caso, disponible_hasta) => {
+    const { servicio, actualizar } = preparar({ disponible_hasta: new Date('2020-01-01T00:00:00Z') });
+    await expect(
+      servicio.actualizar(3, 8, {
+        disponible_hasta,
+        motivo_correccion: 'Se intenta modificar el plazo',
+      }),
+    ).rejects.toThrow(/solo puedes ampliar la fecha límite/);
+    expect(actualizar).not.toHaveBeenCalled();
+  });
+
+  it('registra la corrección de configuración dentro de la misma transacción del cambio', async () => {
+    const { servicio, actualizar, insertar, transaction } = preparar();
+
+    await servicio.actualizar(3, 8, {
+      titulo: 'Proyecto corregido',
+      motivo_correccion: 'Había un error de ortografía en el título',
+    });
+
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(actualizar).toHaveBeenCalledWith({ evaluacion_grupal_id: 8 }, expect.objectContaining({ titulo: 'Proyecto corregido' }));
+    expect(insertar).toHaveBeenCalledWith(AvisoEvaluacionGrupal, expect.anything());
+  });
+
+  it('propaga el fallo del registro de corrección desde la transacción', async () => {
+    const { servicio, actualizar, insertar, transaction } = preparar();
+    insertar.mockRejectedValue(new Error('Error guardando corrección'));
+
+    await expect(
+      servicio.actualizar(3, 8, {
+        titulo: 'Proyecto corregido',
+        motivo_correccion: 'Había un error de ortografía en el título',
+      }),
+    ).rejects.toThrow('Error guardando corrección');
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(actualizar).toHaveBeenCalled();
+  });
+
+  it('actualiza la guía y registra corrección y aviso en una transacción', async () => {
+    const { servicio, actualizar, insertar, transaction, almacen } = preparar({
+      guia_clave: 'guias/8/guia-00000000-0000-4000-8000-000000000002.txt',
+      guia_nombre: 'guia-anterior.txt',
+    });
+
+    await servicio.subirGuia(
+      3,
+      8,
+      { originalname: 'guia.txt', mimetype: 'text/plain', buffer: Buffer.from('Nueva guía') },
+      'Revisa la guía',
+      'La anterior tenía instrucciones incorrectas',
+    );
+
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(actualizar).toHaveBeenCalledWith(
+      { evaluacion_grupal_id: 8 },
+      expect.objectContaining({ guia_nombre: 'guia.txt', guia_texto: 'Texto extraído' }),
+    );
+    expect(insertar).toHaveBeenCalledWith(AvisoEvaluacionGrupal, expect.anything());
+    expect(almacen.eliminar).toHaveBeenCalledWith('guias/8/guia-00000000-0000-4000-8000-000000000002.txt');
+  });
+
+  it('elimina el nuevo archivo si falla la transacción al registrar la corrección', async () => {
+    const { servicio, insertar, almacen } = preparar();
+    insertar.mockRejectedValue(new Error('Error guardando corrección'));
+
+    await expect(
+      servicio.subirGuia(
+        3,
+        8,
+        { originalname: 'guia.txt', mimetype: 'text/plain', buffer: Buffer.from('Nueva guía') },
+        undefined,
+        'Se corrige la guía',
+      ),
+    ).rejects.toThrow('Error guardando corrección');
+
+    expect(almacen.eliminar).toHaveBeenCalledWith('guias/8/guia-00000000-0000-4000-8000-000000000001.txt');
+  });
+
+  it('quita la guía y registra corrección y aviso en una transacción', async () => {
+    const { servicio, actualizar, insertar, transaction, almacen } = preparar({
+      guia_clave: 'guias/8/guia-00000000-0000-4000-8000-000000000002.txt',
+      guia_nombre: 'guia-anterior.txt',
+    });
+
+    await servicio.quitarGuia(3, 8, 'Revisa el cambio', 'Se adjuntó una guía nueva');
+
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(actualizar).toHaveBeenCalledWith(
+      { evaluacion_grupal_id: 8 },
+      { guia_nombre: null, guia_clave: null, guia_mime: null, guia_tamano: null, guia_texto: null },
+    );
+    expect(insertar).toHaveBeenCalledWith(AvisoEvaluacionGrupal, expect.anything());
+    expect(almacen.eliminar).toHaveBeenCalledWith('guias/8/guia-00000000-0000-4000-8000-000000000002.txt');
   });
 });

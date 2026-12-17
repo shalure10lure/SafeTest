@@ -138,12 +138,32 @@ export interface ErrorIaDocumento {
     ubicacion?: string;
 }
 
+export type EstadoEvidencia = 'encontrada' | 'ausente' | 'no_verificable';
+
+export interface CriterioIa {
+    nombre: string;
+    puntos: number | null;
+    maximo: number;
+    estado: EstadoEvidencia;
+    justificacion: string;
+    cita: string | null;
+}
+
+/** Desglose por criterio de la propuesta de la IA. */
+export interface DetalleIa {
+    criterios: CriterioIa[];
+    advertencias: string[];
+    puntos_por_verificar: number;
+    desglose: boolean;
+}
+
 export interface PropuestaIa {
     estado: EstadoIa;
     puntaje: number | null;
     valoracion: string | null;
     explicacion: string | null;
     errores: ErrorIaDocumento[];
+    detalle: DetalleIa | null;
     confianza: number | null;
     modelo: string | null;
     mensaje_error: string | null;
@@ -222,6 +242,8 @@ export interface SeguimientoEquipo {
         nota_grupal: number | null;
         observaciones: string | null;
         nota_origen: 'manual' | 'ia' | 'ia_editada' | null;
+        /** Cuándo se guardó la nota oficial por última vez. */
+        calificada_en: string | null;
         ia: PropuestaIa;
     };
 }
@@ -269,6 +291,8 @@ export interface TablaCalificaciones {
 export interface TareaVista {
     id: number;
     titulo: string;
+    /** Detalle completo de la tarea; separado del título. */
+    descripcion: string | null;
     estado: EstadoTarea;
     asignada_a_id: number | null;
     asignada_a: string | null;

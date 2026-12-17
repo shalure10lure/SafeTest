@@ -13,6 +13,23 @@ import { cn } from '@/lib/utils';
 import { aInputFecha, desdeInputFecha } from '../formato';
 import type { DatosEvaluacionGrupal, Modalidad, ModoRespuesta } from '../types';
 
+const DURACIONES = [
+    { etiqueta: '1 día', dias: 1, meses: 0 },
+    { etiqueta: '2 días', dias: 2, meses: 0 },
+    { etiqueta: '1 semana', dias: 7, meses: 0 },
+    { etiqueta: '1 mes', dias: 0, meses: 1 },
+];
+
+/** Suma una duración a una fecha «YYYY-MM-DDTHH:mm» (hora local) y devuelve el mismo formato. */
+export function sumarDuracion(desde: string, d: { dias: number; meses: number }): string {
+    const f = new Date(desde);
+    if (Number.isNaN(f.getTime())) return '';
+    f.setMonth(f.getMonth() + d.meses);
+    f.setDate(f.getDate() + d.dias);
+    const dos = (n: number) => String(n).padStart(2, '0');
+    return `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}T${dos(f.getHours())}:${dos(f.getMinutes())}`;
+}
+
 /** Cada paso del asistente muestra solo su parte del formulario. */
 export type SeccionFormulario = 'informacion' | 'actividad' | 'configuracion';
 
@@ -29,6 +46,7 @@ interface Props {
     ref?: Ref<{ validar: () => DatosEvaluacionGrupal | null }>;
     ocupado: boolean;
     onGuardar: (datos: DatosEvaluacionGrupal, paraleloId: number | null) => void;
+    onContenidoIaEdicion?: () => void;
 }
 
 const VACIO: DatosEvaluacionGrupal = {
@@ -74,6 +92,7 @@ export default function FormularioEvaluacionGrupal({
     textoBoton,
     ocupado,
     onGuardar,
+    onContenidoIaEdicion,
     ref,
 }: Props) {
     const editando = Boolean(inicial);
@@ -291,7 +310,10 @@ export default function FormularioEvaluacionGrupal({
                                     maxLength={8000}
                                     required={requiereInstrucciones}
                                     aria-required={requiereInstrucciones}
-                                    onChange={(e) => cambiar('instrucciones', e.target.value || null)}
+                                    onChange={(e) => {
+                                        onContenidoIaEdicion?.();
+                                        cambiar('instrucciones', e.target.value || null);
+                                    }}
                                     placeholder={
                                         requiereInstrucciones
                                             ? 'Explica el propósito, las reglas y cómo deben responder las preguntas…'
@@ -305,21 +327,24 @@ export default function FormularioEvaluacionGrupal({
                                 </span>
                             </label>
 
-                            {usaDocumento && (
-                                <label className="block space-y-1.5 text-sm font-medium">
-                                    Rúbrica o criterios de evaluación
-                                    <textarea
-                                        className={cn(FORM_INPUT, 'min-h-32')}
-                                        value={datos.rubrica ?? ''}
-                                        maxLength={8000}
-                                        onChange={(e) => cambiar('rubrica', e.target.value || null)}
-                                        placeholder={'Ej.:\n- Desarrollo del tema (40 pts)\n- Estructura y claridad (30 pts)\n- Conclusiones (30 pts)'}
-                                    />
-                                    <span className="block text-xs font-normal text-muted-foreground">
-                                        Los estudiantes la ven para saber cómo se evalúa, y la IA la aplica al corregir.
-                                    </span>
-                                </label>
-                            )}
+                            <label className="block space-y-1.5 text-sm font-medium">
+                                Rúbrica o criterios de evaluación
+                                <textarea
+                                    className={cn(FORM_INPUT, 'min-h-32')}
+                                    value={datos.rubrica ?? ''}
+                                    maxLength={8000}
+                                    onChange={(e) => {
+                                        onContenidoIaEdicion?.();
+                                        cambiar('rubrica', e.target.value || null);
+                                    }}
+                                    placeholder={'Ej.:\n- Desarrollo del tema (40 pts)\n- Estructura y claridad (30 pts)\n- Conclusiones (30 pts)'}
+                                />
+                                <span className="block text-xs font-normal text-muted-foreground">
+                                    {requiereInstrucciones
+                                        ? 'La IA usa estos criterios junto con las instrucciones para generar preguntas.'
+                                        : 'Los estudiantes la ven para saber cómo se evalúa, y la IA la aplica al corregir.'}
+                                </span>
+                            </label>
                         </div>
                     )}
 
@@ -391,9 +416,11 @@ export default function FormularioEvaluacionGrupal({
                                 onChange={(e) => cambiar('ver_otros_equipos', e.target.checked)}
                             />
                             <span>
-                                <strong className="font-medium">Permitir ver la composición de los otros equipos</strong>
+                                <strong className="font-medium">
+                                    Permitir que los estudiantes vean quiénes integran los demás equipos
+                                </strong>
                                 <span className="block text-xs text-muted-foreground">
-                                    Cada estudiante siempre ve a su propio equipo. Si lo activas, también verá quién está en los demás.
+                                    Si activas esta opción, cada estudiante podrá consultar los nombres de los integrantes de todos los equipos de esta evaluación. Si está desactivada, solo podrá ver a los integrantes de su propio equipo.
                                 </span>
                             </span>
                         </label>
@@ -410,6 +437,21 @@ export default function FormularioEvaluacionGrupal({
                                 Fecha límite <span className="font-normal text-muted-foreground">(opcional)</span>
                                 <input type="datetime-local" className={FORM_INPUT} value={hasta} onChange={(e) => setHasta(e.target.value)} />
                             </label>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Duración rápida">
+                            <span className="text-xs text-muted-foreground">Duración rápida desde «Disponible desde»:</span>
+                            {DURACIONES.map((d) => (
+                                <button
+                                    key={d.etiqueta}
+                                    type="button"
+                                    className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                                    disabled={!desde}
+                                    title={desde ? undefined : 'Primero elige la fecha de inicio'}
+                                    onClick={() => setHasta(sumarDuracion(desde, d))}
+                                >
+                                    {d.etiqueta}
+                                </button>
+                            ))}
                         </div>
                         <p className="text-xs text-muted-foreground">
                             Fuera de estas fechas los estudiantes pueden leer la actividad, pero no modificar ni entregar nada. Sin fechas, siempre está abierta.

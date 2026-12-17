@@ -13,6 +13,7 @@ import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 import { describirError } from '@/lib/mensajes';
 
 import { ETIQUETA_MODO, ETIQUETA_VENTANA, fechaHora, nota, tipoEvaluacion } from '../formato';
+import { descripcionCalificacion, partesEvaluacion } from '../mensajes';
 import { estudianteGrupalService } from '../services/estudiante-grupal.service';
 import type { EspacioTrabajo } from '../types';
 import AvisosDocente from './AvisosDocente';
@@ -21,6 +22,7 @@ import EntregaFinal from './EntregaFinal';
 import EntregaIndividual from './EntregaIndividual';
 import RespuestasPreguntas from './RespuestasPreguntas';
 import TareasEquipo from './TareasEquipo';
+import TextoMarkdown from './TextoMarkdown';
 import ValoracionesEquipo from './ValoracionesEquipo';
 
 export default function EspacioTrabajoView({ id }: { id: number }) {
@@ -55,6 +57,7 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
     // La parte individual se cierra con la entrega de cada estudiante, no con la del equipo.
     const individualBloqueado = !abierta || Boolean(espacio.individual?.entregada_en);
     const usaPreguntas = evaluacion.modalidad !== 'documento';
+    const partes = partesEvaluacion(espacio);
     const usaDocumento = evaluacion.modalidad !== 'preguntas';
     const actualizar = (nuevo: EspacioTrabajo) => setLocal(nuevo);
     const registrarRespuesta = (preguntaId: number, texto: string, version: number) =>
@@ -118,8 +121,8 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                     {espacio.calificacion && (
                         <Resultado
                             calificacion={espacio.calificacion}
-                            modalidad={evaluacion.modalidad}
                             ponderacion={evaluacion.ponderacion_grupal}
+                            conNotaIndividual={partes.notaIndividual}
                         />
                     )}
                     {espacio.aviso && <Alerta tono="aviso" titulo={espacio.aviso} />}
@@ -130,13 +133,13 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                         {evaluacion.instrucciones && (
                             <div>
                                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Instrucciones</h3>
-                                <p className="mt-1 whitespace-pre-line text-sm">{evaluacion.instrucciones}</p>
+                                <TextoMarkdown texto={evaluacion.instrucciones} className="mt-1" />
                             </div>
                         )}
                         {evaluacion.rubrica && (
                             <div>
                                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cómo se evalúa</h3>
-                                <p className="mt-1 whitespace-pre-line text-sm">{evaluacion.rubrica}</p>
+                                <TextoMarkdown texto={evaluacion.rubrica} className="mt-1" />
                             </div>
                         )}
                         {usaDocumento && evaluacion.guia && (
@@ -159,9 +162,7 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                             </div>
                         )}
                         <p className="text-xs text-muted-foreground">
-                            {evaluacion.modalidad === 'documento'
-                                ? 'Todos los integrantes reciben la misma calificación del equipo.'
-                                : `Tu nota final será ${evaluacion.ponderacion_grupal}% la nota del equipo y ${100 - evaluacion.ponderacion_grupal}% tu nota individual.`}
+                            {descripcionCalificacion(evaluacion.modalidad, evaluacion.ponderacion_grupal)}
                         </p>
                     </Card>
 
@@ -192,7 +193,7 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                     {usaPreguntas && <RespuestasPreguntas espacio={espacio} bloqueadoEquipo={trabajoBloqueado} bloqueadoIndividual={individualBloqueado} onGuardada={registrarRespuesta} />}
                     {usaDocumento && <EntregaEquipo espacio={espacio} soloLectura={soloLectura} onActualizar={actualizar} />}
                     {!espacio.calificacion && <EntregaFinal espacio={espacio} fueraDeFecha={!abierta} onActualizar={actualizar} />}
-                    {evaluacion.modalidad !== 'documento' && (
+                    {partes.entregaIndividual && (
                         <>
                             <ValoracionesEquipo espacio={espacio} soloLectura={individualBloqueado} onActualizar={actualizar} />
                             <EntregaIndividual espacio={espacio} fueraDeFecha={!abierta} onActualizar={actualizar} />
@@ -220,26 +221,26 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
 
 function Resultado({
     calificacion,
-    modalidad,
     ponderacion,
+    conNotaIndividual,
 }: {
     calificacion: NonNullable<EspacioTrabajo['calificacion']>;
-    modalidad: EspacioTrabajo['evaluacion']['modalidad'];
     ponderacion: number;
+    conNotaIndividual: boolean;
 }) {
     return (
         <Card className="space-y-4 border-success/40 p-5">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <Trophy className="size-4 text-success" aria-hidden="true" /> Tu calificación
             </h2>
-            <dl className={`grid gap-3 ${modalidad === 'documento' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+            <dl className={`grid gap-3 ${conNotaIndividual ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
                 <div className="rounded-lg bg-muted/50 p-3">
                     <dt className="text-xs text-muted-foreground">
-                        Nota del equipo{modalidad === 'documento' ? '' : ` (${ponderacion}%)`}
+                        Nota del equipo{conNotaIndividual ? ` (${ponderacion}%)` : ''}
                     </dt>
                     <dd className="text-xl font-semibold tabular-nums">{nota(calificacion.nota_grupal)}</dd>
                 </div>
-                {modalidad !== 'documento' && (
+                {conNotaIndividual && (
                     <div className="rounded-lg bg-muted/50 p-3">
                         <dt className="text-xs text-muted-foreground">Nota individual ({100 - ponderacion}%)</dt>
                         <dd className="text-xl font-semibold tabular-nums">{nota(calificacion.nota_individual)}</dd>
@@ -258,7 +259,7 @@ function Resultado({
                     <p className="mt-1 whitespace-pre-line text-sm">{calificacion.observaciones_equipo}</p>
                 </div>
             )}
-            {modalidad !== 'documento' && calificacion.observaciones_individual && (
+            {conNotaIndividual && calificacion.observaciones_individual && (
                 <div>
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Observaciones para ti</h3>
                     <p className="mt-1 whitespace-pre-line text-sm">{calificacion.observaciones_individual}</p>
