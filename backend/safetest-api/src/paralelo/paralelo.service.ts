@@ -105,6 +105,7 @@ export class ParaleloService {
       relations: {
         materia: true,
         semestre: true,
+        inscripciones: true,
       },
       order: {
         paralelo_id: 'ASC',
@@ -123,6 +124,7 @@ export class ParaleloService {
       relations: {
         materia: true,
         semestre: true,
+        inscripciones: true,
       },
     });
 
