@@ -12,7 +12,14 @@ import { ROUTES } from '@/constants/routes';
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 import { describirError } from '@/lib/mensajes';
 
-import { ETIQUETA_MODO, ETIQUETA_VENTANA, fechaHora, nota, tipoEvaluacion } from '../formato';
+import {
+    ETIQUETA_MODO,
+    ETIQUETA_VENTANA,
+    EXAMEN_GRUPAL_PRESENCIAL_VISIBLE,
+    fechaHora,
+    nota,
+    tipoEvaluacion,
+} from '../formato';
 import { descripcionCalificacion, partesEvaluacion } from '../mensajes';
 import { estudianteGrupalService } from '../services/estudiante-grupal.service';
 import type { EspacioTrabajo } from '../types';
@@ -44,6 +51,16 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                 <BotonVolver href={ROUTES.estudiante.evaluacionesGrupales}>Volver</BotonVolver>
                 <Alerta tono="error" titulo={estado === 404 ? 'Esta evaluación no existe o no está disponible' : 'No se pudo cargar la evaluación'}>
                     {error}
+                </Alerta>
+            </div>
+        );
+    }
+    if (!EXAMEN_GRUPAL_PRESENCIAL_VISIBLE && espacio.evaluacion.formato === 'presencial') {
+        return (
+            <div className="space-y-4">
+                <BotonVolver href={ROUTES.estudiante.evaluacionesGrupales}>Volver</BotonVolver>
+                <Alerta tono="info" titulo="Esta evaluación no está disponible">
+                    El acceso a esta evaluación está oculto en la interfaz.
                 </Alerta>
             </div>
         );

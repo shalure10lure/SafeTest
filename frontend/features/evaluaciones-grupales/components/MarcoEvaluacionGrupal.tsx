@@ -15,7 +15,13 @@ import PasosEvaluacion from '@/features/evaluaciones/components/PasosEvaluacion'
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 import { cn } from '@/lib/utils';
 
-import { ETIQUETA_VENTANA, fechaHora, nombrePasoActividad, tipoEvaluacion } from '../formato';
+import {
+    ETIQUETA_VENTANA,
+    EXAMEN_GRUPAL_PRESENCIAL_VISIBLE,
+    fechaHora,
+    nombrePasoActividad,
+    tipoEvaluacion,
+} from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
 import type { DatosDuplicacionGrupal, DetalleEvaluacionGrupal, SeccionGrupal } from '../types';
 import { useAccion, useDuplicarEvaluacionGrupal } from '../useAccion';
@@ -66,7 +72,8 @@ export default function MarcoEvaluacionGrupal({ id, actual, children }: Props) {
     const [duplicando, setDuplicando] = useState(false);
     const evaluacion = local && local.id === id ? local : cargada;
     const [indicadores, setIndicadores] = useState<{ equipos: number; entregas: number; calificados: number } | null>(null);
-    const publicadaCargada = evaluacion?.estado === 'publicada';
+    const publicadaCargada = evaluacion?.estado === 'publicada' &&
+        (EXAMEN_GRUPAL_PRESENCIAL_VISIBLE || evaluacion.formato !== 'presencial');
 
     // Indicadores informativos: si fallan, la cabecera se muestra igual sin ellos.
     useEffect(() => {
@@ -111,6 +118,16 @@ export default function MarcoEvaluacionGrupal({ id, actual, children }: Props) {
         );
     }
     if (!evaluacion) return <p className="text-sm text-muted-foreground" aria-live="polite">Cargando evaluación…</p>;
+    if (!EXAMEN_GRUPAL_PRESENCIAL_VISIBLE && evaluacion.formato === 'presencial') {
+        return (
+            <div className="space-y-4">
+                <BotonVolver href={ROUTES.docente.evaluacionesGrupales}>Volver a evaluaciones grupales</BotonVolver>
+                <Alerta tono="info" titulo="Esta evaluación no está disponible">
+                    El acceso a esta evaluación está oculto en la interfaz.
+                </Alerta>
+            </div>
+        );
+    }
 
     const esBorrador = evaluacion.estado === 'borrador';
     const pasoActual = SECCION_DEL_PASO.indexOf(actual) + 1;

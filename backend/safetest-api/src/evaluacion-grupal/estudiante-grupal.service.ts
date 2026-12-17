@@ -187,6 +187,7 @@ export class EstudianteGrupalService {
       instrucciones: evaluacion.instrucciones,
       rubrica: evaluacion.rubrica,
       modalidad: evaluacion.modalidad,
+      formato: evaluacion.formato,
       modo_respuesta: evaluacion.modo_respuesta,
       ...configuracionCalificacion(
         evaluacion.modalidad,

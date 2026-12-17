@@ -7,6 +7,7 @@ import { ArrowLeft, FileText, Layers, ListChecks } from 'lucide-react';
 import { FORM_SECONDARY } from '@/components/ui/form-styles';
 import { ROUTES } from '@/constants/routes';
 
+import { EXAMEN_GRUPAL_PRESENCIAL_VISIBLE } from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
 import type { Modalidad, ModoRespuesta } from '../types';
 import { useAccion } from '../useAccion';
@@ -141,7 +142,7 @@ export default function AsistenteNuevaGrupal() {
         <div className="space-y-5">
             <h2 className="text-lg font-semibold tracking-tight">¿Qué quieres crear?</h2>
             <div className="grid gap-4 sm:grid-cols-3">
-                {TIPOS.map(({ clave, titulo, texto, ejemplo, icono: Icono }) => (
+                {TIPOS.filter(({ clave }) => clave !== 'examen' || EXAMEN_GRUPAL_PRESENCIAL_VISIBLE).map(({ clave, titulo, texto, ejemplo, icono: Icono }) => (
                     <button
                         key={clave}
                         type="button"

@@ -562,6 +562,7 @@ export interface EspacioTrabajo {
         instrucciones: string | null;
         rubrica: string | null;
         modalidad: Modalidad;
+        formato?: FormatoEvaluacionGrupal;
         modo_respuesta: ModoRespuesta;
         evaluacion_pares: boolean;
         ponderacion_grupal: number;

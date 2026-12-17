@@ -10,7 +10,12 @@ import { FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 import { ROUTES } from '@/constants/routes';
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 
-import { ETIQUETA_VENTANA, fechaHora, tipoEvaluacion } from '../formato';
+import {
+    ETIQUETA_VENTANA,
+    EXAMEN_GRUPAL_PRESENCIAL_VISIBLE,
+    fechaHora,
+    tipoEvaluacion,
+} from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
 import type { DatosDuplicacionGrupal, ItemListaEvaluacionGrupal } from '../types';
 import { useAccion, useDuplicarEvaluacionGrupal } from '../useAccion';
@@ -40,7 +45,10 @@ export default function ListaEvaluacionesGrupales() {
     }
     if (!items) return <p className="text-sm text-muted-foreground" aria-live="polite">Cargando evaluaciones grupales…</p>;
 
-    if (items.length === 0) {
+    const evaluacionesVisibles = items.filter(
+        (item) => EXAMEN_GRUPAL_PRESENCIAL_VISIBLE || item.formato !== 'presencial',
+    );
+    if (evaluacionesVisibles.length === 0) {
         return (
             <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
                 <p className="text-sm text-muted-foreground">Aún no tienes evaluaciones grupales.</p>
@@ -51,7 +59,7 @@ export default function ListaEvaluacionesGrupales() {
     return (
         <div className="space-y-5">
             <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {items.map((e) => (
+                {evaluacionesVisibles.map((e) => (
                     <li key={e.id} className="flex h-full flex-col rounded-xl border border-border bg-card shadow-sm">
                         <Link
                             href={ROUTES.docente.evaluacionGrupal(e.id)}

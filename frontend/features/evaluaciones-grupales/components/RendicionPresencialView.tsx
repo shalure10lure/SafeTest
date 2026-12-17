@@ -7,6 +7,7 @@ import { Trash2 } from 'lucide-react';
 import Alerta from '@/components/ui/Alerta';
 import BotonVolver from '@/components/ui/BotonVolver';
 import { Badge, Card, CardHeader } from '@/components/ui/Card';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FORM_INPUT, FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 import { useToast } from '@/components/ui/ToastProvider';
 import { ROUTES } from '@/constants/routes';
@@ -14,6 +15,7 @@ import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 import { describirError } from '@/lib/mensajes';
 import FormulaRenderizada from '@/features/preguntas/components/FormulaRenderizada';
 import TablaRecurso from '@/features/preguntas/components/TablaRecurso';
+import TextoConFormulas from '@/features/preguntas/components/TextoConFormulas';
 import type { ContenidoTabla } from '@/features/preguntas/types';
 
 import { fechaHora } from '../formato';
@@ -76,6 +78,7 @@ export default function RendicionPresencialView({ id }: { id: number }) {
     const [fotosUrl, setFotosUrl] = useState(new Map<string, string>());
     const [ahoraServidor, setAhoraServidor] = useState(0);
     const [enviando, setEnviando] = useState<'compartida' | 'individual' | null>(null);
+    const [confirmando, setConfirmando] = useState<'compartida' | 'individual' | null>(null);
     const colas = useRef(new Map<number, ColaGuardado>());
     const versiones = useRef(new Map<number, number>());
     const yaRecargoAlVencer = useRef(false);
@@ -218,6 +221,7 @@ export default function RendicionPresencialView({ id }: { id: number }) {
             }
             await estudianteGrupalService.entregarPresencial(id, alcance);
             await recargarDatos();
+            setConfirmando(null);
             toast.exito('Rendición guardada', 'Tus respuestas quedaron enviadas para este tipo de preguntas.');
         } catch (e) {
             const { titulo, detalle } = describirError(e, 'No se pudo entregar la rendición');
@@ -237,6 +241,19 @@ export default function RendicionPresencialView({ id }: { id: number }) {
     };
     const respuestaDe = (pregunta: PreguntaRendicionPresencial) =>
         respuestasLocales.get(pregunta.asignacion_id) ?? pregunta.respuesta;
+    const respondida = (pregunta: PreguntaRendicionPresencial) => {
+        const respuesta = respuestaDe(pregunta);
+        return pregunta.pregunta.incisos.length > 0 &&
+            pregunta.pregunta.incisos.every((inciso) => {
+                const valor = respuesta.contenido[inciso.letra];
+                return Boolean(
+                    (typeof valor?.texto === 'string' && valor.texto.trim()) ||
+                    (valor?.seleccionadas?.length ?? 0) > 0 ||
+                    (typeof valor?.numero === 'number' && Number.isFinite(valor.numero)) ||
+                    respuesta.fotos.some((foto) => foto.letra === inciso.letra),
+                );
+            });
+    };
     const claveFoto = (asignacionId: number, imagenId: string) =>
         `${asignacionId}:${imagenId}`;
     const bloqueada = (alcance: 'compartida' | 'individual') =>
@@ -412,6 +429,10 @@ export default function RendicionPresencialView({ id }: { id: number }) {
             {(['compartida', 'individual'] as const).map((alcance) => {
                 const preguntas = porAlcance[alcance];
                 const estadoRendicion = examen.rendiciones[alcance];
+                const preguntasRespondidas = preguntas.filter(respondida);
+                const pendientes = preguntas
+                    .map((pregunta, indice) => ({ pregunta, numero: indice + 1 }))
+                    .filter(({ pregunta }) => !respondida(pregunta));
                 if (estadoRendicion === null && preguntas.length === 0) return null;
                 return (
                     <section key={alcance} className="space-y-3">
@@ -428,7 +449,9 @@ export default function RendicionPresencialView({ id }: { id: number }) {
                                         <span>Pregunta {indice + 1} · {pregunta.pregunta.tema}</span>
                                         <span>{pregunta.puntaje_max} puntos</span>
                                     </div>
-                                    <p className="whitespace-pre-line text-sm font-medium">{pregunta.pregunta.enunciado}</p>
+                                    <p className="text-sm font-medium">
+                                        <TextoConFormulas texto={pregunta.pregunta.enunciado} />
+                                    </p>
                                     {pregunta.pregunta.recursos.map((recurso, recursoIndex) => (
                                         recurso.tipo === 'imagen' && recurso.datos_base64
                                             ? <Image key={recursoIndex} alt={recurso.nombre_original ?? 'Imagen de la pregunta'} className="max-h-96 max-w-full rounded-md object-contain" src={`data:${recurso.mime_type ?? 'image/png'};base64,${recurso.datos_base64}`} width={960} height={720} unoptimized />
@@ -445,7 +468,9 @@ export default function RendicionPresencialView({ id }: { id: number }) {
                                     ))}
                                     {pregunta.pregunta.incisos.map((inciso) => (
                                         <div key={inciso.letra} className="space-y-2 border-t border-border pt-3">
-                                            <p className="text-sm">{inciso.letra}. {inciso.enunciado}</p>
+                                            <p className="text-sm">
+                                                {inciso.letra}. <TextoConFormulas texto={inciso.enunciado} />
+                                            </p>
                                             {inciso.tipo_respuesta === 'opcion_unica' || inciso.tipo_respuesta === 'verdadero_falso'
                                                 ? inciso.opciones.map((opcion) => (
                                                     <label key={opcion.nro_opcion} className="flex items-center gap-2 text-sm">
@@ -456,7 +481,7 @@ export default function RendicionPresencialView({ id }: { id: number }) {
                                                             disabled={bloqueada(alcance)}
                                                             onChange={() => cambiarInciso(pregunta, inciso.letra, { seleccionadas: [opcion.nro_opcion] })}
                                                         />
-                                                        {opcion.texto}
+                                                        <TextoConFormulas texto={opcion.texto} />
                                                     </label>
                                                 ))
                                                 : inciso.tipo_respuesta === 'opcion_multiple'
@@ -474,7 +499,7 @@ export default function RendicionPresencialView({ id }: { id: number }) {
                                                                             : [...seleccionadas, opcion.nro_opcion],
                                                                     })}
                                                                 />
-                                                                {opcion.texto}
+                                                                <TextoConFormulas texto={opcion.texto} />
                                                             </label>
                                                         );
                                                     })
@@ -562,11 +587,42 @@ export default function RendicionPresencialView({ id }: { id: number }) {
                                     type="button"
                                     className={FORM_PRIMARY}
                                     disabled={!disponible || enviando !== null || subiendoFoto.size > 0 || preguntas.some((p) => guardando.has(p.asignacion_id))}
-                                    onClick={() => void entregar(alcance)}
+                                    onClick={() => setConfirmando(alcance)}
                                 >
-                                    {enviando === alcance ? 'Entregando…' : `Entregar ${alcance === 'compartida' ? 'respuestas del equipo' : 'mis respuestas'}`}
+                                    Entregar {alcance === 'compartida' ? 'respuestas del equipo' : 'mis respuestas'}
                                 </button>
                             )}
+                            <ConfirmDialog
+                                abierto={confirmando === alcance}
+                                titulo={`Revisar ${alcance === 'compartida' ? 'respuestas del equipo' : 'tus respuestas'} antes de entregar`}
+                                textoCancelar="Volver y revisar"
+                                textoConfirmar="Confirmar entrega"
+                                procesando={enviando === alcance}
+                                onConfirmar={() => void entregar(alcance)}
+                                onCancelar={() => enviando !== alcance && setConfirmando(null)}
+                            >
+                                <p>
+                                    Respondidas: <strong>{preguntasRespondidas.length} de {preguntas.length}</strong>
+                                </p>
+                                <p>
+                                    Sin responder: <strong>{pendientes.length}</strong>
+                                </p>
+                                {pendientes.length > 0 ? (
+                                    <>
+                                        <p>Revisa estas preguntas pendientes. También puedes entregar sin responderlas.</p>
+                                        <ul className="list-inside list-disc space-y-1">
+                                            {pendientes.map(({ pregunta, numero }) => (
+                                                <li key={pregunta.asignacion_id}>
+                                                    Pregunta {numero}: <TextoConFormulas texto={pregunta.pregunta.enunciado} />
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </>
+                                ) : (
+                                    <p>Todas las preguntas de esta sección tienen respuesta.</p>
+                                )}
+                                <p>Después de confirmar, no podrás modificar estas respuestas.</p>
+                            </ConfirmDialog>
                             {estadoRendicion === 'entregada' && (
                                 <Badge tono="emerald">Entregada · solo lectura</Badge>
                             )}

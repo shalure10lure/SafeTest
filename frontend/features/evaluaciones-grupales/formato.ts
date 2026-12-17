@@ -1,5 +1,7 @@
 import type { EstadoVentana, Modalidad, ModoRespuesta } from './types';
 
+export const EXAMEN_GRUPAL_PRESENCIAL_VISIBLE = false;
+
 const FECHA_HORA = new Intl.DateTimeFormat('es-BO', {
     day: 'numeric',
     month: 'short',

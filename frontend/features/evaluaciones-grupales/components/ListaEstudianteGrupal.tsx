@@ -8,7 +8,13 @@ import { FORM_PRIMARY } from '@/components/ui/form-styles';
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 import { ROUTES } from '@/constants/routes';
 
-import { ETIQUETA_VENTANA, fechaHora, nota, tipoEvaluacion } from '../formato';
+import {
+    ETIQUETA_VENTANA,
+    EXAMEN_GRUPAL_PRESENCIAL_VISIBLE,
+    fechaHora,
+    nota,
+    tipoEvaluacion,
+} from '../formato';
 import { estudianteGrupalService } from '../services/estudiante-grupal.service';
 import type { ItemListaEstudiante } from '../types';
 
@@ -35,7 +41,10 @@ export default function ListaEstudianteGrupal() {
             </Alerta>
         );
     }
-    if (!datos || datos.length === 0) {
+    const evaluacionesVisibles = (datos ?? []).filter(
+        (item) => EXAMEN_GRUPAL_PRESENCIAL_VISIBLE || item.formato !== 'presencial',
+    );
+    if (!datos || evaluacionesVisibles.length === 0) {
         return (
             <p className="rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
                 No tienes evaluaciones grupales asignadas por ahora.
@@ -45,7 +54,7 @@ export default function ListaEstudianteGrupal() {
 
     return (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {datos.map((item) => {
+            {evaluacionesVisibles.map((item) => {
                 const estado = estadoDe(item);
                 return (
                     <li key={item.id}>

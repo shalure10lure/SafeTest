@@ -24,6 +24,7 @@ const contextoTexto = 'Respuesta anterior';
 const evaluacion = {
   evaluacion_grupal_id: 8,
   modalidad: 'preguntas',
+  formato: 'trabajo',
   estado: 'publicada',
   disponible_desde: null,
   disponible_hasta: null,
@@ -252,6 +253,7 @@ describe('EstudianteGrupalService.guardarRespuesta', () => {
           nombre: 'Mi equipo',
           integrantes: [{ nombre_completo: 'Ana', soy_yo: true }],
         });
+        expect(resultado.evaluacion.formato).toBe('trabajo');
         expect(resultado.otros_equipos).toEqual([]);
         expect(contexto.repoIntegrantes.createQueryBuilder).not.toHaveBeenCalled();
         expect(contexto.repoTareas.find).toHaveBeenCalledWith(

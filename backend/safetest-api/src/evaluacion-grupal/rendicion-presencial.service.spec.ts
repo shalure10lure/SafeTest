@@ -13,6 +13,13 @@ describe('rendición presencial para estudiantes', () => {
       opciones_correctas: [2],
       solucion: { valor_correcto: 42, rubrica: 'Secreto' },
       modelos: [{ variables: ['clave interna'], formulas: [{ expresion: 'respuesta' }] }],
+      recursos: [{
+        tipo: 'formula',
+        contenido: '\\lim_{x\\to\\infty} \\frac{1}{x}',
+        mime_type: null,
+        nombre_original: null,
+        datos_base64: null,
+      }],
       incisos: [{
         letra: 'a',
         enunciado: 'Elige',
@@ -33,6 +40,12 @@ describe('rendición presencial para estudiantes', () => {
       incisos: [{
         letra: 'a',
         opciones: [{ nro_opcion: 1, texto: 'Visible' }, { nro_opcion: 2, texto: 'También visible' }],
+      }],
+      recursos: [{
+        tipo: 'formula',
+        contenido: '\\lim_{x\\to\\infty} \\frac{1}{x}',
+        mime_type: null,
+        nombre_original: null,
       }],
     });
     expect(JSON.stringify(snapshot)).not.toMatch(/explicacion|correctas|valor_correcto|respuestas_aceptadas|modelos|secreto/i);

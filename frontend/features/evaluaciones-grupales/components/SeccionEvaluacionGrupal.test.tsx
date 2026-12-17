@@ -88,39 +88,12 @@ describe('Paso «actividad» en borrador', () => {
         await waitFor(() => expect(generar.disabled).toBe(false));
     });
 
-    it('al guardar el formato presencial oculta el flujo de preguntas de trabajo', async () => {
-        const seleccionTrabajo = {
-            formato: 'trabajo',
-            distribucion: null,
-            modo_seleccion: null,
-            iniciado: false,
-            criterios: [],
-            preguntas: [],
-            temas: [{ tema_id: 7, nombre: 'Álgebra' }],
-            banco: [{
-                pregunta_id: 41,
-                tema_id: 7,
-                dificultad: 'media',
-                enunciado: 'Resuelve 2x = 8',
-                puntaje: 2,
-            }],
-        };
-        mocks.obtenerSeleccion.mockResolvedValue(seleccionTrabajo);
-        mocks.guardarSeleccion.mockResolvedValue({
-            ...seleccionTrabajo,
-            formato: 'presencial',
-            distribucion: 'compartida',
-            modo_seleccion: 'aleatorio',
-        });
+    it('oculta la configuración presencial y mantiene visibles las preguntas del proyecto', () => {
         render(<SeccionEvaluacionGrupal id={8} seccion="actividad" />);
 
-        expect(await screen.findByRole('heading', { name: 'Preguntas' })).toBeTruthy();
-        fireEvent.click(await screen.findByRole('button', { name: 'Configurar como examen presencial' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Guardar selección' }));
-
-        await waitFor(() => expect(mocks.guardarSeleccion).toHaveBeenCalled());
-        await waitFor(() => expect(screen.queryByRole('heading', { name: 'Preguntas' })).toBeNull());
-        expect(screen.getByRole('heading', { name: 'Selección del examen presencial' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Preguntas' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Configurar como examen presencial' })).toBeNull();
+        expect(mocks.obtenerSeleccion).not.toHaveBeenCalled();
     });
 
     it('guarda instrucciones y preguntas antes de avanzar', async () => {

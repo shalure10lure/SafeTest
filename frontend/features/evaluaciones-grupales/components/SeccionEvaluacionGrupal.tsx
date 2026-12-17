@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 
 import type { GuardadoPaso, SeccionGrupal } from '../types';
+import { EXAMEN_GRUPAL_PRESENCIAL_VISIBLE } from '../formato';
 import GuiaDocumento from './GuiaDocumento';
 import GuiaPaso from './GuiaPaso';
 import MarcoEvaluacionGrupal from './MarcoEvaluacionGrupal';
@@ -72,7 +73,7 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
                                 {!modoPresencial && evaluacion.modalidad !== 'preguntas' && (
                                     <GuiaDocumento ref={guia} evaluacion={evaluacion} onCambio={actualizar} />
                                 )}
-                                {evaluacion.modalidad === 'preguntas' && (
+                                {EXAMEN_GRUPAL_PRESENCIAL_VISIBLE && evaluacion.modalidad === 'preguntas' && (
                                     <SeleccionPresencial
                                         ref={seleccionPresencial}
                                         evaluacion={evaluacion}
@@ -124,7 +125,7 @@ export default function SeccionEvaluacionGrupal({ id, seccion }: { id: number; s
                             <Alerta tono="info" titulo="Todavía no hay resultados">
                                 Publica la evaluación (paso «Resumen») para que los estudiantes trabajen y puedas revisar y calificar.
                             </Alerta>
-                        ) : evaluacion.formato === 'presencial' ? (
+                        ) : EXAMEN_GRUPAL_PRESENCIAL_VISIBLE && evaluacion.formato === 'presencial' ? (
                             <SeguimientoPresencialDocente evaluacionId={id} />
                         ) : (
                             <ResultadosGrupal evaluacion={evaluacion} />
