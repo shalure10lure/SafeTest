@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
-import { Card, CardHeader } from '@/components/ui/Card';
+import { Badge, Card, CardHeader } from '@/components/ui/Card';
 import { FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 
 import { fechaHora, tamano } from '../formato';
@@ -65,7 +65,10 @@ export default function EntregaEquipo({ espacio, soloLectura, onActualizar }: Pr
             {entrega ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
                     <div className="min-w-0 text-sm">
-                        <p className="truncate font-medium">{entrega.nombre_archivo}</p>
+                        <div className="mb-1 flex flex-wrap items-center gap-2">
+                            <p className="min-w-0 truncate font-medium">{entrega.nombre_archivo}</p>
+                            <Badge tono="emerald">Documento cargado</Badge>
+                        </div>
                         <p className="text-xs text-muted-foreground">
                             {tamano(entrega.tamano_bytes)} · {fechaHora(entrega.entregado_en)}
                             {entrega.entregado_por ? ` · subido por ${entrega.entregado_por}` : ''}
@@ -82,7 +85,9 @@ export default function EntregaEquipo({ espacio, soloLectura, onActualizar }: Pr
                     )}
                 </div>
             ) : (
-                <Alerta tono="aviso" titulo="Todavía no entregaron el documento" />
+                <Alerta tono="aviso" titulo="Aún no hay un documento guardado">
+                    El equipo todavía no ha subido un archivo para esta evaluación.
+                </Alerta>
             )}
 
             {!soloLectura && (
@@ -99,9 +104,19 @@ export default function EntregaEquipo({ espacio, soloLectura, onActualizar }: Pr
                         />
                         <span className="mt-1 block text-xs font-normal text-muted-foreground">PDF, DOCX o TXT de hasta {MAX_MB} MB.</span>
                     </label>
-                    <button type="button" className={FORM_PRIMARY} disabled={!archivo || ocupado} onClick={() => void subir()}>
-                        <Upload className="size-4" aria-hidden="true" /> {ocupado ? 'Subiendo…' : entrega ? 'Reemplazar entrega' : 'Entregar'}
-                    </button>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        {archivo ? (
+                            <p className="min-w-0 text-xs text-muted-foreground" aria-live="polite">
+                                <Badge tono="blue">Listo para subir</Badge>{' '}
+                                <span className="break-all">{archivo.name}</span> · {tamano(archivo.size)}
+                            </p>
+                        ) : (
+                            <span className="text-xs text-muted-foreground">Selecciona un archivo para continuar.</span>
+                        )}
+                        <button type="button" className={FORM_PRIMARY} disabled={!archivo || ocupado} onClick={() => void subir()}>
+                            <Upload className="size-4" aria-hidden="true" /> {ocupado ? 'Subiendo…' : entrega ? 'Reemplazar documento' : 'Subir documento'}
+                        </button>
+                    </div>
                 </div>
             )}
         </Card>

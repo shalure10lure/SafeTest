@@ -32,7 +32,12 @@ import { PreguntaGrupal } from './entity/pregunta-grupal.entity';
 import { RespuestaGrupal } from './entity/respuesta-grupal.entity';
 import { TareaEquipo } from './entity/tarea-equipo.entity';
 import { ValoracionPar } from './entity/valoracion-par.entity';
-import { aNumero, calcularNotaFinal, estadoVentana } from './evaluacion-grupal.utils';
+import {
+  aNumero,
+  calcularNotaFinal,
+  configuracionCalificacion,
+  estadoVentana,
+} from './evaluacion-grupal.utils';
 
 const CODIGO_UNICO_DUPLICADO = '23505';
 
@@ -122,7 +127,7 @@ export class EstudianteGrupalService {
         entregado: mio?.equipo.entregado_en != null,
         calificaciones_publicadas: publicada,
         nota_final: publicada
-          ? calcularNotaFinal(grupal, individual, evaluacion.ponderacion_grupal)
+          ? calcularNotaFinal(grupal, individual, evaluacion.ponderacion_grupal, evaluacion.modalidad)
           : null,
       };
     });
@@ -146,8 +151,11 @@ export class EstudianteGrupalService {
       rubrica: evaluacion.rubrica,
       modalidad: evaluacion.modalidad,
       modo_respuesta: evaluacion.modo_respuesta,
-      evaluacion_pares: evaluacion.evaluacion_pares,
-      ponderacion_grupal: evaluacion.ponderacion_grupal,
+      ...configuracionCalificacion(
+        evaluacion.modalidad,
+        evaluacion.evaluacion_pares,
+        evaluacion.ponderacion_grupal,
+      ),
       disponible_desde: evaluacion.disponible_desde,
       disponible_hasta: evaluacion.disponible_hasta,
       estado_ventana: estadoVentana(evaluacion),
@@ -215,7 +223,7 @@ export class EstudianteGrupalService {
       avisos,
       /** Parte individual: respuestas individuales y valoración del equipo. */
       individual: {
-        aplica: hayIndividuales || evaluacion.evaluacion_pares,
+        aplica: hayIndividuales || base.evaluacion_pares,
         entregada_en: miIntegrante.entregado_en,
       },
       equipo: {
@@ -291,7 +299,7 @@ export class EstudianteGrupalService {
           }
         : null,
       valoraciones: {
-        habilitada: evaluacion.evaluacion_pares,
+        habilitada: base.evaluacion_pares,
         integrantes: integrantes.map((i) => {
           const dada = valoraciones.find((v) => v.evaluado_id === i.estudiante_id);
           return {
@@ -306,10 +314,16 @@ export class EstudianteGrupalService {
       calificacion: publicadas
         ? {
             nota_grupal: grupal,
-            nota_individual: nota,
-            nota_final: calcularNotaFinal(grupal, nota, evaluacion.ponderacion_grupal),
+            nota_individual: evaluacion.modalidad === 'documento' ? null : nota,
+            nota_final: calcularNotaFinal(
+              grupal,
+              nota,
+              evaluacion.ponderacion_grupal,
+              evaluacion.modalidad,
+            ),
             observaciones_equipo: califEquipo?.observaciones ?? null,
-            observaciones_individual: califIndividual?.observaciones ?? null,
+            observaciones_individual:
+              evaluacion.modalidad === 'documento' ? null : califIndividual?.observaciones ?? null,
           }
         : null,
     };
@@ -453,6 +467,7 @@ export class EstudianteGrupalService {
       }
     } else {
       const esperada = dto.version ?? existente.version;
+      const cambioTexto = existente.texto !== dto.texto;
       const resultado = await repo
         .createQueryBuilder()
         .update()
@@ -461,6 +476,7 @@ export class EstudianteGrupalService {
           version: () => '"version" + 1',
           actualizado_por_id: estudianteId,
           actualizado_en: () => 'now()',
+          ...(cambioTexto ? { puntaje: null, retroalimentacion: null } : {}),
         })
         .where('respuesta_grupal_id = :id', { id: existente.respuesta_grupal_id })
         .andWhere('version = :esperada', { esperada })
@@ -630,6 +646,9 @@ export class EstudianteGrupalService {
    */
   async entregarParteIndividual(estudianteId: number, evaluacionId: number) {
     const { evaluacion, equipo } = await this.exigirParticipacion(estudianteId, evaluacionId);
+    if (evaluacion.modalidad === 'documento') {
+      throw new BadRequestException('Este proyecto no requiere una entrega individual.');
+    }
     await this.exigirParteIndividualAbierta(estudianteId, equipo.equipo_grupal_id);
 
     if (evaluacion.evaluacion_pares) {
@@ -693,6 +712,9 @@ export class EstudianteGrupalService {
   async guardarValoraciones(estudianteId: number, evaluacionId: number, dto: GuardarValoracionesDto) {
     const { evaluacion, equipo } = await this.exigirParticipacion(estudianteId, evaluacionId);
 
+    if (evaluacion.modalidad === 'documento') {
+      throw new BadRequestException('Este proyecto se califica como equipo y no requiere valoraciones entre compañeros.');
+    }
     if (!evaluacion.evaluacion_pares) {
       throw new BadRequestException('Esta evaluación no usa valoraciones entre compañeros');
     }

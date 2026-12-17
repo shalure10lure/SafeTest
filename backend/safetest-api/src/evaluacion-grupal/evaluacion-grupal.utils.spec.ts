@@ -13,21 +13,26 @@ import {
 describe('evaluacion-grupal.utils', () => {
   describe('calcularNotaFinal', () => {
     it('aplica la ponderación del ejemplo del alcance (90 grupal, 80 individual, 70/30 = 87)', () => {
-      expect(calcularNotaFinal(90, 80, 70)).toBe(87);
+      expect(calcularNotaFinal(90, 80, 70, 'mixta')).toBe(87);
     });
 
     it('queda pendiente si falta alguna nota (no asume cero)', () => {
-      expect(calcularNotaFinal(90, null, 70)).toBeNull();
-      expect(calcularNotaFinal(null, 80, 70)).toBeNull();
+      expect(calcularNotaFinal(90, null, 70, 'mixta')).toBeNull();
+      expect(calcularNotaFinal(null, 80, 70, 'mixta')).toBeNull();
     });
 
     it('con 100% grupal ignora la individual y con 0% ignora la grupal', () => {
-      expect(calcularNotaFinal(80, 40, 100)).toBe(80);
-      expect(calcularNotaFinal(80, 40, 0)).toBe(40);
+      expect(calcularNotaFinal(80, 40, 100, 'mixta')).toBe(80);
+      expect(calcularNotaFinal(80, 40, 0, 'mixta')).toBe(40);
     });
 
     it('redondea a dos decimales', () => {
-      expect(calcularNotaFinal(85.55, 70.33, 60)).toBe(79.46);
+      expect(calcularNotaFinal(85.55, 70.33, 60, 'mixta')).toBe(79.46);
+    });
+
+    it('calcula el proyecto de documento solo con la nota del equipo', () => {
+      expect(calcularNotaFinal(87.25, null, 70, 'documento')).toBe(87.25);
+      expect(calcularNotaFinal(null, null, 70, 'documento')).toBeNull();
     });
   });
 

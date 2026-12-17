@@ -29,6 +29,7 @@ interface Props {
 export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props) {
     const { ocupado, ejecutar } = useAccion();
     const [confirmar, setConfirmar] = useState(false);
+    const [confirmarBorrador, setConfirmarBorrador] = useState(false);
     const publicada = evaluacion.estado === 'publicada';
     const { pasos, problemas, advertencias } = evaluacion.preparacion;
     const previos = pasos.filter((p) => p.clave !== 'publicar');
@@ -46,6 +47,7 @@ export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props)
     };
 
     const volverABorrador = async () => {
+        setConfirmarBorrador(false);
         const nueva = await ejecutar(
             () => servicio.despublicar(evaluacion.id),
             'No se pudo volver a borrador',
@@ -58,12 +60,7 @@ export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props)
         <div className="space-y-5">
             {publicada ? (
                 <Alerta tono="exito" titulo="La evaluación está publicada">
-                    <span className="flex flex-wrap items-center justify-between gap-3">
-                        <span>Los estudiantes con equipo ya pueden trabajar. Revisa el avance y pon las notas en Resultados.</span>
-                        <Link href={ROUTES.docente.evaluacionGrupalSeccion(evaluacion.id, 'resultados')} className={FORM_PRIMARY}>
-                            Ir a Resultados
-                        </Link>
-                    </span>
+                    Los estudiantes con equipo ya pueden trabajar. Revisa el avance y pon las notas en la sección Resultados.
                 </Alerta>
             ) : (
                 <Alerta tono="info" titulo="Esta evaluación es un borrador">
@@ -123,7 +120,11 @@ export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props)
                     <Fila etiqueta="Equipos de hasta" valor={`${evaluacion.integrantes_por_equipo} integrantes`} />
                     <Fila etiqueta="Disponible desde" valor={fechaHora(evaluacion.disponible_desde)} />
                     <Fila etiqueta="Fecha límite" valor={fechaHora(evaluacion.disponible_hasta)} />
-                    <Fila etiqueta="Peso de las notas" valor={`${evaluacion.ponderacion_grupal}% equipo · ${100 - evaluacion.ponderacion_grupal}% individual`} />
+                    {evaluacion.modalidad === 'documento' ? (
+                        <Fila etiqueta="Calificación" valor="Nota grupal aplicada por igual a todos" />
+                    ) : (
+                        <Fila etiqueta="Peso de las notas" valor={`${evaluacion.ponderacion_grupal}% equipo · ${100 - evaluacion.ponderacion_grupal}% individual`} />
+                    )}
                     <Fila etiqueta="Valoración entre compañeros" valor={evaluacion.evaluacion_pares ? 'Sí' : 'No'} />
                     {evaluacion.modalidad !== 'documento' && <Fila etiqueta="Preguntas" valor={String(evaluacion.preguntas.length)} />}
                     <Fila etiqueta="Documento guía" valor={evaluacion.guia?.nombre ?? 'Sin documento'} />
@@ -156,7 +157,7 @@ export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props)
                         className={FORM_SECONDARY}
                         disabled={ocupado || evaluacion.tiene_trabajo}
                         title={evaluacion.tiene_trabajo ? 'Los estudiantes ya empezaron a trabajar' : undefined}
-                        onClick={() => void volverABorrador()}
+                        onClick={() => setConfirmarBorrador(true)}
                     >
                         <Undo2 className="size-4" aria-hidden="true" /> Volver a borrador
                     </button>
@@ -179,6 +180,18 @@ export default function ResumenEvaluacionGrupal({ evaluacion, onCambio }: Props)
             >
                 Los estudiantes con equipo la verán de inmediato. Después podrás corregir detalles, pero ellos recibirán un aviso de cada cambio, y no
                 podrás cambiar la modalidad cuando ya hayan empezado a trabajar.
+            </ConfirmDialog>
+
+            <ConfirmDialog
+                abierto={confirmarBorrador && !evaluacion.tiene_trabajo}
+                titulo="¿Volver la evaluación a borrador?"
+                textoConfirmar="Sí, volver a borrador"
+                procesando={ocupado}
+                onConfirmar={() => void volverABorrador()}
+                onCancelar={() => setConfirmarBorrador(false)}
+            >
+                La evaluación dejará de estar publicada y los estudiantes ya no podrán verla ni empezar a trabajar hasta que la publiques de nuevo.
+                Se conservarán su configuración y contenido.
             </ConfirmDialog>
         </div>
     );

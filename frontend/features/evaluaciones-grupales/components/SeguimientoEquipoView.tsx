@@ -5,7 +5,7 @@ import { Download, RotateCcw, Sparkles } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
 import BotonVolver from '@/components/ui/BotonVolver';
-import { Badge, Card, CardHeader } from '@/components/ui/Card';
+import { Badge, Card, CardHeader, type Tono } from '@/components/ui/Card';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FORM_INPUT, FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 import { ROUTES } from '@/constants/routes';
@@ -54,6 +54,18 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
     const usaDocumento = evaluacion.modalidad !== 'preguntas';
     const usaPreguntas = evaluacion.modalidad !== 'documento';
     const ia = calificacion.ia;
+    const textoEstadoIa =
+        ia.estado === 'procesando'
+            ? 'Revisando…'
+            : ia.estado === 'error'
+              ? 'Con error'
+              : ia.estado === 'lista'
+                ? ia.resuelta
+                    ? 'Resuelta'
+                    : 'Pendiente de revisar'
+                : 'No solicitada';
+    const tonoEstadoIa: Tono =
+        ia.estado === 'lista' ? (ia.resuelta ? 'emerald' : 'amber') : ia.estado === 'procesando' ? 'blue' : ia.estado === 'error' ? 'amber' : 'slate';
     const volver = ROUTES.docente.evaluacionGrupalSeccion(evaluacionId, 'resultados');
 
     const respuestas = datos.preguntas.flatMap((p) => p.respuestas);
@@ -111,33 +123,29 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                         <Dato
                             etiqueta="Documento"
                             valor={entrega ? `Entregado (v${entrega.version})` : 'Sin entregar'}
+                            tono={entrega ? 'emerald' : 'amber'}
                         />
                     )}
                     {usaDocumento && (
-                        <Dato
-                            etiqueta="Propuesta de IA"
-                            valor={
-                                ia.estado === 'procesando'
-                                    ? 'Revisando…'
-                                    : ia.estado === 'error'
-                                      ? 'Con error'
-                                      : ia.estado === 'lista'
-                                        ? ia.resuelta
-                                            ? 'Resuelta'
-                                            : 'Pendiente de ti'
-                                        : 'No solicitada'
-                            }
-                        />
+                        <Dato etiqueta="Propuesta de IA" valor={textoEstadoIa} tono={tonoEstadoIa} />
                     )}
-                    <Dato etiqueta="Nota del equipo" valor={nota(calificacion.nota_grupal)} />
+                    <Dato
+                        etiqueta="Nota del equipo"
+                        valor={nota(calificacion.nota_grupal)}
+                        tono={calificacion.nota_grupal === null ? 'slate' : 'violet'}
+                    />
                     {usaPreguntas && (
                         <Dato etiqueta="Respuestas calificadas" valor={`${respuestasCalificadas}/${respuestas.length}`} />
                     )}
-                    <Dato
-                        etiqueta="Partes individuales entregadas"
-                        valor={`${datos.integrantes.filter((i) => i.entrega_individual !== null).length}/${datos.integrantes.length}`}
-                    />
-                    <Dato etiqueta="Notas individuales" valor={`${conNotaIndividual}/${datos.integrantes.length}`} />
+                    {evaluacion.modalidad !== 'documento' && (
+                        <>
+                            <Dato
+                                etiqueta="Partes individuales entregadas"
+                                valor={`${datos.integrantes.filter((i) => i.entrega_individual !== null).length}/${datos.integrantes.length}`}
+                            />
+                            <Dato etiqueta="Notas individuales" valor={`${conNotaIndividual}/${datos.integrantes.length}`} />
+                        </>
+                    )}
                 </dl>
             </Card>
 
@@ -320,7 +328,11 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                     {datos.sugerencia_preguntas_equipo && (
                         <SugerenciaTexto s={datos.sugerencia_preguntas_equipo} texto="Sugerencia para la nota del equipo" />
                     )}
-                    {datos.preguntas.map((pregunta, indice) => {
+                    {datos.preguntas.length === 0 ? (
+                        <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center text-sm text-muted-foreground">
+                            Esta evaluación todavía no tiene preguntas.
+                        </p>
+                    ) : datos.preguntas.map((pregunta, indice) => {
                         const calificadas = pregunta.respuestas.filter((r) => r.puntaje !== null).length;
                         return (
                             <details key={pregunta.id} className="rounded-lg border border-border">
@@ -361,29 +373,31 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
             )}
 
             {/* ----------------- Integrantes ----------------- */}
-            <Card className="space-y-4 p-5">
-                <CardHeader
-                    titulo="Nota individual de cada integrante"
-                    descripcion="La decides tú. La IA no califica personas: el documento es del equipo y no sabe quién escribió qué."
-                />
-                {datos.integrantes.map((integrante) => (
-                    <FilaIntegrante
-                        key={`${integrante.estudiante_id}-${integrante.nota_individual}-${integrante.observaciones_individual}`}
-                        integrante={integrante}
-                        pares={evaluacion.evaluacion_pares}
-                        ocupado={ocupado}
-                        onReabrir={() => setReabrirIndividual({ id: integrante.estudiante_id, nombre: integrante.nombre_completo })}
-                        onGuardar={async (valor, observaciones) => {
-                            const nuevo = await ejecutar(
-                                () => servicio.calificarIndividual(evaluacionId, integrante.estudiante_id, valor, observaciones),
-                                'No se pudo guardar la nota individual',
-                                `Nota de ${integrante.nombre_completo} guardada.`,
-                            );
-                            if (nuevo) setDatos(nuevo);
-                        }}
+            {evaluacion.modalidad !== 'documento' && (
+                <Card className="space-y-4 p-5">
+                    <CardHeader
+                        titulo="Nota individual de cada integrante"
+                        descripcion="La decides tú. La IA no califica personas: el documento es del equipo y no sabe quién escribió qué."
                     />
-                ))}
-            </Card>
+                    {datos.integrantes.map((integrante) => (
+                        <FilaIntegrante
+                            key={`${integrante.estudiante_id}-${integrante.nota_individual}-${integrante.observaciones_individual}`}
+                            integrante={integrante}
+                            pares={evaluacion.evaluacion_pares}
+                            ocupado={ocupado}
+                            onReabrir={() => setReabrirIndividual({ id: integrante.estudiante_id, nombre: integrante.nombre_completo })}
+                            onGuardar={async (valor, observaciones) => {
+                                const nuevo = await ejecutar(
+                                    () => servicio.calificarIndividual(evaluacionId, integrante.estudiante_id, valor, observaciones),
+                                    'No se pudo guardar la nota individual',
+                                    `Nota de ${integrante.nombre_completo} guardada.`,
+                                );
+                                if (nuevo) setDatos(nuevo);
+                            }}
+                        />
+                    ))}
+                </Card>
+            )}
 
             {/* ----------------- Tareas y actividad (plegadas) ----------------- */}
             <Card className="space-y-3 p-5">
@@ -407,14 +421,18 @@ export default function SeguimientoEquipoView({ evaluacionId, equipoId }: Props)
                 <details>
                     <summary className="cursor-pointer text-sm font-semibold">Historial de actividad ({datos.actividad.length})</summary>
                     <p className="mt-1 text-xs text-muted-foreground">Evidencia de participación, no una nota: más acciones no significa mejor trabajo.</p>
-                    <ul className="mt-2 max-h-96 divide-y divide-border overflow-y-auto">
-                        {datos.actividad.map((a) => (
-                            <li key={a.id} className="py-2 text-sm">
-                                <span className="font-medium">{a.estudiante ?? 'Sistema'}</span> {a.detalle.charAt(0).toLowerCase() + a.detalle.slice(1)}
-                                <span className="block text-xs text-muted-foreground">{fechaHora(a.fecha)}</span>
-                            </li>
-                        ))}
-                    </ul>
+                    {datos.actividad.length === 0 ? (
+                        <p className="mt-2 rounded-lg bg-muted/40 px-3 py-4 text-sm text-muted-foreground">Aún no hay actividad registrada.</p>
+                    ) : (
+                        <ul className="mt-2 max-h-96 divide-y divide-border overflow-y-auto">
+                            {datos.actividad.map((a) => (
+                                <li key={a.id} className="py-2 text-sm">
+                                    <span className="font-medium">{a.estudiante ?? 'Sistema'}</span> {a.detalle.charAt(0).toLowerCase() + a.detalle.slice(1)}
+                                    <span className="block text-xs text-muted-foreground">{fechaHora(a.fecha)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </details>
             </Card>
 
@@ -738,11 +756,13 @@ function FilaIntegrante({
     );
 }
 
-function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+function Dato({ etiqueta, valor, tono }: { etiqueta: string; valor: string; tono?: Tono }) {
     return (
-        <div className="rounded-md bg-muted/50 px-2 py-1.5">
+        <div className="min-w-0 rounded-md bg-muted/50 px-2 py-1.5">
             <dt className="text-muted-foreground">{etiqueta}</dt>
-            <dd className="text-sm font-semibold tabular-nums">{valor}</dd>
+            <dd className="mt-1 text-sm font-semibold tabular-nums">
+                {tono ? <Badge tono={tono}>{valor}</Badge> : valor}
+            </dd>
         </div>
     );
 }

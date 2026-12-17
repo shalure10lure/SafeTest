@@ -32,6 +32,7 @@ import { ValoracionPar } from './entity/valoracion-par.entity';
 import {
   aNumero,
   calcularNotaFinal,
+  configuracionCalificacion,
   estadoVentana,
   promedio,
   recortarTexto,
@@ -114,6 +115,11 @@ export class CalificacionGrupalService {
     }
 
     const totalPuntos = preguntas.reduce((suma, p) => suma + Number(p.puntaje), 0);
+    const configCalificacion = configuracionCalificacion(
+      evaluacion.modalidad,
+      evaluacion.evaluacion_pares,
+      evaluacion.ponderacion_grupal,
+    );
 
     return {
       evaluacion: {
@@ -121,8 +127,7 @@ export class CalificacionGrupalService {
         titulo: evaluacion.titulo,
         modalidad: evaluacion.modalidad,
         modo_respuesta: evaluacion.modo_respuesta,
-        ponderacion_grupal: evaluacion.ponderacion_grupal,
-        evaluacion_pares: evaluacion.evaluacion_pares,
+        ...configCalificacion,
         estado_ventana: estadoVentana(evaluacion),
         calificaciones_publicadas_en: evaluacion.calificaciones_publicadas_en,
       },
@@ -157,8 +162,10 @@ export class CalificacionGrupalService {
               comentario: v.comentario as string,
             })),
           comentario_autoevaluacion: propia?.comentario ?? null,
-          nota_individual: aNumero(individual?.nota_individual),
-          observaciones_individual: individual?.observaciones ?? null,
+          nota_individual:
+            evaluacion.modalidad === 'documento' ? null : aNumero(individual?.nota_individual),
+          observaciones_individual:
+            evaluacion.modalidad === 'documento' ? null : individual?.observaciones ?? null,
           sugerencia_preguntas: preguntas.some((p) => p.modo_respuesta === 'individual')
             ? this.sugerenciaPreguntas(
                 preguntas.filter((p) => p.modo_respuesta === 'individual'),
@@ -255,7 +262,10 @@ export class CalificacionGrupalService {
     estudianteId: number,
     dto: CalificarIndividualDto,
   ) {
-    await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    if (evaluacion.modalidad === 'documento') {
+      throw new BadRequestException('Este proyecto se califica únicamente como equipo.');
+    }
     const equipo = await this.acceso.equipoDelEstudiante(evaluacionId, estudianteId);
 
     if (!equipo) {
@@ -344,6 +354,9 @@ export class CalificacionGrupalService {
   /** Devuelve a un estudiante su parte individual (respuestas y valoraciones) para que la corrija. */
   async reabrirEntregaIndividual(docenteId: number, evaluacionId: number, estudianteId: number) {
     const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    if (evaluacion.modalidad === 'documento') {
+      throw new BadRequestException('Este proyecto no requiere una entrega individual.');
+    }
     const equipo = await this.acceso.equipoDelEstudiante(evaluacionId, estudianteId);
 
     if (!equipo) {
@@ -674,10 +687,19 @@ export class CalificacionGrupalService {
         equipo: equipoId ? (nombreEquipo.get(equipoId) ?? null) : null,
         entrego: equipoId ? entregaron.has(equipoId) : false,
         nota_grupal: grupal,
-        nota_individual: individual,
-        nota_final: calcularNotaFinal(grupal, individual, evaluacion.ponderacion_grupal),
-        valoracion_companeros: promedio(recibidas.map((v) => v.puntaje)),
-        autoevaluacion: valoraciones.find((v) => v.evaluador_id === id && v.evaluado_id === id)?.puntaje ?? null,
+        nota_individual: evaluacion.modalidad === 'documento' ? null : individual,
+        nota_final: calcularNotaFinal(
+          grupal,
+          individual,
+          evaluacion.ponderacion_grupal,
+          evaluacion.modalidad,
+        ),
+        valoracion_companeros:
+          evaluacion.modalidad === 'documento' ? null : promedio(recibidas.map((v) => v.puntaje)),
+        autoevaluacion:
+          evaluacion.modalidad === 'documento'
+            ? null
+            : (valoraciones.find((v) => v.evaluador_id === id && v.evaluado_id === id)?.puntaje ?? null),
       };
     });
 
@@ -709,7 +731,11 @@ export class CalificacionGrupalService {
       evaluacion: {
         id: evaluacionId,
         titulo: evaluacion.titulo,
-        ponderacion_grupal: evaluacion.ponderacion_grupal,
+        ponderacion_grupal: configuracionCalificacion(
+          evaluacion.modalidad,
+          evaluacion.evaluacion_pares,
+          evaluacion.ponderacion_grupal,
+        ).ponderacion_grupal,
         calificaciones_publicadas_en: evaluacion.calificaciones_publicadas_en,
       },
       filas,

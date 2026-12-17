@@ -30,7 +30,12 @@ import { EvaluacionGrupal } from './entity/evaluacion-grupal.entity';
 import { PreguntaGrupal } from './entity/pregunta-grupal.entity';
 import { RespuestaGrupal } from './entity/respuesta-grupal.entity';
 import { TareaEquipo } from './entity/tarea-equipo.entity';
-import { describirCambios, estadoVentana, type CamposVisibles } from './evaluacion-grupal.utils';
+import {
+  configuracionCalificacion,
+  describirCambios,
+  estadoVentana,
+  type CamposVisibles,
+} from './evaluacion-grupal.utils';
 
 export interface PasoPreparacion {
   clave: 'actividad' | 'equipos' | 'configuracion' | 'publicar';
@@ -141,6 +146,11 @@ export class EvaluacionGrupalService {
   // ------------------------------------------------------------------
 
   async crear(docenteId: number, dto: CrearEvaluacionGrupalDto) {
+    const titulo = dto.titulo.trim();
+    if (!titulo) {
+      throw new BadRequestException('El título es obligatorio.');
+    }
+
     const paralelo = await this.dataSource
       .getRepository(Paralelo)
       .findOne({ where: { paralelo_id: dto.paralelo_id, docente_id: docenteId } });
@@ -151,12 +161,17 @@ export class EvaluacionGrupalService {
 
     this.validarFechas(dto.disponible_desde, dto.disponible_hasta);
 
+    const calificacion = configuracionCalificacion(
+      dto.modalidad,
+      dto.evaluacion_pares ?? true,
+      dto.ponderacion_grupal ?? 70,
+    );
     const repo = this.dataSource.getRepository(EvaluacionGrupal);
     const evaluacion = await repo.save(
       repo.create({
         docente_id: docenteId,
         paralelo_id: dto.paralelo_id,
-        titulo: dto.titulo.trim(),
+        titulo,
         descripcion: this.textoOpcional(dto.descripcion),
         instrucciones: this.textoOpcional(dto.instrucciones),
         rubrica: this.textoOpcional(dto.rubrica),
@@ -164,8 +179,7 @@ export class EvaluacionGrupalService {
         modo_respuesta: dto.modo_respuesta ?? 'colaborativa',
         integrantes_por_equipo: dto.integrantes_por_equipo ?? 3,
         ver_otros_equipos: dto.ver_otros_equipos ?? false,
-        evaluacion_pares: dto.evaluacion_pares ?? true,
-        ponderacion_grupal: dto.ponderacion_grupal ?? 70,
+        ...calificacion,
         disponible_desde: dto.disponible_desde ? new Date(dto.disponible_desde) : null,
         disponible_hasta: dto.disponible_hasta ? new Date(dto.disponible_hasta) : null,
       }),
@@ -180,6 +194,9 @@ export class EvaluacionGrupalService {
     dto: ActualizarEvaluacionGrupalDto,
   ) {
     const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    if (dto.titulo !== undefined && !dto.titulo.trim()) {
+      throw new BadRequestException('El título no puede estar vacío.');
+    }
     const desde =
       dto.disponible_desde !== undefined
         ? dto.disponible_desde
@@ -216,8 +233,15 @@ export class EvaluacionGrupalService {
     if (dto.integrantes_por_equipo !== undefined) cambios.integrantes_por_equipo = dto.integrantes_por_equipo;
     if (dto.ver_otros_equipos !== undefined) cambios.ver_otros_equipos = dto.ver_otros_equipos;
     if (dto.equipos_bloqueados !== undefined) cambios.equipos_bloqueados = dto.equipos_bloqueados;
-    if (dto.evaluacion_pares !== undefined) cambios.evaluacion_pares = dto.evaluacion_pares;
-    if (dto.ponderacion_grupal !== undefined) cambios.ponderacion_grupal = dto.ponderacion_grupal;
+    const modalidad = dto.modalidad ?? evaluacion.modalidad;
+    Object.assign(
+      cambios,
+      configuracionCalificacion(
+        modalidad,
+        dto.evaluacion_pares ?? evaluacion.evaluacion_pares,
+        dto.ponderacion_grupal ?? evaluacion.ponderacion_grupal,
+      ),
+    );
     if (dto.disponible_desde !== undefined) {
       cambios.disponible_desde = dto.disponible_desde ? new Date(dto.disponible_desde) : null;
     }
@@ -272,6 +296,9 @@ export class EvaluacionGrupalService {
     dto: GuardarPreguntasGrupalesDto,
   ) {
     const evaluacion = await this.acceso.evaluacionDelDocente(docenteId, evaluacionId);
+    if (dto.preguntas.some((pregunta) => !pregunta.enunciado.trim())) {
+      throw new BadRequestException('Cada pregunta debe tener un enunciado.');
+    }
 
     if (evaluacion.modalidad === 'documento') {
       throw new BadRequestException(
@@ -352,6 +379,7 @@ export class EvaluacionGrupalService {
               !previa ||
               previa.enunciado !== p.enunciado.trim() ||
               Number(previa.puntaje) !== p.puntaje ||
+              previa.modo_respuesta !== (p.modo_respuesta ?? evaluacion.modo_respuesta) ||
               previa.orden !== i + 1
             );
           });
@@ -483,6 +511,9 @@ export class EvaluacionGrupalService {
     if (usaDocumento && !evaluacion.instrucciones?.trim() && !tieneGuia) {
       problemas.push('Explica qué debe entregar el equipo: escribe las instrucciones o sube un documento guía.');
     }
+    if (evaluacion.modalidad === 'preguntas' && !evaluacion.instrucciones?.trim()) {
+      problemas.push('Escribe las instrucciones generales del examen grupal.');
+    }
     if (usaPreguntas && totalPreguntas === 0) {
       problemas.push('Agrega al menos una pregunta.');
     }
@@ -496,16 +527,23 @@ export class EvaluacionGrupalService {
         .countBy({ evaluacion_grupal_id: evaluacion.evaluacion_grupal_id }),
       this.dataSource
         .getRepository(EquipoIntegrante)
-        .countBy({ evaluacion_grupal_id: evaluacion.evaluacion_grupal_id }),
-      this.dataSource.getRepository(Inscripcion).countBy({ paralelo_id: evaluacion.paralelo_id }),
+        .find({
+          where: { evaluacion_grupal_id: evaluacion.evaluacion_grupal_id },
+          select: { estudiante_id: true },
+        }),
+      this.acceso.estudiantesDelParalelo(evaluacion.paralelo_id),
     ]);
 
     if (equipos === 0) {
       problemas.push('Forma los equipos (manual o automáticamente).');
-    } else if (integrantes < estudiantes) {
-      advertencias.push(
-        `${estudiantes - integrantes} estudiante(s) del paralelo siguen sin equipo y no podrán participar.`,
-      );
+    } else {
+      const asignados = new Set(integrantes.map((integrante) => integrante.estudiante_id));
+      const sinEquipo = estudiantes.filter((estudiante) => !asignados.has(estudiante.estudiante_id));
+      if (sinEquipo.length > 0) {
+        problemas.push(
+          `Asigna a todos los estudiantes inscritos a un equipo antes de publicar. Faltan ${sinEquipo.length}.`,
+        );
+      }
     }
     if (usaDocumento && !evaluacion.rubrica?.trim()) {
       advertencias.push(
@@ -515,9 +553,12 @@ export class EvaluacionGrupalService {
 
     const publicada = evaluacion.estado === 'publicada';
     const fechasOk = !(evaluacion.disponible_hasta && evaluacion.disponible_hasta < new Date());
-    const actividadOk = (!usaDocumento || Boolean(evaluacion.instrucciones?.trim()) || tieneGuia) && (!usaPreguntas || totalPreguntas > 0);
+    const instruccionesValidas = Boolean(evaluacion.instrucciones?.trim());
+    const actividadOk =
+      (usaDocumento ? instruccionesValidas || tieneGuia : instruccionesValidas) &&
+      (!usaPreguntas || totalPreguntas > 0);
     const piezas = [
-      usaDocumento ? 'instrucciones o documento guía' : null,
+      usaDocumento ? 'instrucciones o documento guía' : 'instrucciones generales',
       usaPreguntas ? `preguntas${totalPreguntas > 0 ? ` (${totalPreguntas})` : ''}` : null,
     ].filter(Boolean);
 
@@ -542,7 +583,10 @@ export class EvaluacionGrupalService {
       {
         clave: 'configuracion',
         titulo: 'Configura fechas y notas',
-        detalle: 'Fecha de inicio y límite, peso de la nota del equipo y valoración entre compañeros.',
+        detalle:
+          evaluacion.modalidad === 'documento'
+            ? 'Define las fechas; la calificación del equipo se aplicará por igual a todos sus integrantes.'
+            : 'Fecha de inicio y límite, peso de las notas y valoración entre compañeros.',
         hecho: fechasOk,
         ruta: 'configuracion',
       },
@@ -598,8 +642,11 @@ export class EvaluacionGrupalService {
             modo_respuesta: origen.modo_respuesta,
             integrantes_por_equipo: origen.integrantes_por_equipo,
             ver_otros_equipos: origen.ver_otros_equipos,
-            evaluacion_pares: origen.evaluacion_pares,
-            ponderacion_grupal: origen.ponderacion_grupal,
+            ...configuracionCalificacion(
+              origen.modalidad,
+              origen.evaluacion_pares,
+              origen.ponderacion_grupal,
+            ),
             guia_nombre: origen.guia_nombre,
             guia_clave: claveGuia,
             guia_mime: origen.guia_mime,
@@ -826,6 +873,11 @@ export class EvaluacionGrupalService {
   }
 
   private aResumen(e: EvaluacionGrupal) {
+    const calificacion = configuracionCalificacion(
+      e.modalidad,
+      e.evaluacion_pares,
+      e.ponderacion_grupal,
+    );
     return {
       id: e.evaluacion_grupal_id,
       titulo: e.titulo,
@@ -836,8 +888,7 @@ export class EvaluacionGrupalService {
       integrantes_por_equipo: e.integrantes_por_equipo,
       ver_otros_equipos: e.ver_otros_equipos,
       equipos_bloqueados: e.equipos_bloqueados,
-      evaluacion_pares: e.evaluacion_pares,
-      ponderacion_grupal: e.ponderacion_grupal,
+      ...calificacion,
       disponible_desde: e.disponible_desde,
       disponible_hasta: e.disponible_hasta,
       calificaciones_publicadas_en: e.calificaciones_publicadas_en,

@@ -17,8 +17,8 @@ import { cn } from '@/lib/utils';
 
 import { ETIQUETA_VENTANA, fechaHora, nombrePasoActividad, tipoEvaluacion } from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
-import type { DetalleEvaluacionGrupal, SeccionGrupal } from '../types';
-import { useAccion } from '../useAccion';
+import type { DatosDuplicacionGrupal, DetalleEvaluacionGrupal, SeccionGrupal } from '../types';
+import { useAccion, useDuplicarEvaluacionGrupal } from '../useAccion';
 import DuplicarDialog from './DuplicarDialog';
 
 /** Pasos del asistente mientras la evaluación es borrador. El paso 2 se llama según lo que se evalúa. */
@@ -59,6 +59,7 @@ interface Props {
 export default function MarcoEvaluacionGrupal({ id, actual, children }: Props) {
     const router = useRouter();
     const { ocupado, ejecutar } = useAccion();
+    const duplicarEvaluacion = useDuplicarEvaluacionGrupal(ejecutar);
     const { datos: cargada, error } = useCargaPanel(() => servicio.obtener(id), 'No se pudo cargar la evaluación', id);
     const [local, setLocal] = useState<DetalleEvaluacionGrupal | null>(null);
     const [confirmarBorrado, setConfirmarBorrado] = useState(false);
@@ -71,10 +72,9 @@ export default function MarcoEvaluacionGrupal({ id, actual, children }: Props) {
         if (resultado) router.push(ROUTES.docente.evaluacionesGrupales);
     };
 
-    const duplicar = async (datos: { titulo: string; paralelo_id: number }) => {
-        const copia = await ejecutar(() => servicio.duplicar(id, datos), 'No se pudo duplicar la evaluación', 'Copia creada como borrador.');
+    const duplicar = async (datos: DatosDuplicacionGrupal) => {
+        await duplicarEvaluacion(id, datos);
         setDuplicando(false);
-        if (copia) router.push(ROUTES.docente.evaluacionGrupalSeccion(copia.evaluacion_grupal_id, 'actividad'));
     };
 
     if (error && !evaluacion) {

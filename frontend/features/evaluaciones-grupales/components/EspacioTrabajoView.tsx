@@ -92,7 +92,13 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                 </Alerta>
             ) : (
                 <>
-                    {espacio.calificacion && <Resultado calificacion={espacio.calificacion} ponderacion={evaluacion.ponderacion_grupal} />}
+                    {espacio.calificacion && (
+                        <Resultado
+                            calificacion={espacio.calificacion}
+                            modalidad={evaluacion.modalidad}
+                            ponderacion={evaluacion.ponderacion_grupal}
+                        />
+                    )}
                     {espacio.aviso && <Alerta tono="aviso" titulo={espacio.aviso} />}
 
                     <Card className="space-y-3 p-5">
@@ -130,8 +136,9 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                             </div>
                         )}
                         <p className="text-xs text-muted-foreground">
-                            Tu nota final será {evaluacion.ponderacion_grupal}% la nota del equipo y {100 - evaluacion.ponderacion_grupal}% tu nota
-                            individual.
+                            {evaluacion.modalidad === 'documento'
+                                ? 'Todos los integrantes reciben la misma calificación del equipo.'
+                                : `Tu nota final será ${evaluacion.ponderacion_grupal}% la nota del equipo y ${100 - evaluacion.ponderacion_grupal}% tu nota individual.`}
                         </p>
                     </Card>
 
@@ -162,8 +169,12 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
                     {usaPreguntas && <RespuestasPreguntas espacio={espacio} bloqueadoEquipo={trabajoBloqueado} bloqueadoIndividual={individualBloqueado} />}
                     {usaDocumento && <EntregaEquipo espacio={espacio} soloLectura={soloLectura} onActualizar={actualizar} />}
                     {!espacio.calificacion && <EntregaFinal espacio={espacio} fueraDeFecha={!abierta} onActualizar={actualizar} />}
-                    <ValoracionesEquipo espacio={espacio} soloLectura={individualBloqueado} onActualizar={actualizar} />
-                    <EntregaIndividual espacio={espacio} fueraDeFecha={!abierta} onActualizar={actualizar} />
+                    {evaluacion.modalidad !== 'documento' && (
+                        <>
+                            <ValoracionesEquipo espacio={espacio} soloLectura={individualBloqueado} onActualizar={actualizar} />
+                            <EntregaIndividual espacio={espacio} fueraDeFecha={!abierta} onActualizar={actualizar} />
+                        </>
+                    )}
 
                     <Card className="space-y-3 p-5">
                         <CardHeader titulo="Actividad reciente del equipo" descripcion="Sirve como registro de quién hizo qué." />
@@ -186,9 +197,11 @@ export default function EspacioTrabajoView({ id }: { id: number }) {
 
 function Resultado({
     calificacion,
+    modalidad,
     ponderacion,
 }: {
     calificacion: NonNullable<EspacioTrabajo['calificacion']>;
+    modalidad: EspacioTrabajo['evaluacion']['modalidad'];
     ponderacion: number;
 }) {
     return (
@@ -196,15 +209,19 @@ function Resultado({
             <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <Trophy className="size-4 text-success" aria-hidden="true" /> Tu calificación
             </h2>
-            <dl className="grid gap-3 sm:grid-cols-3">
+            <dl className={`grid gap-3 ${modalidad === 'documento' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
                 <div className="rounded-lg bg-muted/50 p-3">
-                    <dt className="text-xs text-muted-foreground">Nota del equipo ({ponderacion}%)</dt>
+                    <dt className="text-xs text-muted-foreground">
+                        Nota del equipo{modalidad === 'documento' ? '' : ` (${ponderacion}%)`}
+                    </dt>
                     <dd className="text-xl font-semibold tabular-nums">{nota(calificacion.nota_grupal)}</dd>
                 </div>
-                <div className="rounded-lg bg-muted/50 p-3">
-                    <dt className="text-xs text-muted-foreground">Nota individual ({100 - ponderacion}%)</dt>
-                    <dd className="text-xl font-semibold tabular-nums">{nota(calificacion.nota_individual)}</dd>
-                </div>
+                {modalidad !== 'documento' && (
+                    <div className="rounded-lg bg-muted/50 p-3">
+                        <dt className="text-xs text-muted-foreground">Nota individual ({100 - ponderacion}%)</dt>
+                        <dd className="text-xl font-semibold tabular-nums">{nota(calificacion.nota_individual)}</dd>
+                    </div>
+                )}
                 <div className="rounded-lg bg-success-background p-3">
                     <dt className="text-xs text-muted-foreground">Calificación final</dt>
                     <dd className="text-2xl font-bold tabular-nums">
@@ -218,7 +235,7 @@ function Resultado({
                     <p className="mt-1 whitespace-pre-line text-sm">{calificacion.observaciones_equipo}</p>
                 </div>
             )}
-            {calificacion.observaciones_individual && (
+            {modalidad !== 'documento' && calificacion.observaciones_individual && (
                 <div>
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Observaciones para ti</h3>
                     <p className="mt-1 whitespace-pre-line text-sm">{calificacion.observaciones_individual}</p>

@@ -7,12 +7,14 @@ import { FORM_INPUT } from '@/components/ui/form-styles';
 import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 import { paralelosService } from '@/features/paralelos/services/paralelos.service';
 
+import type { DatosDuplicacionGrupal } from '../types';
+
 interface Props {
     abierto: boolean;
     tituloOriginal: string;
     paraleloActual: number;
     procesando: boolean;
-    onConfirmar: (datos: { titulo: string; paralelo_id: number }) => void;
+    onConfirmar: (datos: DatosDuplicacionGrupal) => void;
     onCancelar: () => void;
 }
 

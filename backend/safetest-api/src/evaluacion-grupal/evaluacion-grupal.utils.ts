@@ -1,3 +1,5 @@
+import type { ModalidadGrupal } from './entity/evaluacion-grupal.entity';
+
 /**
  * Reglas puras de las evaluaciones grupales. No tocan la base ni Nest, por lo
  * que se prueban sin infraestructura.
@@ -30,16 +32,34 @@ export function aNumero(valor: string | number | null | undefined): number | nul
   return Number.isFinite(numero) ? numero : null;
 }
 
+export function configuracionCalificacion(
+  modalidad: ModalidadGrupal,
+  evaluacionPares: boolean,
+  ponderacionGrupal: number,
+): { evaluacion_pares: boolean; ponderacion_grupal: number } {
+  if (modalidad === 'documento') {
+    return { evaluacion_pares: false, ponderacion_grupal: 100 };
+  }
+
+  return {
+    evaluacion_pares: evaluacionPares,
+    ponderacion_grupal: ponderacionGrupal,
+  };
+}
+
 /**
- * Nota final = grupal × peso + individual × (1 − peso).
- * Si falta alguna de las dos notas, la final queda pendiente (null): nunca se
- * asume 0 para no perjudicar a un estudiante por un dato que aún no existe.
+ * Los proyectos de documento usan solo la nota del equipo; las demás
+ * modalidades requieren ambas notas y aplican la ponderación configurada.
  */
 export function calcularNotaFinal(
   notaGrupal: number | null,
   notaIndividual: number | null,
   ponderacionGrupal: number,
+  modalidad: ModalidadGrupal,
 ): number | null {
+  if (modalidad === 'documento') {
+    return notaGrupal === null ? null : redondear2(notaGrupal);
+  }
   if (notaGrupal === null || notaIndividual === null) return null;
   const peso = Math.min(100, Math.max(0, ponderacionGrupal)) / 100;
   return redondear2(notaGrupal * peso + notaIndividual * (1 - peso));

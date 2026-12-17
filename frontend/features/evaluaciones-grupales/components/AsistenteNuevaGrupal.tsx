@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Copy, FileText, Layers, ListChecks } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Copy, FileText, Layers, ListChecks } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
 import { Badge, Card } from '@/components/ui/Card';
@@ -13,8 +13,8 @@ import { cn } from '@/lib/utils';
 
 import { ETIQUETA_VENTANA, tipoEvaluacion } from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
-import type { ItemListaEvaluacionGrupal, Modalidad, ModoRespuesta } from '../types';
-import { useAccion } from '../useAccion';
+import type { DatosDuplicacionGrupal, ItemListaEvaluacionGrupal, Modalidad, ModoRespuesta } from '../types';
+import { useAccion, useDuplicarEvaluacionGrupal } from '../useAccion';
 import DuplicarDialog from './DuplicarDialog';
 import FormularioEvaluacionGrupal from './FormularioEvaluacionGrupal';
 
@@ -91,25 +91,27 @@ export default function AsistenteNuevaGrupal({ iniciarEnReutilizar = false }: { 
                 <button type="button" className={FORM_SECONDARY} onClick={() => setEtapa('elegir')}>
                     <ArrowLeft className="size-4" aria-hidden="true" /> Cambiar tipo
                 </button>
-                <div>
-                    <h2 className="text-base font-semibold">Examen grupal: ¿quién responde las preguntas?</h2>
-                    <p className="text-sm text-muted-foreground">Podrás cambiarlo después, pregunta por pregunta.</p>
+                <div className="space-y-1 border-b border-border pb-4">
+                    <p className="text-xs font-medium uppercase tracking-wide text-primary">Examen grupal</p>
+                    <h2 className="text-lg font-semibold tracking-tight">¿Quién responde las preguntas?</h2>
+                    <p className="text-sm text-muted-foreground">Elige una opción inicial; podrás cambiarla después, pregunta por pregunta.</p>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Quién responde">
+                <div className="grid gap-3 sm:grid-cols-3">
                     {MODOS_EXAMEN.map((opcion) => (
                         <button
                             key={opcion.titulo}
                             type="button"
-                            role="radio"
-                            aria-checked={false}
                             onClick={() => {
                                 setTipo({ nombre: `Examen grupal · ${opcion.titulo}`, modalidad: 'preguntas', modo_respuesta: opcion.modo });
                                 setEtapa('datos');
                             }}
-                            className="rounded-xl border border-border bg-card p-4 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                            className="group flex min-h-40 flex-col rounded-xl border border-border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring"
                         >
-                            <p className="text-sm font-semibold">{opcion.titulo}</p>
-                            <p className="mt-1 text-xs text-muted-foreground">{opcion.texto}</p>
+                            <span className="text-sm font-semibold">{opcion.titulo}</span>
+                            <span className="mt-2 text-xs leading-relaxed text-muted-foreground">{opcion.texto}</span>
+                            <span className="mt-auto flex items-center gap-1 pt-4 text-xs font-semibold text-primary">
+                                Elegir esta opción <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                            </span>
                         </button>
                     ))}
                 </div>
@@ -121,15 +123,24 @@ export default function AsistenteNuevaGrupal({ iniciarEnReutilizar = false }: { 
         return (
             <div className="space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/5 p-4">
-                    <div>
-                        <p className="text-xs text-muted-foreground">Tipo elegido</p>
-                        <p className="text-sm font-semibold">{tipo.nombre}</p>
+                    <div className="flex min-w-0 items-start gap-3">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                            <Check className="size-4" aria-hidden="true" />
+                        </span>
+                        <div>
+                            <p className="text-xs font-medium uppercase tracking-wide text-primary">Tipo seleccionado</p>
+                            <p className="mt-0.5 text-sm font-semibold">{tipo.nombre}</p>
+                        </div>
                     </div>
                     <button type="button" className={FORM_SECONDARY} onClick={() => setEtapa('elegir')}>
                         <ArrowLeft className="size-4" aria-hidden="true" /> Cambiar tipo
                     </button>
                 </div>
-                <h2 className="text-base font-semibold">Datos básicos</h2>
+                <div className="space-y-1">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Siguiente paso</p>
+                    <h2 className="text-lg font-semibold tracking-tight">Datos básicos</h2>
+                    <p className="text-sm text-muted-foreground">Completa la información necesaria para crear la evaluación.</p>
+                </div>
                 <FormularioEvaluacionGrupal
                     secciones={['informacion']}
                     tipoElegido={{ modalidad: tipo.modalidad, modo_respuesta: tipo.modo_respuesta }}
@@ -151,27 +162,34 @@ export default function AsistenteNuevaGrupal({ iniciarEnReutilizar = false }: { 
 
     return (
         <div className="space-y-5">
-            <div>
-                <h2 className="text-base font-semibold">¿Qué quieres crear?</h2>
-                <p className="text-sm text-muted-foreground">Elige una opción. Después te pediremos solo lo necesario para ese tipo.</p>
+            <div className="space-y-2 border-b border-border pb-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-primary">Nueva evaluación · Paso 1</p>
+                <h2 className="text-lg font-semibold tracking-tight">¿Qué quieres crear?</h2>
+                <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                    Elige un tipo para continuar. Después te pediremos solo los datos necesarios para esa actividad.
+                </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de evaluación grupal">
+            <div className="grid gap-4 sm:grid-cols-2">
                 {TIPOS.map(({ clave, titulo, texto, ejemplo, icono: Icono }) => (
                     <button
                         key={clave}
                         type="button"
-                        role="radio"
-                        aria-checked={false}
                         onClick={() => elegir(clave)}
                         className={cn(
-                            'flex h-full flex-col gap-2 rounded-xl border bg-card p-5 text-left shadow-sm transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring',
+                            'group flex h-full min-h-52 flex-col gap-2 rounded-xl border bg-card p-5 text-left shadow-sm transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-ring',
                             clave === 'reutilizar' ? 'border-dashed border-border' : 'border-border',
                         )}
                     >
-                        <Icono className="size-6 text-primary" aria-hidden="true" />
-                        <p className="text-sm font-semibold">{titulo}</p>
-                        <p className="text-xs text-muted-foreground">{texto}</p>
-                        <p className="mt-auto text-xs italic text-muted-foreground">{ejemplo}</p>
+                        <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <Icono className="size-5" aria-hidden="true" />
+                        </span>
+                        <span className="text-sm font-semibold">{titulo}</span>
+                        <span className="text-xs leading-relaxed text-muted-foreground">{texto}</span>
+                        <span className="mt-auto border-t border-border pt-3 text-xs italic text-muted-foreground">{ejemplo}</span>
+                        <span className="flex items-center gap-1 text-xs font-semibold text-primary">
+                            {clave === 'reutilizar' ? 'Elegir evaluación base' : 'Seleccionar tipo'}
+                            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                        </span>
                     </button>
                 ))}
             </div>
@@ -180,16 +198,15 @@ export default function AsistenteNuevaGrupal({ iniciarEnReutilizar = false }: { 
 }
 
 function ElegirParaReutilizar({ onVolver }: { onVolver: () => void }) {
-    const router = useRouter();
     const { ocupado, ejecutar } = useAccion();
+    const duplicarEvaluacion = useDuplicarEvaluacionGrupal(ejecutar);
     const { datos: items, error } = useCargaPanel(() => servicio.listar(), 'No se pudieron cargar tus evaluaciones');
     const [base, setBase] = useState<ItemListaEvaluacionGrupal | null>(null);
 
-    const crearCopia = async (datos: { titulo: string; paralelo_id: number }) => {
+    const crearCopia = async (datos: DatosDuplicacionGrupal) => {
         if (!base) return;
-        const copia = await ejecutar(() => servicio.duplicar(base.id, datos), 'No se pudo crear la copia', 'Copia creada como borrador.');
+        await duplicarEvaluacion(base.id, datos);
         setBase(null);
-        if (copia) router.push(ROUTES.docente.evaluacionGrupalSeccion(copia.evaluacion_grupal_id, 'actividad'));
     };
 
     return (

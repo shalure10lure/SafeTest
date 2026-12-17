@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -29,6 +29,7 @@ export class CrearEvaluacionGrupalDto {
   paralelo_id: number;
 
   @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsNotEmpty({ message: 'El título es obligatorio' })
   @MaxLength(200, { message: 'El título no puede superar los 200 caracteres' })
   titulo: string;
@@ -92,6 +93,7 @@ export class CrearEvaluacionGrupalDto {
 export class ActualizarEvaluacionGrupalDto {
   @IsOptional()
   @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsNotEmpty({ message: 'El título no puede estar vacío' })
   @MaxLength(200)
   titulo?: string;
@@ -166,6 +168,7 @@ export class PreguntaGrupalDto {
   id?: number;
 
   @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsNotEmpty({ message: 'El enunciado no puede estar vacío' })
   @MaxLength(4000)
   enunciado: string;

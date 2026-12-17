@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { FileText, Layers, ListChecks } from 'lucide-react';
+import { Check, FileText, Layers, ListChecks } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
-import { Card } from '@/components/ui/Card';
+import { Badge, Card } from '@/components/ui/Card';
 import { FORM_INPUT, FORM_PRIMARY } from '@/components/ui/form-styles';
 import { paralelosService } from '@/features/paralelos/services/paralelos.service';
 import type { Paralelo } from '@/features/paralelos/types';
@@ -94,6 +94,8 @@ export default function FormularioEvaluacionGrupal({
         setDatos((actual) => ({ ...actual, [clave]: valor }));
 
     const usaDocumento = datos.modalidad !== 'preguntas';
+    const soloGrupal = datos.modalidad === 'documento';
+    const requiereInstrucciones = datos.modalidad === 'preguntas';
 
     const enviar = (evento: FormEvent) => {
         evento.preventDefault();
@@ -102,15 +104,26 @@ export default function FormularioEvaluacionGrupal({
         if (ver('informacion')) {
             if (!datos.titulo.trim()) return setError('Escribe un título para la evaluación.');
             if (!editando && !paraleloId) return setError('Selecciona el paralelo al que va dirigida.');
+            if (
+                !Number.isInteger(datos.integrantes_por_equipo) ||
+                datos.integrantes_por_equipo < 2 ||
+                datos.integrantes_por_equipo > 10
+            ) {
+                return setError('Indica un máximo de entre 2 y 10 integrantes por equipo.');
+            }
         }
         if (ver('configuracion') && desde && hasta && new Date(hasta) <= new Date(desde)) {
             return setError('La fecha límite debe ser posterior a la fecha de inicio.');
+        }
+        if (ver('actividad') && requiereInstrucciones && !datos.instrucciones?.trim()) {
+            return setError('Escribe las instrucciones generales obligatorias del examen grupal.');
         }
 
         onGuardar(
             {
                 ...datos,
                 titulo: datos.titulo.trim(),
+                ...(soloGrupal ? { evaluacion_pares: false, ponderacion_grupal: 100 } : {}),
                 disponible_desde: ver('configuracion') ? desdeInputFecha(desde) : datos.disponible_desde,
                 disponible_hasta: ver('configuracion') ? desdeInputFecha(hasta) : datos.disponible_hasta,
             },
@@ -122,40 +135,56 @@ export default function FormularioEvaluacionGrupal({
         <form onSubmit={enviar} className="space-y-6" noValidate>
             {error && <Alerta tono="error" titulo={error} />}
             {errorParalelos && <Alerta tono="error" titulo={errorParalelos} />}
+            <p className="text-xs text-muted-foreground">
+                <span className="font-semibold text-destructive" aria-hidden="true">*</span> Campos obligatorios
+            </p>
 
             {ver('informacion') && (
                 <>
                     <Card className="space-y-4 p-5">
                         <h2 className="text-sm font-semibold">Datos de la evaluación</h2>
 
-                        <label className="block space-y-1.5 text-sm font-medium">
-                            Título
-                            <input
-                                className={FORM_INPUT}
-                                value={datos.titulo}
-                                maxLength={200}
-                                onChange={(e) => cambiar('titulo', e.target.value)}
-                                placeholder="Ej.: Proyecto de investigación — Unidad 2"
-                            />
-                        </label>
-
-                        {!editando && (
+                        <div className="grid gap-4 md:grid-cols-2">
                             <label className="block space-y-1.5 text-sm font-medium">
-                                Paralelo
-                                <select className={FORM_INPUT} value={paraleloId} onChange={(e) => setParaleloId(e.target.value)}>
-                                    <option value="">Selecciona un paralelo…</option>
-                                    {paralelos.map((p) => (
-                                        <option key={p.paralelo_id} value={p.paralelo_id}>
-                                            {p.materia?.nombre ?? 'Materia'} — {p.nombre_paralelo}
-                                            {p.semestre ? ` (${p.semestre.gestion})` : ''}
-                                        </option>
-                                    ))}
-                                </select>
-                                <span className="block text-xs font-normal text-muted-foreground">
-                                    Los equipos se arman con los estudiantes inscritos en este paralelo. No se puede cambiar después.
+                                <span>
+                                    Título <span className="font-normal text-destructive">*</span>
                                 </span>
+                                <input
+                                    className={FORM_INPUT}
+                                    value={datos.titulo}
+                                    maxLength={200}
+                                    required
+                                    aria-required="true"
+                                    onChange={(e) => cambiar('titulo', e.target.value)}
+                                    placeholder="Ej.: Proyecto de investigación — Unidad 2"
+                                />
                             </label>
-                        )}
+                            {!editando && (
+                                <label className="block space-y-1.5 text-sm font-medium">
+                                    <span>
+                                        Paralelo <span className="font-normal text-destructive">*</span>
+                                    </span>
+                                    <select
+                                        className={FORM_INPUT}
+                                        value={paraleloId}
+                                        required
+                                        aria-required="true"
+                                        onChange={(e) => setParaleloId(e.target.value)}
+                                    >
+                                        <option value="">Selecciona un paralelo…</option>
+                                        {paralelos.map((p) => (
+                                            <option key={p.paralelo_id} value={p.paralelo_id}>
+                                                {p.materia?.nombre ?? 'Materia'} — {p.nombre_paralelo}
+                                                {p.semestre ? ` (${p.semestre.gestion})` : ''}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <span className="block text-xs font-normal text-muted-foreground">
+                                        Los equipos se forman con estudiantes inscritos aquí; no podrás cambiarlo después.
+                                    </span>
+                                </label>
+                            )}
+                        </div>
 
                         <label className="block space-y-1.5 text-sm font-medium">
                             Descripción breve <span className="font-normal text-muted-foreground">(opcional)</span>
@@ -171,39 +200,56 @@ export default function FormularioEvaluacionGrupal({
                     <Card className="space-y-4 p-5">
                         <h2 className="text-sm font-semibold">{tipoElegido ? 'Equipos' : '¿Qué harán los equipos?'}</h2>
                         {!tipoElegido && (
-                            <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Modalidad">
+                            <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Modalidad">
                                 {MODALIDADES.map(({ valor, titulo, texto, icono: Icono }) => (
                                     <button
                                         key={valor}
                                         type="button"
-                                        role="radio"
-                                        aria-checked={datos.modalidad === valor}
+                                        aria-pressed={datos.modalidad === valor}
                                         onClick={() => cambiar('modalidad', valor)}
                                         className={cn(
-                                            'rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                                            'relative rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring',
                                             datos.modalidad === valor
                                                 ? 'border-primary bg-primary/5 ring-1 ring-primary'
                                                 : 'border-border bg-card hover:bg-muted',
                                         )}
                                     >
-                                        <Icono className="mb-2 size-5 text-primary" aria-hidden="true" />
-                                        <p className="text-sm font-semibold">{titulo}</p>
-                                        <p className="mt-1 text-xs text-muted-foreground">{texto}</p>
+                                        <span className="mb-3 flex items-start justify-between gap-2">
+                                            <Icono className="size-5 text-primary" aria-hidden="true" />
+                                            {datos.modalidad === valor && (
+                                                <Badge tono="blue">
+                                                    <Check className="mr-1 size-3" aria-hidden="true" /> Seleccionada
+                                                </Badge>
+                                            )}
+                                        </span>
+                                        <span className="block text-sm font-semibold">{titulo}</span>
+                                        <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{texto}</span>
                                     </button>
                                 ))}
                             </div>
                         )}
 
                         <label className="block max-w-xs space-y-1.5 text-sm font-medium">
-                            Máximo de integrantes por equipo
+                            <span className="block">Máximo de integrantes por equipo</span>
                             <input
                                 type="number"
                                 min={2}
                                 max={10}
+                                step={1}
+                                aria-describedby="ayuda-integrantes"
+                                aria-invalid={Boolean(
+                                    error &&
+                                        (!Number.isInteger(datos.integrantes_por_equipo) ||
+                                            datos.integrantes_por_equipo < 2 ||
+                                            datos.integrantes_por_equipo > 10),
+                                )}
                                 className={FORM_INPUT}
                                 value={datos.integrantes_por_equipo}
                                 onChange={(e) => cambiar('integrantes_por_equipo', Number(e.target.value))}
                             />
+                            <span id="ayuda-integrantes" className="block text-xs font-normal text-muted-foreground">
+                                Número entero entre 2 y 10.
+                            </span>
                         </label>
                     </Card>
                 </>
@@ -213,36 +259,47 @@ export default function FormularioEvaluacionGrupal({
                 <Card className="space-y-4 p-5">
                     <h2 className="text-sm font-semibold">Qué deben entregar o responder</h2>
 
-                    {usaDocumento && (
-                        <>
+                    {(usaDocumento || requiereInstrucciones) && (
+                        <div className={usaDocumento ? 'grid gap-5 lg:grid-cols-2' : 'grid gap-5'}>
                             <label className="block space-y-1.5 text-sm font-medium">
-                                Instrucciones del proyecto o documento
+                                {requiereInstrucciones ? 'Instrucciones generales' : 'Instrucciones del proyecto o documento'}
+                                {requiereInstrucciones && <span className="ml-1 text-destructive">*</span>}
                                 <textarea
                                     className={cn(FORM_INPUT, 'min-h-32')}
                                     value={datos.instrucciones ?? ''}
                                     maxLength={8000}
+                                    required={requiereInstrucciones}
+                                    aria-required={requiereInstrucciones}
                                     onChange={(e) => cambiar('instrucciones', e.target.value || null)}
-                                    placeholder="Qué deben entregar, extensión, formato, temas a cubrir…"
+                                    placeholder={
+                                        requiereInstrucciones
+                                            ? 'Explica el propósito, las reglas y cómo deben responder las preguntas…'
+                                            : 'Qué deben entregar, extensión, formato, temas a cubrir…'
+                                    }
                                 />
                                 <span className="block text-xs font-normal text-muted-foreground">
-                                    Los estudiantes lo leen y la IA lo usa para saber qué se pedía. Si prefieres, sube un documento guía más abajo.
+                                    {requiereInstrucciones
+                                        ? 'Todos los estudiantes verán estas instrucciones. El examen grupal no usa documento guía.'
+                                        : 'Los estudiantes lo leen y la IA lo usa para saber qué se pedía. Si prefieres, sube un documento guía más abajo.'}
                                 </span>
                             </label>
 
-                            <label className="block space-y-1.5 text-sm font-medium">
-                                Rúbrica o criterios de evaluación
-                                <textarea
-                                    className={cn(FORM_INPUT, 'min-h-32')}
-                                    value={datos.rubrica ?? ''}
-                                    maxLength={8000}
-                                    onChange={(e) => cambiar('rubrica', e.target.value || null)}
-                                    placeholder={'Ej.:\n- Desarrollo del tema (40 pts)\n- Estructura y claridad (30 pts)\n- Conclusiones (30 pts)'}
-                                />
-                                <span className="block text-xs font-normal text-muted-foreground">
-                                    Los estudiantes la ven para saber cómo se evalúa, y la IA la aplica al corregir.
-                                </span>
-                            </label>
-                        </>
+                            {usaDocumento && (
+                                <label className="block space-y-1.5 text-sm font-medium">
+                                    Rúbrica o criterios de evaluación
+                                    <textarea
+                                        className={cn(FORM_INPUT, 'min-h-32')}
+                                        value={datos.rubrica ?? ''}
+                                        maxLength={8000}
+                                        onChange={(e) => cambiar('rubrica', e.target.value || null)}
+                                        placeholder={'Ej.:\n- Desarrollo del tema (40 pts)\n- Estructura y claridad (30 pts)\n- Conclusiones (30 pts)'}
+                                    />
+                                    <span className="block text-xs font-normal text-muted-foreground">
+                                        Los estudiantes la ven para saber cómo se evalúa, y la IA la aplica al corregir.
+                                    </span>
+                                </label>
+                            )}
+                        </div>
                     )}
 
                 </Card>
@@ -253,6 +310,12 @@ export default function FormularioEvaluacionGrupal({
                     <Card className="space-y-4 p-5">
                         <h2 className="text-sm font-semibold">Calificación y equipos</h2>
 
+                        {soloGrupal ? (
+                            <Alerta tono="info" titulo="Calificación exclusivamente grupal">
+                                Todos los integrantes reciben la misma nota del equipo. No se solicitan notas individuales ni valoraciones entre compañeros.
+                            </Alerta>
+                        ) : (
+                            <>
                         <div className="space-y-2">
                             <label htmlFor="ponderacion" className="block text-sm font-medium">
                                 ¿Cuánto vale cada nota?
@@ -296,6 +359,8 @@ export default function FormularioEvaluacionGrupal({
                                 </span>
                             </span>
                         </label>
+                            </>
+                        )}
 
                         <label className="flex items-start gap-3 text-sm">
                             <input

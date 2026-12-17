@@ -35,6 +35,7 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
     const tabla = local ?? cargada;
     const [error, setError] = useState('');
     const [forzar, setForzar] = useState<{ pendientes: number } | null>(null);
+    const [confirmarOcultar, setConfirmarOcultar] = useState(false);
 
     const publicar = async (conForzar: boolean) => {
         setForzar(null);
@@ -52,6 +53,7 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
     };
 
     const ocultar = async () => {
+        setConfirmarOcultar(false);
         const nueva = await ejecutar(
             () => servicio.ocultarCalificaciones(evaluacion.id),
             'No se pudieron ocultar las notas',
@@ -64,6 +66,7 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
     if (!tabla) return <p className="text-sm text-muted-foreground">Cargando calificaciones…</p>;
 
     const publicadas = tabla.evaluacion.calificaciones_publicadas_en !== null;
+    const soloGrupal = evaluacion.modalidad === 'documento';
 
     return (
         <div className="space-y-5">
@@ -83,7 +86,11 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
             <Alerta tono="info" titulo="Cómo revisar y calificar">
                 <ol className="list-decimal space-y-0.5 pl-5">
                     <li>Entra a cada equipo con «Revisar»: verás su documento, respuestas, evidencias de participación y la propuesta de la IA.</li>
-                    <li>Pon la nota del equipo y la nota individual de cada integrante.</li>
+                    <li>
+                        {soloGrupal
+                            ? 'Pon la nota del equipo; se aplicará por igual a todos sus integrantes.'
+                            : 'Pon la nota del equipo y la nota individual de cada integrante.'}
+                    </li>
                     <li>Cuando todos tengan nota, publica las notas para que los estudiantes las vean.</li>
                 </ol>
             </Alerta>
@@ -91,7 +98,7 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
             <section aria-label="Equipos para revisar" className="space-y-2">
                 <h3 className="text-sm font-semibold">Equipos</h3>
                 <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
-                    <table className="w-full table-auto text-left text-sm">
+                    <table className="w-full min-w-[760px] table-auto text-left text-sm">
                         <caption className="sr-only">Estado de cada equipo</caption>
                         <thead className="border-b border-border bg-muted text-xs uppercase tracking-wide text-muted-foreground">
                             <tr>
@@ -99,7 +106,7 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
                                 <th scope="col" className="px-4 py-3">Entrega</th>
                                 <th scope="col" className="px-4 py-3">Propuesta IA</th>
                                 <th scope="col" className="px-4 py-3 text-right">Nota equipo</th>
-                                <th scope="col" className="px-4 py-3">Partes individuales</th>
+                                {!soloGrupal && <th scope="col" className="px-4 py-3">Partes individuales</th>}
                                 <th scope="col" className="px-4 py-3 text-right">
                                     <span className="sr-only">Acción</span>
                                 </th>
@@ -108,11 +115,11 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
                         <tbody className="divide-y divide-border">
                             {tabla.equipos.map((equipo) => (
                                 <tr key={equipo.id} className="hover:bg-muted/50">
-                                    <td className="px-4 py-3 font-medium">
+                                    <td className="px-4 py-3 align-middle font-medium">
                                         {equipo.nombre}
                                         <span className="block text-xs font-normal text-muted-foreground">{equipo.integrantes} integrantes</span>
                                     </td>
-                                    <td className="px-4 py-3">
+                                    <td className="px-4 py-3 align-middle">
                                         {equipo.entregado_en ? (
                                             <Badge tono="emerald">Entregado</Badge>
                                         ) : equipo.tiene_documento ? (
@@ -121,27 +128,43 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
                                             <Badge tono="slate">En curso</Badge>
                                         )}
                                     </td>
-                                    <td className="px-4 py-3 text-xs">
-                                        {equipo.ia_estado === 'lista'
-                                            ? equipo.ia_resuelta
-                                                ? 'Resuelta'
-                                                : 'Pendiente de revisar'
-                                            : equipo.ia_estado === 'procesando'
-                                              ? 'Revisando…'
-                                              : equipo.ia_estado === 'error'
-                                                ? 'Con error'
-                                                : '—'}
+                                    <td className="px-4 py-3 align-middle text-xs">
+                                        <Badge
+                                            tono={
+                                                equipo.ia_estado === 'lista'
+                                                    ? equipo.ia_resuelta
+                                                        ? 'emerald'
+                                                        : 'amber'
+                                                    : equipo.ia_estado === 'procesando'
+                                                      ? 'blue'
+                                                      : equipo.ia_estado === 'error'
+                                                        ? 'amber'
+                                                        : 'slate'
+                                            }
+                                        >
+                                            {equipo.ia_estado === 'lista'
+                                                ? equipo.ia_resuelta
+                                                    ? 'Resuelta'
+                                                    : 'Pendiente de revisar'
+                                                : equipo.ia_estado === 'procesando'
+                                                  ? 'Revisando…'
+                                                  : equipo.ia_estado === 'error'
+                                                    ? 'Con error'
+                                                    : 'No solicitada'}
+                                        </Badge>
                                     </td>
-                                    <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                                    <td className="px-4 py-3 text-right align-middle font-semibold tabular-nums">
                                         {equipo.nota_grupal === null ? <Badge tono="slate">Sin nota</Badge> : nota(equipo.nota_grupal)}
                                     </td>
-                                    <td className="px-4 py-3 text-xs">
-                                        Entregadas {equipo.individuales_entregadas}/{equipo.integrantes}
-                                        <span className="block text-muted-foreground">
-                                            Con nota {equipo.individuales_con_nota}/{equipo.integrantes}
-                                        </span>
-                                    </td>
-                                    <td className="px-4 py-3 text-right">
+                                    {!soloGrupal && (
+                                        <td className="px-4 py-3 align-middle text-xs">
+                                            Entregadas {equipo.individuales_entregadas}/{equipo.integrantes}
+                                            <span className="block text-muted-foreground">
+                                                Con nota {equipo.individuales_con_nota}/{equipo.integrantes}
+                                            </span>
+                                        </td>
+                                    )}
+                                    <td className="px-4 py-3 text-right align-middle">
                                         <Link className={FORM_PRIMARY} href={ROUTES.docente.evaluacionGrupalEquipo(evaluacion.id, equipo.id)}>
                                             Revisar
                                         </Link>
@@ -150,7 +173,7 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
                             ))}
                             {tabla.equipos.length === 0 && (
                                 <tr>
-                                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                                    <td colSpan={soloGrupal ? 5 : 6} className="px-4 py-8 text-center text-muted-foreground">
                                         Todavía no hay equipos. Fórmalos en el paso «Equipos».
                                     </td>
                                 </tr>
@@ -162,16 +185,26 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
 
             <h3 className="text-sm font-semibold">Notas por estudiante</h3>
             <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
-                <table className="w-full table-auto text-left text-sm">
+                <table className="w-full min-w-[760px] table-auto text-left text-sm">
                     <caption className="sr-only">Notas de la evaluación grupal</caption>
                     <thead className="border-b border-border bg-muted text-xs uppercase tracking-wide text-muted-foreground">
                         <tr>
                             <th scope="col" className="px-4 py-3">Estudiante</th>
                             <th scope="col" className="px-4 py-3">Equipo</th>
-                            <th scope="col" className="px-4 py-3 text-right">Grupal ({tabla.evaluacion.ponderacion_grupal}%)</th>
-                            <th scope="col" className="px-4 py-3 text-right">Individual ({100 - tabla.evaluacion.ponderacion_grupal}%)</th>
+                            <th scope="col" className="px-4 py-3 text-right">
+                                Nota del equipo{soloGrupal ? '' : ` (${tabla.evaluacion.ponderacion_grupal}%)`}
+                            </th>
+                            {!soloGrupal && (
+                                <th scope="col" className="px-4 py-3 text-right">
+                                    Individual ({100 - tabla.evaluacion.ponderacion_grupal}%)
+                                </th>
+                            )}
                             <th scope="col" className="px-4 py-3 text-right">Final</th>
-                            <th scope="col" className="px-4 py-3 text-right" title="Promedio que le dieron sus compañeros (1 a 5)">Compañeros</th>
+                            {!soloGrupal && (
+                                <th scope="col" className="px-4 py-3 text-right" title="Promedio que le dieron sus compañeros (1 a 5)">
+                                    Compañeros
+                                </th>
+                            )}
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -191,16 +224,16 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
                                     )}
                                 </td>
                                 <td className="px-4 py-3 text-right tabular-nums">{nota(fila.nota_grupal)}</td>
-                                <td className="px-4 py-3 text-right tabular-nums">{nota(fila.nota_individual)}</td>
+                                {!soloGrupal && <td className="px-4 py-3 text-right tabular-nums">{nota(fila.nota_individual)}</td>}
                                 <td className="px-4 py-3 text-right font-semibold tabular-nums">
                                     {fila.nota_final === null ? <Badge tono="slate">Pendiente</Badge> : nota(fila.nota_final)}
                                 </td>
-                                <td className="px-4 py-3 text-right tabular-nums">{nota(fila.valoracion_companeros)}</td>
+                                {!soloGrupal && <td className="px-4 py-3 text-right tabular-nums">{nota(fila.valoracion_companeros)}</td>}
                             </tr>
                         ))}
                         {tabla.filas.length === 0 && (
                             <tr>
-                                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                                <td colSpan={soloGrupal ? 4 : 6} className="px-4 py-8 text-center text-muted-foreground">
                                     No hay estudiantes inscritos en este paralelo.
                                 </td>
                             </tr>
@@ -224,7 +257,7 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
                     )}
                 </div>
                 {publicadas ? (
-                    <button type="button" className={FORM_SECONDARY} disabled={ocupado} onClick={() => void ocultar()}>
+                    <button type="button" className={FORM_SECONDARY} disabled={ocupado} onClick={() => setConfirmarOcultar(true)}>
                         <EyeOff className="size-4" aria-hidden="true" /> Ocultar notas
                     </button>
                 ) : (
@@ -249,6 +282,17 @@ export default function ResultadosGrupal({ evaluacion }: Props) {
             >
                 {forzar?.pendientes} estudiante(s) todavía no tienen nota final (les falta la nota grupal, la individual o equipo).
                 Verán «pendiente» hasta que los califiques. ¿Publicar de todos modos?
+            </ConfirmDialog>
+
+            <ConfirmDialog
+                abierto={confirmarOcultar}
+                titulo="¿Ocultar las calificaciones?"
+                textoConfirmar="Sí, ocultar calificaciones"
+                procesando={ocupado}
+                onConfirmar={() => void ocultar()}
+                onCancelar={() => setConfirmarOcultar(false)}
+            >
+                Los estudiantes dejarán de ver sus notas. Las calificaciones guardadas no se eliminarán y podrás volver a publicarlas cuando corresponda.
             </ConfirmDialog>
         </div>
     );

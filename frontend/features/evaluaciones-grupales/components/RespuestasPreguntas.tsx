@@ -45,14 +45,20 @@ function PreguntaItem({
     const [texto, setTexto] = useState(pregunta.respuesta?.texto ?? '');
     const [version, setVersion] = useState(pregunta.respuesta?.version ?? 0);
     const [guardado, setGuardado] = useState(pregunta.respuesta?.texto ?? '');
+    const [calificacion, setCalificacion] = useState({
+        puntaje: pregunta.respuesta?.puntaje ?? null,
+        retroalimentacion: pregunta.respuesta?.retroalimentacion ?? null,
+    });
     const [ocupado, setOcupado] = useState(false);
     const [conflicto, setConflicto] = useState<Conflicto | null>(null);
     const sinGuardar = texto !== guardado;
+    const respondida = Boolean(guardado.trim());
 
     const guardar = async () => {
         setOcupado(true);
         try {
             const r = await servicio.guardarRespuesta(espacioId, pregunta.id, texto, version);
+            if (texto !== guardado) setCalificacion({ puntaje: null, retroalimentacion: null });
             setVersion(r.version);
             setGuardado(r.texto);
             setConflicto(null);
@@ -60,7 +66,9 @@ function PreguntaItem({
         } catch (error) {
             if (axios.isAxiosError<Conflicto & { codigo?: string; message: string }>(error) && error.response?.data?.codigo === 'edicion_simultanea') {
                 const datos = error.response.data;
-                setConflicto({ mensaje: datos.message, actual: (datos as unknown as { actual: Conflicto['actual'] }).actual });
+                const actual = (datos as unknown as { actual: Conflicto['actual'] }).actual;
+                if (actual && actual.texto !== guardado) setCalificacion({ puntaje: null, retroalimentacion: null });
+                setConflicto({ mensaje: datos.message, actual });
             } else {
                 const { titulo, detalle } = describirError(error, 'No se pudo guardar la respuesta');
                 toast.error(titulo, detalle);
@@ -72,6 +80,7 @@ function PreguntaItem({
 
     const usarVersionDelEquipo = () => {
         if (!conflicto?.actual) return;
+        if (conflicto.actual.texto !== guardado) setCalificacion({ puntaje: null, retroalimentacion: null });
         setTexto(conflicto.actual.texto);
         setGuardado(conflicto.actual.texto);
         setVersion(conflicto.actual.version);
@@ -91,7 +100,10 @@ function PreguntaItem({
                     {indice + 1}. {pregunta.enunciado}{' '}
                     <span className="font-normal text-muted-foreground">({nota(pregunta.puntaje)} pts)</span>
                 </p>
-                <Badge tono={colaborativa ? 'blue' : 'violet'}>{colaborativa ? 'Respuesta del equipo' : 'Tu respuesta individual'}</Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Badge tono={colaborativa ? 'blue' : 'violet'}>{colaborativa ? 'Respuesta del equipo' : 'Tu respuesta individual'}</Badge>
+                    <Badge tono={respondida ? 'emerald' : 'slate'}>{respondida ? 'Respuesta guardada' : 'Sin respuesta guardada'}</Badge>
+                </div>
             </div>
             {soloLectura && (
                 <p className="text-xs text-muted-foreground">
@@ -114,6 +126,7 @@ function PreguntaItem({
                 value={texto}
                 maxLength={20000}
                 readOnly={soloLectura}
+                placeholder={soloLectura ? 'No hay una respuesta guardada para esta pregunta.' : 'Escribe tu respuesta…'}
                 aria-label={`Respuesta a la pregunta ${indice + 1}`}
                 onChange={(e) => setTexto(e.target.value)}
             />
@@ -135,12 +148,12 @@ function PreguntaItem({
                 )}
             </div>
 
-            {pregunta.respuesta?.puntaje !== null && pregunta.respuesta?.puntaje !== undefined && (
+            {calificacion.puntaje !== null && (
                 <div className="rounded-md bg-muted/50 p-3 text-sm">
                     <p className="font-medium">
-                        Puntaje: {nota(pregunta.respuesta.puntaje)} / {nota(pregunta.puntaje)}
+                        Puntaje: {nota(calificacion.puntaje)} / {nota(pregunta.puntaje)}
                     </p>
-                    {pregunta.respuesta.retroalimentacion && <p className="mt-1 text-muted-foreground">{pregunta.respuesta.retroalimentacion}</p>}
+                    {calificacion.retroalimentacion && <p className="mt-1 text-muted-foreground">{calificacion.retroalimentacion}</p>}
                 </div>
             )}
         </div>
@@ -155,8 +168,12 @@ export default function RespuestasPreguntas({ espacio, bloqueadoEquipo, bloquead
             <CardHeader
                 titulo="Preguntas"
                 descripcion="En las preguntas del equipo, lo que guarde un integrante lo ve todo el equipo. En las individuales, solo tú y tu docente ven tu respuesta."
-
             />
+            {preguntas.length === 0 && (
+                <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center text-sm text-muted-foreground">
+                    Aún no hay preguntas para responder.
+                </p>
+            )}
             {preguntas.map((pregunta, indice) => (
                 <PreguntaItem
                     key={pregunta.id}

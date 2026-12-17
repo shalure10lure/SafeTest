@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Copy, Plus } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
@@ -13,26 +12,25 @@ import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
 
 import { ETIQUETA_VENTANA, fechaHora, tipoEvaluacion } from '../formato';
 import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
-import type { ItemListaEvaluacionGrupal } from '../types';
-import { useAccion } from '../useAccion';
+import type { DatosDuplicacionGrupal, ItemListaEvaluacionGrupal } from '../types';
+import { useAccion, useDuplicarEvaluacionGrupal } from '../useAccion';
 import DuplicarDialog from './DuplicarDialog';
 
 const RUTA_REUTILIZAR = `${ROUTES.docente.evaluacionGrupalNueva}?modo=reutilizar`;
 
 export default function ListaEvaluacionesGrupales() {
-    const router = useRouter();
     const { ocupado, ejecutar } = useAccion();
+    const duplicarEvaluacion = useDuplicarEvaluacionGrupal(ejecutar);
     const { datos: items, error, recargar } = useCargaPanel(
         () => servicio.listar(),
         'No se pudieron cargar las evaluaciones grupales',
     );
     const [base, setBase] = useState<ItemListaEvaluacionGrupal | null>(null);
 
-    const duplicar = async (datos: { titulo: string; paralelo_id: number }) => {
+    const duplicar = async (datos: DatosDuplicacionGrupal) => {
         if (!base) return;
-        const copia = await ejecutar(() => servicio.duplicar(base.id, datos), 'No se pudo crear la copia', 'Copia creada como borrador.');
+        await duplicarEvaluacion(base.id, datos);
         setBase(null);
-        if (copia) router.push(ROUTES.docente.evaluacionGrupalSeccion(copia.evaluacion_grupal_id, 'actividad'));
     };
 
     if (error) {

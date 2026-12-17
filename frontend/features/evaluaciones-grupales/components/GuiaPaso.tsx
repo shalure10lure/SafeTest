@@ -13,12 +13,13 @@ function instrucciones(paso: Paso, modalidad: Modalidad): string[] {
                 'Escribe las instrucciones: qué debe entregar cada equipo (o sube un documento guía más abajo).',
                 'Escribe la rúbrica: cómo vas a calificar. La verán los estudiantes y la usará la IA.',
             ];
+            const instruccionesExamen = ['Escribe las instrucciones generales que verán todos los estudiantes.'];
             const preguntas = [
                 'Agrega las preguntas con «Agregar pregunta» y guarda.',
                 'En cada pregunta elige si responde el equipo (una respuesta) o cada integrante.',
             ];
             return [
-                ...(modalidad !== 'preguntas' ? proyecto : []),
+                ...(modalidad !== 'preguntas' ? proyecto : instruccionesExamen),
                 ...(modalidad !== 'documento' ? preguntas : []),
                 'Cada bloque tiene su propio botón de guardar. Cuando termines, pulsa «Siguiente paso».',
             ];
@@ -30,8 +31,12 @@ function instrucciones(paso: Paso, modalidad: Modalidad): string[] {
             ];
         case 'configuracion':
             return [
-                'Decide cuánto vale la nota del equipo y cuánto la individual.',
-                'Elige si los estudiantes se valoran entre sí (te ayuda a calificar el aporte de cada uno).',
+                ...(modalidad === 'documento'
+                    ? ['La nota del equipo será la calificación final de todos sus integrantes.']
+                    : [
+                          'Decide cuánto vale la nota del equipo y cuánto la individual.',
+                          'Elige si los estudiantes se valoran entre sí (te ayuda a calificar el aporte de cada uno).',
+                    ]),
                 'Opcional: fechas de inicio y límite. Sin fechas, la evaluación siempre está abierta.',
             ];
     }

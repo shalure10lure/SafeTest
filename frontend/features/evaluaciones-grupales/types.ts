@@ -100,6 +100,11 @@ export interface CrearEvaluacionGrupalDto extends DatosEvaluacionGrupal {
     paralelo_id: number;
 }
 
+export interface DatosDuplicacionGrupal {
+    titulo: string;
+    paralelo_id: number;
+}
+
 export interface PreguntaEditable {
     id?: number;
     enunciado: string;

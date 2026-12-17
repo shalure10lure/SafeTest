@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 import Alerta from '@/components/ui/Alerta';
-import { Card } from '@/components/ui/Card';
+import { Badge, Card } from '@/components/ui/Card';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { FORM_INPUT, FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
 
@@ -30,6 +30,7 @@ export default function PestanaPreguntas({ evaluacion, onCambio }: Props) {
     );
     const [error, setError] = useState('');
     const [pidiendoAviso, setPidiendoAviso] = useState(false);
+    const [preguntaAEliminar, setPreguntaAEliminar] = useState<number | null>(null);
     const [aviso, setAviso] = useState('');
     const publicada = evaluacion.estado === 'publicada';
 
@@ -61,8 +62,16 @@ export default function PestanaPreguntas({ evaluacion, onCambio }: Props) {
             setError('Hay preguntas sin enunciado.');
             return false;
         }
-        if (preguntas.some((p) => !(p.puntaje > 0))) {
-            setError('Cada pregunta debe valer más de 0 puntos.');
+        if (
+            preguntas.some(
+                (p) =>
+                    !Number.isFinite(p.puntaje) ||
+                    p.puntaje < 0.01 ||
+                    p.puntaje > 1000 ||
+                    Number(p.puntaje.toFixed(2)) !== p.puntaje,
+            )
+        ) {
+            setError('Cada puntaje debe ser mayor que 0, no superar 1000 y admitir hasta 2 decimales.');
             return false;
         }
         return true;
@@ -108,23 +117,46 @@ export default function PestanaPreguntas({ evaluacion, onCambio }: Props) {
             )}
 
             {preguntas.map((pregunta, indice) => (
-                <Card key={pregunta.id ?? `nueva-${indice}`} className="space-y-3 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-sm font-semibold">Pregunta {indice + 1}</h3>
-                        <div className="flex gap-1">
-                            <button type="button" className={FORM_SECONDARY} aria-label="Subir" onClick={() => mover(indice, -1)} disabled={indice === 0}>
-                                <ArrowUp className="size-4" />
+                <Card key={pregunta.id ?? `nueva-${indice}`} className="space-y-4 border-l-4 border-l-primary/60 p-4 sm:p-5">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0 space-y-2">
+                            <h3 className="text-sm font-semibold">Pregunta {indice + 1}</h3>
+                            <div className="flex flex-wrap gap-2">
+                                <Badge tono={pregunta.modo_respuesta === 'colaborativa' ? 'blue' : 'violet'}>
+                                    {pregunta.modo_respuesta === 'colaborativa' ? 'Una respuesta por equipo' : 'Cada integrante responde'}
+                                </Badge>
+                                <Badge tono="slate">{nota(pregunta.puntaje)} pts</Badge>
+                            </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1" role="group" aria-label={`Acciones de la pregunta ${indice + 1}`}>
+                            <button
+                                type="button"
+                                className={FORM_SECONDARY}
+                                aria-label={`Mover pregunta ${indice + 1} hacia arriba`}
+                                title="Mover arriba"
+                                onClick={() => mover(indice, -1)}
+                                disabled={indice === 0}
+                            >
+                                <ArrowUp className="size-4" aria-hidden="true" />
                             </button>
-                            <button type="button" className={FORM_SECONDARY} aria-label="Bajar" onClick={() => mover(indice, 1)} disabled={indice === preguntas.length - 1}>
-                                <ArrowDown className="size-4" />
+                            <button
+                                type="button"
+                                className={FORM_SECONDARY}
+                                aria-label={`Mover pregunta ${indice + 1} hacia abajo`}
+                                title="Mover abajo"
+                                onClick={() => mover(indice, 1)}
+                                disabled={indice === preguntas.length - 1}
+                            >
+                                <ArrowDown className="size-4" aria-hidden="true" />
                             </button>
                             <button
                                 type="button"
                                 className={FORM_SECONDARY}
                                 aria-label={`Eliminar pregunta ${indice + 1}`}
-                                onClick={() => setPreguntas((l) => l.filter((_, i) => i !== indice))}
+                                title="Eliminar pregunta"
+                                onClick={() => setPreguntaAEliminar(indice)}
                             >
-                                <Trash2 className="size-4 text-destructive" />
+                                <Trash2 className="size-4 text-destructive" aria-hidden="true" />
                             </button>
                         </div>
                     </div>
@@ -155,7 +187,8 @@ export default function PestanaPreguntas({ evaluacion, onCambio }: Props) {
                             <input
                                 type="number"
                                 min={0.01}
-                                step={0.25}
+                                max={1000}
+                                step={0.01}
                                 className={FORM_INPUT}
                                 value={pregunta.puntaje}
                                 onChange={(e) => cambiar(indice, { puntaje: Number(e.target.value) })}
@@ -175,12 +208,29 @@ export default function PestanaPreguntas({ evaluacion, onCambio }: Props) {
                     <Plus className="size-4" aria-hidden="true" /> Agregar pregunta
                 </button>
                 <div className="flex flex-wrap items-center gap-4">
-                    <span className="text-sm text-muted-foreground">Total: {nota(total)} puntos</span>
+                    <div className="text-right">
+                        <p className="text-xs text-muted-foreground">Preguntas: {preguntas.length}/50</p>
+                        <p className="text-sm font-medium">Total: {nota(total)} puntos</p>
+                    </div>
                     <button type="button" className={FORM_PRIMARY} disabled={ocupado} onClick={alGuardar}>
                         {ocupado ? 'Guardando…' : 'Guardar preguntas'}
                     </button>
                 </div>
             </div>
+
+            <ConfirmDialog
+                abierto={preguntaAEliminar !== null}
+                titulo="¿Eliminar esta pregunta?"
+                textoConfirmar="Eliminar pregunta"
+                onConfirmar={() => {
+                    if (preguntaAEliminar === null) return;
+                    setPreguntas((lista) => lista.filter((_, indice) => indice !== preguntaAEliminar));
+                    setPreguntaAEliminar(null);
+                }}
+                onCancelar={() => setPreguntaAEliminar(null)}
+            >
+                La pregunta se quitará de la lista. Los cambios se aplicarán al guardar.
+            </ConfirmDialog>
 
             <ConfirmDialog
                 abierto={pidiendoAviso}
