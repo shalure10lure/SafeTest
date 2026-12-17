@@ -1,0 +1,117 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { Copy } from 'lucide-react';
+
+import Alerta from '@/components/ui/Alerta';
+import { Badge } from '@/components/ui/Card';
+import { FORM_PRIMARY, FORM_SECONDARY } from '@/components/ui/form-styles';
+import { ROUTES } from '@/constants/routes';
+import { useCargaPanel } from '@/features/estudiante-panel/useCargaPanel';
+
+import {
+    ETIQUETA_VENTANA,
+    EXAMEN_GRUPAL_PRESENCIAL_VISIBLE,
+    fechaHora,
+    tipoEvaluacion,
+} from '../formato';
+import { evaluacionesGrupalesService as servicio } from '../services/evaluaciones-grupales.service';
+import type { DatosDuplicacionGrupal, ItemListaEvaluacionGrupal } from '../types';
+import { useAccion, useDuplicarEvaluacionGrupal } from '../useAccion';
+import DuplicarDialog from './DuplicarDialog';
+
+export default function ListaEvaluacionesGrupales() {
+    const { ocupado, ejecutar } = useAccion();
+    const duplicarEvaluacion = useDuplicarEvaluacionGrupal(ejecutar);
+    const { datos: items, error, recargar } = useCargaPanel(
+        () => servicio.listar(),
+        'No se pudieron cargar las evaluaciones grupales',
+    );
+    const [base, setBase] = useState<ItemListaEvaluacionGrupal | null>(null);
+
+    const duplicar = async (datos: DatosDuplicacionGrupal) => {
+        if (!base) return;
+        await duplicarEvaluacion(base.id, datos);
+        setBase(null);
+    };
+
+    if (error) {
+        return (
+            <Alerta tono="error" titulo="No se pudieron cargar las evaluaciones grupales" accion={<button className={FORM_PRIMARY} onClick={() => void recargar()}>Reintentar</button>}>
+                {error}
+            </Alerta>
+        );
+    }
+    if (!items) return <p className="text-sm text-muted-foreground" aria-live="polite">Cargando evaluaciones grupales…</p>;
+
+    const evaluacionesVisibles = items.filter(
+        (item) => EXAMEN_GRUPAL_PRESENCIAL_VISIBLE || item.formato !== 'presencial',
+    );
+    if (evaluacionesVisibles.length === 0) {
+        return (
+            <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
+                <p className="text-sm text-muted-foreground">Aún no tienes evaluaciones grupales.</p>
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-5">
+            <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {evaluacionesVisibles.map((e) => (
+                    <li key={e.id} className="flex h-full flex-col rounded-xl border border-border bg-card shadow-sm">
+                        <Link
+                            href={ROUTES.docente.evaluacionGrupal(e.id)}
+                            className="block flex-1 space-y-3 rounded-t-xl p-5 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                            <div className="flex items-start justify-between gap-2">
+                                <h2 className="text-sm font-semibold">{e.titulo}</h2>
+                                <Badge tono={e.estado === 'publicada' ? 'emerald' : 'slate'}>
+                                    {e.estado === 'publicada' ? ETIQUETA_VENTANA[e.estado_ventana] : 'Borrador'}
+                                </Badge>
+                            </div>
+                            <p className="text-xs text-muted-foreground">{[e.materia, e.paralelo].filter(Boolean).join(' · ')}</p>
+                            <p className="text-xs font-medium">{tipoEvaluacion(e.modalidad)}</p>
+                            <dl className="grid grid-cols-3 gap-2 border-t border-border pt-3 text-center text-xs">
+                                <div>
+                                    <dt className="text-muted-foreground">Equipos</dt>
+                                    <dd className="text-base font-semibold tabular-nums">{e.total_equipos}</dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted-foreground">Entregaron</dt>
+                                    <dd className="text-base font-semibold tabular-nums">{e.total_entregas}</dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted-foreground">Estudiantes</dt>
+                                    <dd className="text-base font-semibold tabular-nums">{e.total_estudiantes}</dd>
+                                </div>
+                            </dl>
+                            <p className="text-xs text-muted-foreground">Límite: {fechaHora(e.disponible_hasta)}</p>
+                        </Link>
+                        <div className="flex gap-2 border-t border-border p-3">
+                            <Link href={ROUTES.docente.evaluacionGrupal(e.id)} className={`${FORM_PRIMARY} flex-1`}>
+                                {e.estado === 'borrador' ? 'Continuar' : 'Abrir'}
+                            </Link>
+                            <button type="button" className={FORM_SECONDARY} disabled={ocupado} onClick={() => setBase(e)}>
+                                <Copy className="size-4" aria-hidden="true" /> Reutilizar
+                            </button>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+
+            {base && (
+                <DuplicarDialog
+                    key={base.id}
+                    abierto
+                    tituloOriginal={base.titulo}
+                    paraleloActual={base.paralelo_id}
+                    procesando={ocupado}
+                    onConfirmar={(datos) => void duplicar(datos)}
+                    onCancelar={() => setBase(null)}
+                />
+            )}
+        </div>
+    );
+}

@@ -1,3 +1,4 @@
+﻿import { jest } from '@jest/globals';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { Inciso } from '../inciso/entity/inciso.entity';
@@ -33,7 +34,7 @@ function preparar(existe = false) {
   return { manager, em: manager as unknown as EntityManager };
 }
 
-describe('persistencia de configuración de código', () => {
+describe('persistencia de configuraciÃ³n de cÃ³digo', () => {
   it('crea el ejercicio y los casos en orden', async () => {
     const { manager, em } = preparar();
     expect(await guardarConfiguracionCodigo(em, 1, 'a', config)).toEqual(config);
@@ -50,10 +51,10 @@ describe('persistencia de configuración de código', () => {
     expect(manager.create).toHaveBeenCalledWith(EjercicioCodigo, expect.objectContaining({ ejercicio_id: 8 }));
     expect(manager.delete).toHaveBeenCalledWith(CasoPruebaCodigo, { ejercicio_id: 8 });
   });
-  it('rechaza una escritura sin transacción', async () => {
+  it('rechaza una escritura sin transacciÃ³n', async () => {
     const { manager, em } = preparar();
     manager.queryRunner.isTransactionActive = false;
-    await expect(guardarConfiguracionCodigo(em, 1, 'a', config)).rejects.toThrow('transacción activa');
+    await expect(guardarConfiguracionCodigo(em, 1, 'a', config)).rejects.toThrow('transacciÃ³n activa');
     expect(manager.save).not.toHaveBeenCalled();
   });
   it('rechaza un inciso tradicional', async () => {
@@ -62,13 +63,13 @@ describe('persistencia de configuración de código', () => {
     await expect(guardarConfiguracionCodigo(em, 1, 'a', config)).rejects.toBeInstanceOf(ConflictException);
     expect(manager.save).not.toHaveBeenCalled();
   });
-  it('rechaza una configuración inválida antes de escribir', async () => {
+  it('rechaza una configuraciÃ³n invÃ¡lida antes de escribir', async () => {
     const { manager, em } = preparar();
     await expect(guardarConfiguracionCodigo(em, 1, 'a', {})).rejects.toBeInstanceOf(BadRequestException);
     expect(manager.save).not.toHaveBeenCalled();
     expect(() => validarCodigoParaBanco(null)).toThrow(BadRequestException);
   });
-  it('recupera la configuración completa solo para la edición docente', async () => {
+  it('recupera la configuraciÃ³n completa solo para la ediciÃ³n docente', async () => {
     const { em } = preparar(true);
     expect(await leerConfiguracionCodigoDocente(em, 1, 'a')).toEqual(config);
   });

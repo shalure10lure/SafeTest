@@ -17,6 +17,7 @@ import {
     Mail,
     History,
     Upload,
+    Users,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -50,6 +51,16 @@ export const ROUTES = {
         temaEditar: (id: number | string) => `/docente/temas/${id}/editar`,
         evaluaciones: '/docente/evaluaciones',
         evaluacionNueva: '/docente/evaluaciones/nueva',
+        evaluacionesGrupales: '/docente/evaluaciones-grupales',
+        evaluacionGrupalNueva: '/docente/evaluaciones-grupales/nueva',
+        evaluacionGrupal: (id: number | string) =>
+            `/docente/evaluaciones-grupales/${id}`,
+        evaluacionGrupalSeccion: (
+            id: number | string,
+            seccion: 'informacion' | 'actividad' | 'equipos' | 'configuracion' | 'resumen' | 'resultados',
+        ) => `/docente/evaluaciones-grupales/${id}/${seccion}`,
+        evaluacionGrupalEquipo: (id: number | string, equipoId: number | string) =>
+            `/docente/evaluaciones-grupales/${id}/equipos/${equipoId}`,
         correccion: '/docente/calificaciones',
         reglas: '/docente/reglas',
         resultados: '/docente/resultados',
@@ -72,6 +83,11 @@ export const ROUTES = {
         paraleloDetalle: (id: number | string) =>
             `/estudiante/paralelos/${id}`,
         evaluaciones: '/estudiante/evaluaciones',
+        evaluacionesGrupales: '/estudiante/evaluaciones-grupales',
+        evaluacionGrupal: (id: number | string) =>
+            `/estudiante/evaluaciones-grupales/${id}`,
+        evaluacionPresencialGrupal: (id: number | string) =>
+            `/estudiante/evaluaciones-grupales/${id}/presencial`,
         instruccionesEvaluacion: (id: number) =>
             `/estudiante/evaluaciones/${id}/instrucciones`,
         rendicionEvaluacion: (id: number) =>
@@ -499,6 +515,69 @@ export const NAV_DOCENTE: NavSection[] = [
                     },
                 ],
             },
+            {
+                label: 'Evaluaciones grupales',
+                href: ROUTES.docente.evaluacionesGrupales,
+                icono: Users,
+                disponible: true,
+                topbar: {
+                    seccion: 'Evaluaciones',
+                    migaFinal: 'Grupales',
+                    titulo: 'Evaluaciones grupales',
+                    subtitulo: 'Trabajo en equipo con nota grupal e individual',
+                    acciones: [
+                        {
+                            label: 'Nueva evaluación grupal',
+                            href: ROUTES.docente.evaluacionGrupalNueva,
+                            variante: 'primaria',
+                            icono: Plus,
+                            disponible: true,
+                        },
+                    ],
+                },
+                rutasExtra: [
+                    {
+                        patron: /^\/docente\/evaluaciones-grupales\/nueva\/?$/,
+                        topbar: {
+                            seccion: 'Evaluaciones grupales',
+                            seccionHref: ROUTES.docente.evaluacionesGrupales,
+                            migaFinal: 'Nueva',
+                            titulo: 'Nueva evaluación grupal',
+                            subtitulo: 'Define qué harán los equipos y cómo se calificará',
+                        },
+                    },
+                    {
+                        patron: /^\/docente\/evaluaciones-grupales\/\d+\/(informacion|actividad|equipos|configuracion|resumen|resultados)\/?$/,
+                        topbar: {
+                            seccion: 'Evaluaciones grupales',
+                            seccionHref: ROUTES.docente.evaluacionesGrupales,
+                            migaFinal: 'Evaluación',
+                            titulo: 'Evaluación grupal',
+                            subtitulo: 'Sigue los pasos o revisa los resultados',
+                        },
+                    },
+                    {
+                        patron: /^\/docente\/evaluaciones-grupales\/\d+\/equipos\/\d+\/?$/,
+                        topbar: {
+                            seccion: 'Evaluaciones grupales',
+                            seccionHref: ROUTES.docente.evaluacionesGrupales,
+                            migaFinal: 'Seguimiento del equipo',
+                            titulo: 'Seguimiento del equipo',
+                            subtitulo: 'Trabajo, evidencias y calificación',
+                        },
+                    },
+                    {
+                        patron: /^\/docente\/evaluaciones-grupales\/\d+\/?$/,
+                        topbar: {
+                            seccion: 'Evaluaciones grupales',
+                            seccionHref: ROUTES.docente.evaluacionesGrupales,
+                            migaFinal: 'Detalle',
+                            titulo: 'Evaluación grupal',
+                            subtitulo: 'Prepara, publica y califica',
+                        },
+                    },
+                ],
+            },
         ],
     },
     {
@@ -653,6 +732,29 @@ export const NAV_ESTUDIANTE: NavSection[] = [
                 ],
             },
             {
+                label: 'Evaluaciones grupales',
+                href: ROUTES.estudiante.evaluacionesGrupales,
+                icono: Users,
+                disponible: true,
+                topbar: {
+                    seccion: 'Evaluaciones',
+                    titulo: 'Evaluaciones grupales',
+                    subtitulo: 'Trabaja con tu equipo y entrega en conjunto',
+                },
+                rutasExtra: [
+                    {
+                        patron: /^\/estudiante\/evaluaciones-grupales\/\d+\/?$/,
+                        topbar: {
+                            seccion: 'Evaluaciones grupales',
+                            seccionHref: ROUTES.estudiante.evaluacionesGrupales,
+                            titulo: 'Espacio de trabajo del equipo',
+                            subtitulo: 'Tareas, respuestas, entrega y valoraciones',
+                            migaFinal: 'Equipo',
+                        },
+                    },
+                ],
+            },
+            {
                 label: 'Resultados',
                 href: ROUTES.estudiante.resultados,
                 icono: TrendingUp,
@@ -747,10 +849,3 @@ export function obtenerTopbar(
 
     return extra?.topbar ?? item?.topbar;
 }
-
-
-
-
-
-
-
